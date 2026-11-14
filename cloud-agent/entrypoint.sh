@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# run a provider check only when its executable path is explicitly configured.
+if [[ -n "${CLOUD_AGENT_PREFLIGHT:-}" ]]; then
+  "$CLOUD_AGENT_PREFLIGHT"
+fi
+
 # prepare only the application directories; retain earlier trial files and their ownership.
 chown 1000:1000 /data
 chmod 0700 /data

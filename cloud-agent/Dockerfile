@@ -50,7 +50,9 @@ ENV HOME=/data/home \
 # copy the supervisor and entrypoint into the container.
 WORKDIR /opt/cloud-agent
 COPY runtime.mjs entrypoint.sh ./
-RUN chmod 0755 /opt/cloud-agent/entrypoint.sh
+# include the optional provider check without selecting it for other providers.
+COPY hostvim/check-volume.sh hostvim/check-volume.sh
+RUN chmod 0755 /opt/cloud-agent/entrypoint.sh /opt/cloud-agent/hostvim/check-volume.sh
 
 # expose the health check and t3 proxy, not the internal application listeners.
 EXPOSE 8080
