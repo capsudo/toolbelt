@@ -1,0 +1,13 @@
+{
+  "tagOwners": {
+    "tag:ai-memory-client": ["autogroup:admin"],
+    "tag:ai-memory-server": ["autogroup:admin"]
+  },
+  "grants": [
+    {
+      "src": ["tag:ai-memory-client"],
+      "dst": ["tag:ai-memory-server"],
+      "ip": ["tcp:49374"]
+    }
+  ]
+}

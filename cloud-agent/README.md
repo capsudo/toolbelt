@@ -36,3 +36,11 @@ Inside the container as UID 1000, authorize it with:
 
 TCP port 49374 is forwarded to ai-memory after authorization. Incoming access remains blocked until the tailnet policy is restricted and shields-up is explicitly disabled.
 T3 Connect and cloud Pi are not held up while Tailscale waits for sign-in or reconnects.
+
+1. Merge `config/tailscale-policy.example.json` into the tailnet policy and remove any broader overlapping grants.
+2. Assign `tag:ai-memory-server` to this container and `tag:ai-memory-client` only to selected clients.
+3. Add the server hostname to the existing ai-memory `allowed_hosts` setting using `config/ai-memory-hostname.example.toml`. Restart only when idle.
+4. After checking the effective policy, run `tailscale --socket=/data/tailscale/tailscaled.sock set --shields-up=false` inside the container as UID 1000.
+5. Enable MagicDNS on clients. Use `http://cloud-agent.taileef48c.ts.net:49374/mcp` with a dedicated ai-memory client credential.
+
+Keep the narrow rule: other loopback ports can also be reached through userspace networking if the tailnet policy permits them. Do not enable Funnel.
