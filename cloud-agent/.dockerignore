@@ -1,0 +1,10 @@
+# only startup source is included in the build context.
+*
+!Dockerfile
+!runtime.mjs
+!entrypoint.sh
+!tailscale.mjs
+!scripts/
+!scripts/setup-t3-connect.sh
+!hostvim/
+!hostvim/check-volume.sh

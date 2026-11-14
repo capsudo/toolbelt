@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# prepare only the application directories; retain earlier trial files and their ownership.
+chown 1000:1000 /data
+chmod 0700 /data
+
+for directory in home pi t3 ai-memory logs trial; do
+  install -d -m 0700 -o 1000 -g 1000 "/data/$directory"
+done
+
+# keep a second accidental instance from opening application state while the first instance still owns the volume lock.
+# Note: deployments must still stop the old app before creating its replacement; an overlapping replacement would otherwise remain unready.
+# retain the lock in the supervisor process so tini waits for application shutdown instead of exiting when a separate flock parent receives SIGTERM.
+exec flock --no-fork --nonblock --conflict-exit-code 75 /data/cloud-agent.lock \
+  setpriv --reuid=1000 --regid=1000 --init-groups \
+  node /opt/cloud-agent/runtime.mjs
