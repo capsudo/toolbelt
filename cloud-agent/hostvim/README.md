@@ -1,5 +1,29 @@
 # Hostim
 
+## Deployment
+
+- Project `hpr-6a7e3103` (`cloud-agent`), region `eu-center`.
+- Private app `cloud-agent`, plan `sa-2-2`, one replica.
+- Volume `cloud-agent-state`, plan `vol-1`, 5 GB at `/data`.
+- Health check: port 8080, `/healthz`. The trial expires on 15 November 2026 at 20:31 UTC.
+
+1. Supply the account API token from a private local file. Keep it outside this repository and the container.
+2. Archive `Dockerfile`, `.dockerignore`, `entrypoint.sh`, `runtime.mjs`, `tailscale.mjs`, `scripts/setup-t3-connect.sh` and `hostvim/check-volume.sh`.
+3. Compute the archive's SHA-256 and size. Send them as `sha256` and `size` to `POST https://api.hostim.dev/api/projects/hpr-6a7e3103/uploads` with `Authorization: Bearer <token>`.
+4. If the source does not already exist, PUT the archive to the returned signed `uploadUrl` without the account token.
+5. Create the retained volume, then create the private app from `app.example.json` with the uploaded digest. The build is run remotely by Hostim.
+
+Use the `hpr-...` ID in API URLs. The friendly project name returned 404.
+Source uploads expire after seven days. Upload a new archive for later deployments. Saving this repository does not enable automatic GitHub deployments.
+
+## Temporary administration access
+
+1. A disposable SSH key was generated locally with `ssh-keygen`. Its private contents were not copied into the app.
+2. The account token was read from the private file into `HOSTIM_TOKEN` for the local CLI process. It was not added to app environment variables.
+3. `hostim --project hpr-6a7e3103 exec --identity <temporary-key> --yes cloud-agent -- true` registered the public key and opened access through the managed bastion.
+4. Application commands were run as UID/GID 1000. Root access was used only when needed for process administration.
+5. The matching public key was revoked with `DELETE /api/projects/hpr-6a7e3103/ssh-keys/{id}`. Its local key files and temporary token file were removed.
+
 ## Storage checks
 
 - One private app was tested in `eu-center` with a 5 GB volume at `/data`.
@@ -16,3 +40,10 @@ Run `storage-probe.mjs` and `sqlite-wal-tests.mjs` only inside the disposable tr
 - `flock --no-fork` retains the volume lock in the supervisor process. Normal SIGTERM shutdown was verified.
 - Deleting the app once ended with exit 137 and no shutdown marker. Do not treat deletion as graceful shutdown.
 - Set `CLOUD_AGENT_PREFLIGHT=/opt/cloud-agent/hostvim/check-volume.sh` to reject a volume with an unfinished diagnostic instance.
+
+## Application checks
+
+`stack-integration-tests.mjs` is run inside the trial container. It checks authenticated MCP wiki write/read, persistent identity, health and unauthenticated rejection without an inference request.
+
+The final source upload was `eb7073bef7b2ddff58f64b09757a9f6bcc72afcb316218e7bf1e50baf2fe428e`.
+The source here additionally separates the provider preflight and includes the one-time T3 Connect helper. Those packaging changes have not been deployed.

@@ -1,0 +1,23 @@
+{
+  "name": "cloud-agent",
+  "plan": "sa-2-2",
+  "public": false,
+  "domains": [],
+  "replicas": 1,
+  "httpPort": 8080,
+  "healthCheckPath": "/healthz",
+  "deploymentSource": {
+    "type": "upload",
+    "upload": {
+      "sha256": "REPLACE_WITH_UPLOADED_SOURCE_SHA256",
+      "dockerfilepath": "Dockerfile"
+    }
+  },
+  "volumeMounts": [
+    { "name": "cloud-agent-state", "mountPath": "/data" }
+  ],
+  "commandOverride": "",
+  "envVars": [
+    { "name": "CLOUD_AGENT_PREFLIGHT", "value": "/opt/cloud-agent/hostvim/check-volume.sh" }
+  ]
+}
