@@ -50,6 +50,9 @@ ENV HOME=/data/home \
 # copy the supervisor and entrypoint into the container.
 WORKDIR /opt/cloud-agent
 COPY runtime.mjs entrypoint.sh ./
+
+# include the one-time native sign-in helper without running it during the build.
+COPY scripts/setup-t3-connect.sh scripts/setup-t3-connect.sh
 # include the optional provider check without selecting it for other providers.
 COPY hostvim/check-volume.sh hostvim/check-volume.sh
 RUN chmod 0755 /opt/cloud-agent/entrypoint.sh /opt/cloud-agent/hostvim/check-volume.sh

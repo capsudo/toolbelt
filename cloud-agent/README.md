@@ -17,3 +17,12 @@ t3-server, Pi and ai-memory are installed in one container.
 4. Authorize Pi through its normal provider sign-in before starting a real task.
 
 Provider-specific instructions are kept in [hostvim/README.md](hostvim/README.md).
+
+## Remote control through T3 Connect
+
+1. Inside the container, run `bash /opt/cloud-agent/scripts/setup-t3-connect.sh` as UID 1000 and approve the native browser sign-in.
+2. Restart the existing server only when Pi is idle. A second t3 server is not started by the helper.
+3. Sign into the same T3 account on another machine and select this environment to control cloud Pi.
+
+The managed tunnel client is downloaded and verified during native setup/startup. Its files and authorization are retained under `/data/t3`.
+The hosting endpoint can remain private. Pi provider authorization is separate and is retained under `/data/pi`.
