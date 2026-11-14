@@ -15,6 +15,8 @@ Provider-specific instructions are in [hostvim/README.md](hostvim/README.md).
 
 ai-memory stores and searches shared memory for agents.
 
+The API and web interface are enabled at startup. After setting up Tailscale below, open `http://cloud-agent.example-tailnet.ts.net:49374/web/login`, replacing the example hostname with your server's hostname. Browser sign-in uses an ai-memory user account, not an API credential.
+
 ### access via Tailscale
 
 Tailscale runs without a TUN device or privileged networking. Its identity is retained under `/data/tailscale`.

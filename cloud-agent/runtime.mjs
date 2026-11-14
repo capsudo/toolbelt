@@ -171,7 +171,7 @@ async function main() {
     }
     emit('versions', { versions, uid: process.getuid() });
 
-    const memory = startService('ai-memory', ['ai-memory', 'serve', '--transport', 'http', '--bind', '127.0.0.1:49374', '--enable-api'], logDirectory);
+    const memory = startService('ai-memory', ['ai-memory', 'serve', '--transport', 'http', '--bind', '127.0.0.1:49374', '--enable-api', '--enable-web'], logDirectory);
     services.push(memory);
     await waitForHttp('http://127.0.0.1:49374/healthz');
     await runPrivate('memory-status', ['ai-memory', 'status'], logDirectory);

@@ -12,10 +12,16 @@ test('the official ai-memory Pi extension is installed only when missing', () =>
   assert.doesNotMatch(source, /'--auth-token'/);
 });
 
-test('startup inspection sends no prompt and leaves the web UI unchanged', () => {
+test('startup inspection sends no prompt', () => {
   assert.match(source, /type: 'get_state'/);
   assert.match(source, /type: 'get_available_models'/);
   assert.doesNotMatch(source, /type: 'prompt'/);
-  assert.match(source, /'--enable-api'/);
-  assert.doesNotMatch(source, /'--enable-web'/);
+});
+
+test('ai-memory startup enables its API and web interface on container loopback', () => {
+  const command = source.match(/startService\('ai-memory', \[([^\]]+)\], logDirectory\)/)?.[1];
+  assert.ok(command, 'the ai-memory startup command must be present');
+  assert.match(command, /'--bind', '127\.0\.0\.1:49374'/);
+  assert.match(command, /'--enable-api'/);
+  assert.match(command, /'--enable-web'/);
 });
