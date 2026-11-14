@@ -11,3 +11,4 @@ node_modules/
 data/
 result
 *.tar.gz
+/codesync/
