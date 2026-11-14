@@ -22,8 +22,8 @@ async function waitForLog(path) {
 }
 
 test('the volume lock does not insert a parent that can exit before graceful app shutdown', () => {
-  const entrypoint = readFileSync(new URL('../../entrypoint.sh', import.meta.url), 'utf8');
-  assert.match(entrypoint, /exec flock --no-fork\s/, 'flock must exec the supervisor so tini waits for its shutdown');
+  const preparation = readFileSync(new URL('../../start-services.sh', import.meta.url), 'utf8');
+  assert.match(preparation, /exec flock --no-fork\s/, 'flock must exec the supervisor so its parent waits for application shutdown');
 });
 
 test('initial settings enable Pi without granting automatic thread continuation', () => {

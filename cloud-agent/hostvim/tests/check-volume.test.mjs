@@ -28,7 +28,7 @@ test('the provider preflight blocks an active diagnostic instance without touchi
 });
 
 test('the generic entrypoint runs an explicitly selected provider preflight before preparing application state', () => {
-  const source = readFileSync(new URL('../../entrypoint.sh', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../start-services.sh', import.meta.url), 'utf8');
   const preflight = source.indexOf('"$CLOUD_AGENT_PREFLIGHT"');
   assert.ok(preflight >= 0);
   assert.ok(preflight < source.indexOf('chown 1000:1000 /data'));

@@ -61,14 +61,17 @@ ENV HOME=/data/home \
 
 # copy the supervisor and entrypoint into the container.
 WORKDIR /opt/cloud-agent
-COPY runtime.mjs tailscale.mjs entrypoint.sh ./
+COPY runtime.mjs tailscale.mjs state-owner.mjs entrypoint.sh start-services.sh ./
 
 # include the one-time native sign-in helper without running it during the build.
 COPY scripts/setup-t3-connect.sh scripts/setup-t3-connect.sh
 
+# include the non-interactive maintenance request; it stops writers before a provider update can terminate their container.
+COPY scripts/request-maintenance.mjs scripts/request-maintenance.mjs
+
 # include the optional provider check without selecting it for other providers.
 COPY hostvim/check-volume.sh hostvim/check-volume.sh
-RUN chmod 0755 /opt/cloud-agent/entrypoint.sh /opt/cloud-agent/hostvim/check-volume.sh
+RUN chmod 0755 /opt/cloud-agent/entrypoint.sh /opt/cloud-agent/start-services.sh /opt/cloud-agent/hostvim/check-volume.sh
 
 # expose the health check and t3 proxy, not the internal application listeners.
 EXPOSE 8080

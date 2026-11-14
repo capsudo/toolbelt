@@ -3,8 +3,11 @@
 !Dockerfile
 !runtime.mjs
 !entrypoint.sh
+!start-services.sh
+!state-owner.mjs
 !tailscale.mjs
 !scripts/
 !scripts/setup-t3-connect.sh
+!scripts/request-maintenance.mjs
 !hostvim/
 !hostvim/check-volume.sh

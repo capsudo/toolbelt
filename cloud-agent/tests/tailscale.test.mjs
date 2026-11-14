@@ -94,10 +94,10 @@ test('an unavailable daemon is retried without terminating the controller', { ti
 test('the image installs the verified release and starts the controller as part of the existing stack', () => {
   const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
   const runtime = readFileSync(new URL('../runtime.mjs', import.meta.url), 'utf8');
-  const entrypoint = readFileSync(new URL('../entrypoint.sh', import.meta.url), 'utf8');
+  const preparation = readFileSync(new URL('../start-services.sh', import.meta.url), 'utf8');
   assert.match(dockerfile, /ARG TAILSCALE_VERSION=1\.104\.6/);
   assert.match(dockerfile, /82a85429f733e52fd1a95dedb2c8dd8cd46d6603504e566a56b1779c9a7a4809/);
   assert.match(dockerfile, /COPY .*tailscale\.mjs/);
   assert.match(runtime, /startService\('tailscale-controller'/);
-  assert.match(entrypoint, /for directory in .*tailscale/);
+  assert.match(preparation, /for directory in .*tailscale/);
 });
