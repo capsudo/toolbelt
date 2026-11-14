@@ -10,6 +10,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
+// create the initial t3 settings with Pi enabled and automatic thread continuation disabled.
 export function defaultSettings() {
   return {
     continueThreadsAfterServerUpdate: false,
@@ -30,6 +31,7 @@ export function startService(name, command, logDirectory) {
   return { name, child, closed, logPath };
 }
 
+// request child shutdown with SIGTERM and force SIGKILL only after the shutdown deadline.
 export async function stopService(service, timeoutMilliseconds = 10000) {
   if (service.child.exitCode !== null || service.child.signalCode !== null) {
     return service.closed;
@@ -154,6 +156,13 @@ async function main() {
     }
     await runPrivate('memory-init', ['ai-memory', 'init'], logDirectory);
 
+    // install the official Pi client extension once, retaining an existing installation and its configuration.
+    const extensionPath = '/data/pi/extensions/ai-memory-pi.ts';
+    if (!existsSync(extensionPath)) {
+      await runPrivate('memory-pi-install', ['ai-memory', 'install-hooks', '--agent', 'pi', '--apply'], logDirectory);
+    }
+    assert.ok(existsSync(extensionPath), 'ai-memory must install the generated Pi extension');
+
     const execute = promisify(execFile);
     const versions = {};
     for (const [name, command] of [['t3', 't3'], ['pi', 'pi'], ['aiMemory', 'ai-memory'], ['githubCli', 'gh']]) {
@@ -188,7 +197,7 @@ async function main() {
     const previous = existsSync(markerPath) ? JSON.parse(readFileSync(markerPath, 'utf8')) : null;
     const persistence = { marker: previous?.marker ?? randomUUID(), bootCount: (previous?.bootCount ?? 0) + 1, bootId };
     writeFileSync(markerPath, JSON.stringify(persistence), { mode: 0o600 });
-    summary = { ready: true, bootId, versions, pi, memoryHealthy: true, t3HttpHealthy: true, piEnabledInT3: true, extensionInstalled: false, persistenceBootCount: persistence.bootCount, persistentMarkerPreserved: previous !== null, uid: process.getuid(), credentialsConfigured: false };
+    summary = { ready: true, bootId, versions, pi, memoryHealthy: true, t3HttpHealthy: true, piEnabledInT3: true, extensionInstalled: true, persistenceBootCount: persistence.bootCount, persistentMarkerPreserved: previous !== null, uid: process.getuid(), credentialsConfigured: false };
 
     // forward HTTP and WebSocket traffic only to t3; ai-memory stays reachable exclusively over container loopback.
     proxy = createServer((request, response) => {

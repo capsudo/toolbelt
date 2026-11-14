@@ -6,6 +6,8 @@ t3-server, Pi and ai-memory are installed in one container.
 - Application processes run as UID/GID 1000. State and private logs are retained under `/data`.
 - Port 8080 provides the health check and t3 proxy. Internal listeners use loopback.
 - Application versions are specified in `Dockerfile`. Release archives are checksum-verified.
+- The official ai-memory Pi extension is installed on first startup at `/data/pi/extensions/ai-memory-pi.ts`.
+- Prompts and tool activity are sent from cloud Pi to the local ai-memory listener. Memory tools are registered through the same extension.
 
 ## Setup
 
