@@ -1,0 +1,13 @@
+# keep credentials and live application state out of source control.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+auth.json
+auth-token
+*.jsonl
+node_modules/
+data/
+result
+*.tar.gz
