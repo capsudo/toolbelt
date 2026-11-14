@@ -12,6 +12,8 @@ ARG T3_SHA256=b9c49dc00c23fbbc5961bdaff2d88e556d96c8dbd638c4501e2937c70650a9e5
 ARG MEMORY_VERSION=3.4.5
 ARG MEMORY_SHA256=43af583f2c1c22949cecc89ad99027a076bd2510d7ba3dabff04e735e03eab76
 ARG PI_VERSION=1.5.2
+ARG TAILSCALE_VERSION=1.104.6
+ARG TAILSCALE_SHA256=82a85429f733e52fd1a95dedb2c8dd8cd46d6603504e566a56b1779c9a7a4809
 
 # install t3-server, ai-memory and Pi without compiling application source.
 RUN mkdir -p /opt/t3 /opt/ai-memory \
@@ -37,6 +39,16 @@ RUN mkdir -p /opt/t3 /opt/ai-memory \
  && pi --version \
  && gh --version
 
+# install the specified userspace networking binaries without adding a privileged container or a second app.
+RUN mkdir -p /opt/tailscale \
+ && curl --fail --location --retry 2 "https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_amd64.tgz" -o /tmp/tailscale.tgz \
+ && echo "${TAILSCALE_SHA256}  /tmp/tailscale.tgz" | sha256sum --check --strict \
+ && tar -xzf /tmp/tailscale.tgz --strip-components=1 -C /opt/tailscale \
+ && ln -s /opt/tailscale/tailscale /usr/local/bin/tailscale \
+ && ln -s /opt/tailscale/tailscaled /usr/local/bin/tailscaled \
+ && rm /tmp/tailscale.tgz \
+ && tailscale version
+
 # store application state on the persistent volume.
 # leave embeddings disabled to avoid downloading a model.
 ENV HOME=/data/home \
@@ -49,10 +61,11 @@ ENV HOME=/data/home \
 
 # copy the supervisor and entrypoint into the container.
 WORKDIR /opt/cloud-agent
-COPY runtime.mjs entrypoint.sh ./
+COPY runtime.mjs tailscale.mjs entrypoint.sh ./
 
 # include the one-time native sign-in helper without running it during the build.
 COPY scripts/setup-t3-connect.sh scripts/setup-t3-connect.sh
+
 # include the optional provider check without selecting it for other providers.
 COPY hostvim/check-volume.sh hostvim/check-volume.sh
 RUN chmod 0755 /opt/cloud-agent/entrypoint.sh /opt/cloud-agent/hostvim/check-volume.sh

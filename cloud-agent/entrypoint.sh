@@ -10,7 +10,7 @@ fi
 chown 1000:1000 /data
 chmod 0700 /data
 
-for directory in home pi t3 ai-memory logs trial; do
+for directory in home pi t3 ai-memory logs trial tailscale; do
   install -d -m 0700 -o 1000 -g 1000 "/data/$directory"
 done
 

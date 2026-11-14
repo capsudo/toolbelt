@@ -26,3 +26,13 @@ Provider-specific instructions are kept in [hostvim/README.md](hostvim/README.md
 
 The managed tunnel client is downloaded and verified during native setup/startup. Its files and authorization are retained under `/data/t3`.
 The hosting endpoint can remain private. Pi provider authorization is separate and is retained under `/data/pi`.
+
+## Private ai-memory access
+
+Tailscale is run without a TUN device or privileged networking. Its identity is retained under `/data/tailscale`.
+Inside the container as UID 1000, authorize it with:
+
+`tailscale --socket=/data/tailscale/tailscaled.sock up --hostname=cloud-agent --shields-up=true --accept-dns=false --accept-routes=false --ssh=false`
+
+TCP port 49374 is forwarded to ai-memory after authorization. Incoming access remains blocked until the tailnet policy is restricted and shields-up is explicitly disabled.
+T3 Connect and cloud Pi are not held up while Tailscale waits for sign-in or reconnects.

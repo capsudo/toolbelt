@@ -179,6 +179,11 @@ async function main() {
 
     const t3 = startService('t3', ['t3', 'serve', '--host', '127.0.0.1', '--port', '3773', '--base-dir', '/data/t3', '--no-browser', '--lan'], logDirectory);
     services.push(t3);
+
+    // configure memory's private tailnet connection separately; the controller waits for login and retries tailscaled without restarting the application services.
+    const tailscale = startService('tailscale-controller', [process.execPath, '/opt/cloud-agent/tailscale.mjs'], logDirectory);
+    services.push(tailscale);
+
     for (const service of services) {
       service.closed.then(result => {
         if (!stopping) {
