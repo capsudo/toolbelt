@@ -6,6 +6,70 @@ Keep cloud-agent/README.md for human readers: explain the included programs, the
 
 Keep provider-specific details under `cloud-agent/hostvim/`. Use lowercase commit subjects and prefer "explain" over "document". Do not stage, commit, push, deploy, stop applications or change paid resources without the user's request or approval. A documentation or Git-history request does not authorize a running-container change.
 
+## Setup
+
+These instructions guide setup; they do not authorize deployment, application shutdown or paid-resource changes without the user's approval. For an existing deployment, follow [Stopping and restarting applications](#stopping-and-restarting-applications) before any replacement or restart.
+
+1. Build the [cloud-agent/Dockerfile](Dockerfile) on the hosting service.
+2. Mount a writable persistent volume at `/data` and run one replica with the image's normal entrypoint and no command override.
+3. Set the HTTP health check to port 8080, path `/healthz`. Keep the hosting endpoint private unless direct T3 access is explicitly required.
+4. Authorize Pi through its normal provider sign-in before starting a task.
+5. Configure remote control or activity publishing, and Tailscale access, as needed below.
+
+Provider-specific instructions are in [cloud-agent/hostvim/README.md](hostvim/README.md).
+
+### Remote control
+
+1. Inside the container, run `bash /opt/cloud-agent/scripts/setup-t3-connect.sh` as UID 1000 and approve the browser sign-in.
+2. Use the [stop and restart procedure](#stopping-and-restarting-applications) to restart the existing server after checking that Pi is idle. The helper does not start a second server.
+3. Sign into the same T3 account on another machine and select this environment to control Pi.
+
+The managed tunnel client is downloaded and verified during setup/startup. Its files and authorization are retained under `/data/t3`.
+The hosting endpoint can remain private. Pi provider authorization is separate and is retained under `/data/pi`.
+
+### Publish agent activity
+
+To publish activity to T3 Connect without a remote-control tunnel, use this instead of the remote-control setup:
+
+1. Inside the container as UID 1000, run `t3 connect link --headless --publish-only --base-dir /data/t3` and approve the browser sign-in.
+2. Use the [stop and restart procedure](#stopping-and-restarting-applications) to restart the existing server after checking that Pi is idle. Activity publishing starts with the server.
+
+This mode does not provide remote control. A separate connection is needed to reach the T3 Code server.
+
+### Access via Tailscale
+
+Tailscale runs without a TUN device or privileged networking. Its identity is retained under `/data/tailscale`.
+Inside the container as UID 1000, sign in with:
+
+`tailscale --socket=/data/tailscale/tailscaled.sock up --hostname=cloud-agent --shields-up=true --accept-dns=false --accept-routes=false --ssh=false`
+
+After sign-in, TCP port 49374 is forwarded to ai-memory. Incoming access stays blocked until you restrict the tailnet policy and disable shields-up.
+T3 Connect and Pi remain available while Tailscale waits for sign-in or reconnects.
+
+1. Merge [the policy example](config/tailscale-policy.example.json) into the tailnet policy and remove any broader overlapping grants.
+2. Assign `tag:ai-memory-server` to this container and `tag:ai-memory-client` only to selected clients.
+3. Add the server's MagicDNS hostname to the existing ai-memory `allowed_hosts` setting, replacing the hostname in [the configuration example](config/ai-memory-hostname.example.toml). Use the [stop and restart procedure](#stopping-and-restarting-applications) for the required restart, after checking that Pi is idle.
+4. After checking the effective policy, run `tailscale --socket=/data/tailscale/tailscaled.sock set --shields-up=false` inside the container as UID 1000.
+5. Enable MagicDNS on clients. Connect to `http://cloud-agent.example-tailnet.ts.net:49374/mcp`, replacing the example hostname with your server's hostname, and use a dedicated ai-memory client credential.
+
+For dashboard access, open `http://cloud-agent.example-tailnet.ts.net:49374/web/login` with the same hostname replacement. Browser sign-in uses an ai-memory user account, not an API credential. Both endpoints are restricted by the tailnet policy and ai-memory authentication; they are not public endpoints.
+
+Keep the narrow rule: other loopback ports can also be reached through userspace networking if the tailnet policy permits them. Do not enable Funnel.
+
+### Runtime and persistence
+
+Application processes run as UID/GID 1000. State and private logs are retained under `/data`.
+
+Port 8080 provides the health check and T3 proxy. Internal listeners use loopback.
+
+Application versions are specified in [cloud-agent/Dockerfile](Dockerfile). Release archives are checksum-verified.
+
+Prompts and tool activity are sent from Pi to the local ai-memory listener. Memory tools are registered through the same extension.
+
+Keep `/data` and its native sign-in files across replacements. A Git clone does not restore application data or credentials.
+
+Back up SQLite state with an application-aware procedure, not an uncoordinated copy of live files.
+
 ## Shared application state
 
 The normal image entrypoint must acquire `/data/cloud-agent.owner` before any application preparation. A second container must not start application processes while that directory exists. Do not bypass the image entrypoint or share these databases with another application.
@@ -44,7 +108,7 @@ The exact ownership supervisor was tested through actual Hostim replacements wit
 
 Keep the account token outside the repository and containers. Supply it to the local CLI through a private file. Generate disposable SSH access only when needed, revoke the matching public key through `DELETE /api/projects/hpr-6a7e3103/ssh-keys/{id}`, and delete its local key files afterwards. Never read or print private SSH-key contents. Run applications as UID/GID 1000 and use root only when process administration requires it.
 
-## Verification
+## Tests
 
 Run local fixtures with `node --test cloud-agent/tests/*.test.mjs cloud-agent/hostvim/tests/*.test.mjs`. Validate README commands in isolated fixtures; do not run them against the active deployment merely to check prose. Preserve existing code comments across moves or refactors.
 

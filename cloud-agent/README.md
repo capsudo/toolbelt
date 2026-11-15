@@ -1,78 +1,48 @@
 # cloud-agent
 
-Container with Pi agent + T3 server + ai-memory server (reachable through Tailscale)
+Container for Pi agent + T3 Code server + ai-memory server (reachable through Tailscale).
 
-| Included | What it is for |
+## Stack
+
+|  |  |
 | --- | --- |
-| [T3 server](#t3-server) | Control Pi remotely and view its activity. |
-| [Pi agent and ai-memory extension](#pi-agent) | Run coding tasks, capture prompts and tool activity, and use memory tools. |
-| [ai-memory server](#ai-memory-server) | Store and search shared agent memory. |
-| [Tailscale](#access-via-tailscale) | Reach ai-memory privately from selected machines. |
+| **Component** | |
+| [Pi agent](https://github.com/earendil-works/pi/tree/main/packages/coding-agent) + [ai-memory extension](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/crates/ai-memory-cli/src/commands/install_hooks.rs#L6105) | Coding agent with memory capabilities. |
+| [T3 Code server](https://github.com/pingdotgg/t3code) | Interface for controlling Pi remotely, viewing its activity and getting notifications through T3 Connect. |
+| [ai-memory server](https://github.com/akitaonrails/ai-memory) | Store and search shared agent memory. |
+| [Tailscale](https://github.com/tailscale/tailscale) | Make ai-memory server reachable from approved ai-memory clients. |
+| **Feature** | |
 | [Concurrent-write protection](#preventing-concurrent-writes) | Prevent two copies of the application stack from using the same persistent volume. |
 | [Alternative HTTP server](#alternative-http-server-when-normal-startup-fails) | Keep the container accessible for troubleshooting without starting the applications. |
 
+## How it works
+
+All services run in one container to keep hosting costs down (most managed container hosting providers charge per container).<br/>One persistent volume is mounted at `/data` for application state, credentials and private logs.
+
+[![Connections between the T3 Code app, T3 Connect, and the cloud container; Pi connects to ai-memory through its extension, while approved ai-memory clients connect through Tailscale.](docs/stack.png)](docs/stack.svg)
+
+| Listener / endpoint | Access and purpose |
+| --- | --- |
+| **External** | |
+| Hosting port `0.0.0.0:8080` | In normal mode, HTTP and WebSocket requests are forwarded to the internal T3 Code server, except `/healthz`. |
+| Health check `:8080/healthz` | Reports startup readiness in normal mode; also served by the alternative HTTP server when applications are stopped. |
+| Alternative HTTP server `0.0.0.0:8080` | Uses the same hosting port instead of the normal proxy, without starting applications. `/healthz` returns 503 while ownership exists and 200 when it is absent; neither response means applications are running. |
+| ai-memory MCP `http://cloud-agent.EXAMPLE-tailnet.ts.net:49374/mcp` | For approved ai-memory clients over Tailscale with dedicated ai-memory client credentials. |
+| ai-memory web dashboard `http://cloud-agent.EXAMPLE-tailnet.ts.net:49374/web/login` | For approved ai-memory clients over Tailscale; sign in with an ai-memory user account, not an API credential. Uses the same port 49374 as MCP. |
+| **Internal** | |
+| T3 Code server `127.0.0.1:3773` | Internal listener, reached remotely through T3 Connect or the hosting port. |
+| ai-memory server `127.0.0.1:49374` | Internal listener shared by the Pi extension, MCP, API and web dashboard; not forwarded through port 8080. |
+
+> [!NOTE]
+> Pi is started on demand (when a thread uses it). T3 Code server and ai-memory run continuously, so a scale-to-zero configuration on a container provider like Fly.io is not suitable for this setup.
+
 ## Setup
 
-1. Build the [Dockerfile](Dockerfile) on the hosting service.
-2. Mount a writable persistent volume at `/data` and run one replica.
-3. Set the HTTP health check to port 8080, path `/healthz`.
-4. Authorize Pi through its normal provider sign-in before starting a task.
+Ask your coding agent to set this up following the instructions in [AGENT-SETUP.md](AGENT-SETUP.md#setup).
 
-Provider-specific instructions are in [hostvim/README.md](hostvim/README.md).
+## Features
 
-## ai-memory server
-
-ai-memory stores and searches shared memory for agents.
-
-The API and web interface are enabled at startup. After setting up Tailscale below, open `http://cloud-agent.example-tailnet.ts.net:49374/web/login`, replacing the example hostname with your server's hostname. Browser sign-in uses an ai-memory user account, not an API credential.
-
-### access via Tailscale
-
-Tailscale runs without a TUN device or privileged networking. Its identity is retained under `/data/tailscale`.
-Inside the container as UID 1000, sign in with:
-
-`tailscale --socket=/data/tailscale/tailscaled.sock up --hostname=cloud-agent --shields-up=true --accept-dns=false --accept-routes=false --ssh=false`
-
-After sign-in, TCP port 49374 is forwarded to ai-memory. Incoming access stays blocked until you restrict the tailnet policy and disable shields-up.
-T3 Connect and Pi remain available while Tailscale waits for sign-in or reconnects.
-
-1. Merge [the policy example](config/tailscale-policy.example.json) into the tailnet policy and remove any broader overlapping grants.
-2. Assign `tag:ai-memory-server` to this container and `tag:ai-memory-client` only to selected clients.
-3. Add the server's MagicDNS hostname to the existing ai-memory `allowed_hosts` setting, replacing the hostname in [the configuration example](config/ai-memory-hostname.example.toml). Use the [stop and restart procedure](AGENT-SETUP.md#stopping-and-restarting-applications) for the required restart, after checking that Pi is idle.
-4. After checking the effective policy, run `tailscale --socket=/data/tailscale/tailscaled.sock set --shields-up=false` inside the container as UID 1000.
-5. Enable MagicDNS on clients. Connect to `http://cloud-agent.example-tailnet.ts.net:49374/mcp`, replacing the example hostname with your server's hostname, and use a dedicated ai-memory client credential.
-
-Keep the narrow rule: other loopback ports can also be reached through userspace networking if the tailnet policy permits them. Do not enable Funnel.
-
-## Pi agent
-
-Pi runs coding tasks in T3 threads.
-
-The official ai-memory Pi extension is installed on first startup at `/data/pi/extensions/ai-memory-pi.ts`.
-
-## T3 server
-
-T3 provides the interface for controlling Pi and viewing its activity.
-
-### Remote control
-
-1. Inside the container, run `bash /opt/cloud-agent/scripts/setup-t3-connect.sh` as UID 1000 and approve the browser sign-in.
-2. Use the [stop and restart procedure](AGENT-SETUP.md#stopping-and-restarting-applications) to restart the existing server after checking that Pi is idle. The helper does not start a second server.
-3. Sign into the same T3 account on another machine and select this environment to control Pi.
-
-The managed tunnel client is downloaded and verified during setup/startup. Its files and authorization are retained under `/data/t3`.
-The hosting endpoint can remain private. Pi provider authorization is separate and is retained under `/data/pi`.
-
-### publish agent activity
-
-To publish activity to T3 Connect without a remote-control tunnel, use this instead of the remote-control setup:
-
-1. Inside the container as UID 1000, run `t3 connect link --headless --publish-only --base-dir /data/t3` and approve the browser sign-in.
-2. Use the [stop and restart procedure](AGENT-SETUP.md#stopping-and-restarting-applications) to restart the existing server after checking that Pi is idle. Activity publishing starts with the server.
-
-This mode does not provide remote control. A separate connection is needed to reach the T3 server.
-
-## Preventing concurrent writes
+### Preventing concurrent writes
 
 Some hosting services start a replacement container before stopping the old one. If SQLite locks are not shared correctly between those containers, both copies can write the same ai-memory database and corrupt it.
 
@@ -80,7 +50,7 @@ Before starting any applications, an ownership directory is created at `/data/cl
 
 The ownership directory is removed only after a successful shutdown and a check that no application processes remain. After a crash or uncertain shutdown, it is kept and another startup is refused rather than risk a second writer.
 
-## Alternative HTTP server when normal startup fails
+### Alternative HTTP server when normal startup fails
 
 For troubleshooting when the normal startup command cannot be used, a small Node.js HTTP server can be run instead. It answers the hosting health check on port 8080 so the container stays running for file inspection, without starting T3, Pi, ai-memory or Tailscale or opening their databases. It is not started automatically after an application error.
 
@@ -88,17 +58,7 @@ To use it instead of the default `/usr/bin/tini -g -- /opt/cloud-agent/entrypoin
 
 `node --input-type=module -e 'import { startMaintenanceResponder } from "/opt/cloud-agent/state-owner.mjs"; startMaintenanceResponder({ directory: "/data/cloud-agent.owner" });'`
 
-On Hostim, paste that command into the [Command Override field](hostvim/README.md#startup-command). Changing this field does not stop writers in the old container, so running applications must be shut down first.
+> [!NOTE]
+> On Hostim, paste that command into the [Command Override field](hostvim/README.md#startup-command). Changing this field does not stop writers in the old container, so running applications must be shut down first.
 
 The same alternative server is used after an explicitly requested application shutdown, while the image or settings are changed. HTTP 503 is returned while the ownership directory exists, and HTTP 200 when it is absent. Neither response means the applications are running. Restoring normal startup requires clearing the command override and, if a shutdown was requested, removing the restart-block directory after confirming the old processes have stopped.
-
-## Miscellaneous
-
-- T3 server and ai-memory run continuously. Pi is started when a thread uses it.
-- Application processes run as UID/GID 1000. State and private logs are retained under `/data`.
-- Port 8080 provides the health check and T3 proxy. Internal listeners use loopback.
-- Application versions are specified in [Dockerfile](Dockerfile). Release archives are checksum-verified.
-- Prompts and tool activity are sent from Pi to the local ai-memory listener. Memory tools are registered through the same extension.
-- Run local fixtures with `node --test tests/*.test.mjs hostvim/tests/*.test.mjs`.
-- Keep `/data` and its native sign-in files across replacements. A Git clone does not restore application data or credentials.
-- Back up SQLite state with an application-aware procedure, not an uncoordinated copy of live files.
