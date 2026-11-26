@@ -3,7 +3,7 @@ FROM node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9
 
 # install runtime tools only; application binaries are downloaded and verified rather than compiled.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl git openssh-client gh tini util-linux procps \
+ && apt-get install -y --no-install-recommends ca-certificates curl git openssh-client gh tini util-linux procps patch \
  && rm -rf /var/lib/apt/lists/*
 
 # select application versions and verify the downloaded release archives against their SHA-256 checksums.
