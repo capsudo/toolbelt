@@ -21,13 +21,9 @@ all the devices are on the same tailscale network, including ai-memory server.
 
 ### coding agent
 
-I use pi-agent with a set of plugins, skills, config (codemode on etc). TODO
-
-Currently the 2 pi agents differ (this was investigated in local thread "pi features and curated tools").
-This project will provide a shareable setup (TODO) that can be consumed by machines (such as cloud-agent and ideapad-1i) so they're all on the same page.
-
-ideapad-1i runs nixos so everything (pi config, plugins...) is declared in its nix config. therefore I guess this repo would need to provide a nix flake so a setup defined here in toolbelt can be consumed.
-cloud agent runs in a docker container, I believe ubuntu image, I'm not even sure.
+pi-agent with a set of plugins, skills, settings (codemode), etc.
+A shareable setup [shareable setup](pi/README.md) defines config and plugins.
+It can be consumed (either as [nix flake module](pi/flake.nix) or via scripts) by machines (such as cloud-agent and ideapad-1i) so they're all on the same page.
 
 ### IDE/ADE
 
@@ -40,8 +36,8 @@ cloud agent runs in a docker container, I believe ubuntu image, I'm not even sur
 
 both pi-agents use a system called ai-memory to stay synced about the info learned, updated instructions, along with a shared AGENTS.md. and project specific instructions and skills. All of this described below:
 - shared main AGENTS.md ( 💻 ~/.pi/agent/AGENTS.md and  ☁️ /data/pi/AGENTS.md), currently not synced
--  shared ai-memory **profile** that holds cross-project preferences. **Project wikis** hold project-specific knowledge, decisions and procedures. Startup summaries are partial, so full pages are read when needed.
-- no shared skills. TODO
+- shared ai-memory **profile** that holds cross-project preferences. **Project wikis** hold project-specific knowledge, decisions and procedures. Startup summaries are partial, so full pages are read when needed.
+- shared skills. skills (except project specific skills) are saved into ai-memory.
 - projects specific (gitignored) skills and AGENTS.md (codesync/pi/instructions.md which is symlinked at .pi/APPEND_SYSTEM.md and codesync/pi/skills/<name>/SKILL.md which is symlinked at .pi/skills/<name>/SKILL.md)
 Loading: global and trusted project instructions load automatically. Skills are advertised by name/description and their full procedures load on demand. Guidance changes require refresh/reload, not live synchronization.
 
@@ -59,7 +55,9 @@ on cloud-agent machine itself there is only a folder /data/home/code/PROJECT_NAM
 it's describe in a skill I believe or in ai-memory.
 building happens in codespace.
 
-the cloud -agent starts and communicate with the codespaces using GH CLI
+the cloud-agent starts and communicate with the codespaces using GH CLI
+
+Investigation: https://www.docker.com/blog/docker-sandboxes-run-agents-in-yolo-mode-safely/
 
 ## Testing
 

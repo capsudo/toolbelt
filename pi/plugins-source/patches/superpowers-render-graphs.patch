@@ -1,0 +1,14 @@
+--- a/skills/writing-skills/render-graphs.js
++++ b/skills/writing-skills/render-graphs.js
+@@ -127,9 +127,9 @@
+ 
+   console.log(`Found ${blocks.length} diagram(s) in ${path.basename(skillDir)}/SKILL.md`);
+ 
+-  const outputDir = path.join(skillDir, 'diagrams');
++  const outputDir = (skillDir.startsWith('/nix/store/') ? path.join(process.cwd(), 'diagrams', skillName) : path.join(skillDir, 'diagrams'));
+   if (!fs.existsSync(outputDir)) {
+-    fs.mkdirSync(outputDir);
++    fs.mkdirSync(outputDir, { recursive: true });
+   }
+ 
+   if (combine) {

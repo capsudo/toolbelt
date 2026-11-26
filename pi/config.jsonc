@@ -1,0 +1,52 @@
+{
+  "shared": {
+    // main model/provider choices, credentials, MCP servers, ai-memory and project extensions remain machine-local.
+    "settings.json": {
+      // ask before trusting a project unless a saved trust decision applies.
+      "defaultProjectTrust": "ask",
+      // enable codemode alongside the existing tools; keep direct tool calls available.
+      "defaultTools": ["+codemode"],
+      "codemode": { "mode": "on" },
+      // use pi-mcp-adapter rather than built-in MCP, and load the built-in codemode extension.
+      "extensions": [
+        "-builtin:mcp",
+        "+builtin:codemode"
+      ]
+    },
+    "mcp-adapter.json": {
+      "settings": {
+        // do not send tool metadata to a classifier; model routing is configured separately.
+        "semanticSearch": false,
+        // do not start OAuth automatically or approve sampling requests without permission.
+        "autoAuth": false,
+        "samplingAutoApprove": false,
+        // use local adapter server definitions rather than importing other applications' MCP configuration.
+        "hostConfigDiscovery": "off"
+      }
+    },
+    // ask requests go through auto-review; undecided requests still require normal approval.
+    "extensions/pi-permission-system/config.json": {
+      "authorizerChain": [
+        "auto-review"
+      ],
+      "permission": {
+        "*": "ask"
+      }
+    },
+    // reviewer model only, independent of the main coding model; either setup or local overrides can change it.
+    "extensions/pi-permission-auto-review/config.json": {
+      "preset": "codex",
+      "provider": "openai",
+      "model": "gpt-6.1-sol"
+    }
+  },
+  "local": {
+    // no additional trust paths; keep the local machine's existing trust decisions.
+  },
+  "cloud": {
+    // trust projects below this directory; change the path to match the cloud machine's project parent.
+    "trust.json": {
+      "/data/home/code": true
+    }
+  }
+}

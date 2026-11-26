@@ -1,0 +1,14 @@
+{
+  "name": "pi-superpowers",
+  "version": "0.2.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "pi-superpowers",
+      "version": "0.2.0",
+      "resolved": "https://registry.npmjs.org/pi-superpowers/-/pi-superpowers-0.2.0.tgz",
+      "integrity": "sha512-MaDDeSWjZBHFsGLhg+m1xQbJ4PiVp9A4fFGzzlapm33elkh/MSPR/LEo+VENCpqJK/nvWIabtWq7H0nkO5llEg=="
+    }
+  }
+}

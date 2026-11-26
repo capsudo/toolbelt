@@ -1,0 +1,39 @@
+{
+  "shared": {
+    "packages": {
+      "pi-superpowers": "0.2.0",
+      "pi-web-access": "0.47.0",
+      "pi-skill-agent-browser": "1.0.0",
+      "pi-subagents": "0.87.0",
+      "pi-mcp-adapter": "7.0.1",
+      "@gotgenes/pi-permission-system": "42.0.0",
+      "@mzwing/pi-permission-auto-review": "1.0.1"
+    },
+    "findSkills": {
+      "rev": "4abb9649e3b794d9d32666cf5bb5ffb808298175",
+      "url": "https://codeload.github.com/leandr0ck/pi-find-skills/tar.gz/4abb9649e3b794d9d32666cf5bb5ffb808298175",
+      "hash": "sha256-pOXrBnWCpjZEF3JPVbPoqLsdQFm2KppxCF2CGJM4rc4="
+    },
+    "patches": {
+      "@gotgenes/pi-permission-system": [
+        "pi/plugins-source/patches/permission-system.patch"
+      ],
+      "@mzwing/pi-permission-auto-review": [
+        "pi/plugins-source/patches/permission-auto-review.patch"
+      ],
+      "pi-superpowers": [
+        "pi/plugins-source/patches/superpowers-render-graphs.patch"
+      ]
+    },
+    "removeBins": {
+      "pi-subagents": [
+        "pi-subagents"
+      ],
+      "pi-skill-agent-browser": [
+        "agent-browser"
+      ]
+    }
+  },
+  "local": {},
+  "cloud": {}
+}

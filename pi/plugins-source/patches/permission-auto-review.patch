@@ -1,0 +1,17 @@
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1163,6 +1163,14 @@
+ 		};
+ 		contextFiles = [];
+ 		generation = createGeneration(ctx, result.config);
++    const service = sessionId === void 0 ? void 0 : getPermissionsService(sessionId);
++    if (service !== void 0) {
++      try {
++        register(generation, service);
++      } catch (error) {
++        warn("failed to register " + AUTHORIZER_NAME + ": " + describeError(error));
++      }
++    }
+ 		renderStatus(generation);
+ 	});
+ 	pi.events.on(PERMISSIONS_READY_CHANNEL, (data) => {

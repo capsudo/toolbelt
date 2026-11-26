@@ -1,0 +1,52 @@
+--- a/src/handlers/gates/tool-call-gate-pipeline.ts
++++ b/src/handlers/gates/tool-call-gate-pipeline.ts
+@@ -20,7 +20,7 @@
+ import { resolveBashCommandCheck } from "./bash-command";
+ import { describeBashExternalDirectoryGate } from "./bash-external-directory";
+ import { describeBashPathGate } from "./bash-path";
+-import { type GateResult, orderDenyFirst } from "./descriptor";
++import { type GateResult, isGateDescriptor, orderDenyFirst, preResolvedCheckOf } from "./descriptor";
+ import { describeExternalDirectoryGate } from "./external-directory";
+ import { describePathGate } from "./path";
+ import type { GateRunner } from "./runner";
+@@ -160,14 +160,12 @@
+       gates.push(await produce());
+     }
+ 
+-    for (const gate of orderDenyFirst(gates)) {
+-      const outcome = await runner.run(gate, tcc.agentName);
+-      if (outcome.action === "block") {
+-        return outcome;
+-      }
+-    }
+-
+-    return { action: "allow" };
++    const orderedGates = orderDenyFirst(gates);
++    const actionGate = orderedGates.find((gate) =>
++      isGateDescriptor(gate) && preResolvedCheckOf(gate)?.state !== "allow"
++    ) ?? orderedGates.find((gate) => gate !== null);
++
++    return runner.run(actionGate ?? null, tcc.agentName);
+   }
+ 
+   /**
+--- a/src/authority/authorizer-selection.ts
++++ b/src/authority/authorizer-selection.ts
+@@ -9,7 +9,7 @@
+ import { composeAuthorizerChain } from "./authorizer-chain";
+ import type { UnregisteredLinkAuditor } from "./authorizer-chain-audit";
+ import type { AuthorizerLookup } from "./authorizer-registry";
+-import { encloseInDelegationEnvelope } from "./delegation-envelope";
++
+ import type { PermissionPromptDecision } from "./permission-dialog";
+ import type { PermissionForwardingTarget } from "./permission-forwarding";
+ import type {
+@@ -204,7 +204,7 @@
+       resolved.push(name);
+       links.push({
+         name,
+-        authorize: encloseInDelegationEnvelope(name, authorize),
++        authorize,
+       });
+     }
+     if (resolved.length > 0) {
