@@ -21,16 +21,17 @@ all the devices are on the same tailscale network, including ai-memory server.
 
 ### coding agent
 
-pi-agent with a set of plugins, skills, settings (codemode), etc.
-A shareable setup [shareable setup](pi/README.md) defines config and plugins.
-It can be consumed (either as [nix flake module](pi/flake.nix) or via scripts) by machines (such as cloud-agent and ideapad-1i) so they're all on the same page.
+[shareable pi setup](pi/README.md) defines pi-agent with a set of plugins, skills, settings (codemode), etc.
+It can be consumed (either as [nix flake module](pi/flake.nix) or via scripts) by machines (cloud or local machines) so they're all on the same page.
 
 ### IDE/ADE
 
 - ADE/Agent orchestrator: T3 code to communicate and manage those coding agents.
 - IDE: VS Code/ VS Codium to review and edit the code.
 
-> IDE does not matter too much for this project. I only mention it for reference.
+### syntax rules
+
+[syntax setup](syntax/README.md) defines how to guide/enforce the LLM output for code, comments, documentation and chat. It uses rules (passed as instructions) and linters. Syntax is formatting only, it does not enforce design or architectural paradigms.
 
 ### shared instructions and skills
 

@@ -1,0 +1,166 @@
+# syntax setup
+
+Guidelines/rules for writing for code, comments, documentation.
+
+## TLDR;
+
+- rules: crafted manually, stored in ai-memory, one file per rule, grouped by category (coding or writing) + duplicated in shorter form in [coding.md](./rules/coding.md) and [writing.md](./rules/writing.md) summaries, both referenced in the global `AGENTS.md`.
+- linter: none yet.
+- LLM: Neon 4
+
+## Rules
+
+### location and organization
+
+rules are saved in ai-memory *profile* (ai-memory's "project" for global stuff).
+
+Rules are declared twice:
+
+1. in short form in [coding.md](./rules/coding.md) and [writing.md](./rules/writing.md) which are both listed in `AGENTS.md`.
+
+2. in full form in dedicated files like [rule-name.md](./rules/template.md) which includes more examples that can be read by the coding agent if more context is needed.
+
+	> those are linked in [coding.md](./rules/coding.md) and [writing.md](./rules/writing.md) summaries.
+
+This denormalization is a balance between giving enough context to the LLM and avoiding `AGENTS.md` bloat, with the downside of having to edit 2 files when creating/updating a rule.
+
+> !TIP
+> rules are also present in this repo [syntax/rules/](./rules/) for reference. They need to be synced manually from time to time (TODO).
+
+### recording and retrieval
+
+#### ai-memory
+
+**recording**: Ask in natural language, specify scope: project or global. rule is created/saved by the agent calling `memory_write_page`.<br/>
+**retrieval**: ai-memory adds a session-start hook that inserts a *start-up summary* into the agent’s context. It's a short list of preferences. Rules that are not in this short list are still available, but the agent has to look them up.
+
+#### syntax
+
+syntax appends [rules structure instructions](./rules/instructions.md) to `AGENTS.md`, it tells the agent how to create rules and links to the 2 summaries so the agent knows which ones are available.
+
+### automatic recording
+
+#### ai-memory
+
+ai-memory server periodically scans prompts and wiki pages in special folders (`_rules/`, `procedures/`, `decisions/`, and `gotchas/`) on each project for preferences that it automatically records as a rule in *profile* as `profile/<category>/<rule-name>.md`, for example under `profile/style/` or `profile/architecture/`.
+
+> *profile learning* needs to be enabled in ai-memory settings.
+
+#### syntax
+
+**[agent instructions](./rules/instructions.md) do not apply** to those recordings. Therefore those automatically recorded rules should not be treated as *approved* writing rules.
+
+They should be reviewed from time to time by asking the following to the coding agent:
+
+<details>
+<summary>click to show the review prompt</summary>
+
+````markdown
+1. Find candidates
+
+Run `ai-memory profile review` and go through entries marked as `generated_by: profile-harvest`.(not every page under `profile/style/` or `profile/architecture/`). Leave manually written and imported pages alone.
+
+2. Propose decisions
+
+For each candidate, show the original correction, the proposed action, and the destination. Compare it with the existing rule before calling it a duplicate. If the evidence doesn’t establish a general preference, don’t promote it.
+
+3. Apply only approved decisions
+
+| Decision | Action |
+| --- | --- |
+| **New coding or writing rule** | Create the full rule under `profile/syntax/coding/` or `profile/syntax/writing/` and add it to the corresponding summary. |
+| **Already covered** | If the candidate adds a useful exception or example, merge it into the existing rule. If it adds nothing, leave the existing rule unchanged. |
+| **Project only** | Save it in the originating project’s wiki **only if it should apply to future work there**. A correction for one task needs no permanent rule. |
+| **Reject** | Forget the generated entry. Don’t copy it anywhere. |
+| **Unclear** | Leave it untouched and record the question. |
+| **Valid, but outside coding or writing** | Keep it in its current category. Don’t move an architecture or workflow preference into `syntax/` just because it was reviewed. |
+
+4. Remove duplicates last.
+
+For a promoted, merged, or project-only rule, open the destination and verify it first. Then run `ai-memory profile forget <original-path>` on the generated entry.
+````
+
+</details>
+
+### format
+
+**Description**<br/>
+**Importance**: Low, Medium, High<br/>
+**Applicability**: Documentation, Chat, Code, JS code, Comments...<br/>
+**Level**: Sentence, Paragraph, Section, Document...<br/>
+**Reason**<br/>
+**Examples** (Bad/Good)<br/>
+
+
+<details>
+<summary>click to show an example rule</summary>
+
+````markdown
+# Description
+
+Don’t describe *something* as performing an action. Use past tense instead.
+
+# Importance
+
+Medium
+
+# Applicability
+
+Documentation, Comments, Chat
+
+# Level
+
+Sentence
+
+# Reason
+
+It's hard to read since no one speaks like that, it feels weird.
+
+# Examples
+
+| Bad | Good |
+| --- | --- |
+| "script triggers an image pull from docker hub" | "image is pulled from docker hub when	..." |
+| "Startup verifies authenticated service reachability access with a `/api/me` check" | "service reachability is verified at startup by checking authenticated API access with `/api/me` call" |
+| "Failure closes connection and exits nonzero with a sanitized diagnostic" | "On failure connection is closed and pi-phone-acp exits. " |
+````
+
+</details>
+
+## Investigations
+
+### Rules frameworks
+
+| Feature | [ai-memory](https://github.com/akitaonrails/ai-memory/blob/main/docs/cross-project-profile.md) | [Traits](https://github.com/crosshatch/traits) | [Packmind](https://docs.packmind.com/concepts/standards-management) | [Ruler](https://github.com/intellectronica/ruler) |
+| --- | --- | --- | --- | --- |
+| Rule&nbsp;capture&nbsp;from&nbsp;chat | [✅ [i]](# "Ask in natural language, specify scope: project or global. rule is created/saved by the agent calling `memory_write_page`") | [✅ [i]](# "Ask in natural language, agent proposes a reusable rule, approve.") | [✅ [i]](# "Ask agent to add or update a rule with `/packmind-update-playbook`.") | ❌ |
+| Automatic&nbsp;rule&nbsp;capture | [✅ [i]](# "ai-memory server periodically scans prompts and selected project pages for preferences and automatically save it as a rule. profile learning needs to be enabled.") | [✅ [i]](# "agent proposes a reusable rule (without being asked). requires approval to be saved.") | Not documented | ❌ |
+| Rules&nbsp;storage | [Wiki](# "rules are stored in ai-memory's wiki which is basically markdown files organized by projects, hosted on the server. `profile` is the &quot;project&quot; used for cross-project/global things.") | [Repo files](# "Each rule is a Markdown file in `&lt;repo&gt;/.agents/traits/`. No global rules.") | [Web app](# "rules are written and edited in web UI, saved in Packmind's database.") | [Markdown files](# "Either in repo `.ruler/` or global `~/.config/ruler/` (fallback).") |
+| Delivery&nbsp;to&nbsp;the&nbsp;agent | [Startup summary](# "agent gets a short list of preferences on session start (a session-start hook inserts it into the agent’s context.) Rules that are not in this short list are still available, but the agent has to look them up.") | [Reads&nbsp;rule&nbsp;files](# "instructions (in the bundled SKILL.md) tell agent to read rules relevant to its task and to check its edits against them.") | [Repo&nbsp;instructions&nbsp;files](# "In each repo, `packmind install` copies the selected rules  into the repo `AGENTS.md` (or equivalent).") | [Agent&nbsp;instructions&nbsp;file](# "`ruler apply` combine the rules and write them into the instructions file used by each selected agent.") |
+| Checks [[i]](# "Check the output (code/documentation) produced by the LLM against the rules.") | ❌ | [✅ [i]](# "agent calls `check_traits` onto selected files. It uses an LLM to produce a report listing things that need to be fixed. By default only TS files are automatically checked.") | [Enterprise only](https://docs.packmind.com/linter/linter "Give Packmind examples of allowed and disallowed code for each supported language. If it can generate a checker for that rule, its linter can flag violations.") | ❌ |
+| Rules&nbsp;organization | [Scope&nbsp;and&nbsp;category](# "Rules are scoped to a project or to profile (global). Rules learned automatically are stored in ai-memory’s profile  under categories.") | [Flat&nbsp;structure](# "One .md file per rule: what it applies to, what to do, and why. It can include exceptions and examples.") | [Groups and packages](# "Rules are grouped by categories (called *standard*), such as &quot;Documentation&quot;. A *package* selects which categories to install together.") | [Flexible](# "Rules can be organized in any way. nesting rules in `.ruler/` subfolders is possible.") |
+
+## Linters
+
+Unlike rules, linter are determinist and either pass or fail.<br/>
+
+## References/guidelines
+
+- https://diataxis.fr/ +  =>  a cookbook how to write/organize good doc. point the agent at it
+can be turned into a packmind rule
+
+- [*Style: Lessons in Clarity and Grace* by Joseph M. Williams and Joseph Bizup](https://www.pearson.com/en-us/subject-catalog/p/style-lessons-in-clarity-and-grace/P200000008731/9780134080413),
+especially **Concision** and **Cohesion and Coherence**. The useful distinction is that *cohesion* is how one sentence leads into the next,
+while *coherence* is whether the passage as a whole makes one point. A list of individually clear sentences can still have neither
+
+- [Microsoft’s Writing Style Guide](https://github.com/MicrosoftDocs/microsoft-style-guide/tree/main/styleguide/)([online version](https://learn.microsoft.com/en-us/style-guide/word-choice/use-simple-words-concise-sentences)). implemented in [Vale](https://github.com/vale-cli/Microsoft).
+
+- [Purdue OWL: Revising for Cohesion](https://owl.purdue.edu/owl/general_writing/the_writing_process/proofreading/revising_for_cohesion.html)
+
+- [Gopen & Swan: The Science of Scientific Writing](https://www.gatsby.ucl.ac.uk/~pel/misc/gopen_swan.pdf),
+
+## LLM
+
+Some LLM are better to write human readable and straightforward text. This goes for comments, documentation and also answers in chat.
+
+As time of writing: Neon 4 > Opus 5.5 > GPT 6.2.
