@@ -146,18 +146,27 @@ Unlike rules, linter are determinist and either pass or fail.<br/>
 
 ## References/guidelines
 
-- https://diataxis.fr/ +  =>  a cookbook how to write/organize good doc. point the agent at it
-can be turned into a packmind rule
+### Documentation methodology
 
-- [*Style: Lessons in Clarity and Grace* by Joseph M. Williams and Joseph Bizup](https://www.pearson.com/en-us/subject-catalog/p/style-lessons-in-clarity-and-grace/P200000008731/9780134080413),
-especially **Concision** and **Cohesion and Coherence**. The useful distinction is that *cohesion* is how one sentence leads into the next,
-while *coherence* is whether the passage as a whole makes one point. A list of individually clear sentences can still have neither
+how to write/organize good doc. can point the coding agent at it
+
+- [Diátaxis](https://diataxis.fr/)
+- [Divio Documentation System](https://docs.divio.com/documentation-system/)
+
+### Style guide
 
 - [Microsoft’s Writing Style Guide](https://github.com/MicrosoftDocs/microsoft-style-guide/tree/main/styleguide/)([online version](https://learn.microsoft.com/en-us/style-guide/word-choice/use-simple-words-concise-sentences)). implemented in [Vale](https://github.com/vale-cli/Microsoft).
 
-- [Purdue OWL: Revising for Cohesion](https://owl.purdue.edu/owl/general_writing/the_writing_process/proofreading/revising_for_cohesion.html)
+### Papers
 
+- [Purdue OWL: Revising for Cohesion](https://owl.purdue.edu/owl/general_writing/the_writing_process/proofreading/revising_for_cohesion.html)
 - [Gopen & Swan: The Science of Scientific Writing](https://www.gatsby.ucl.ac.uk/~pel/misc/gopen_swan.pdf),
+
+### Books
+
+- [Style: Lessons in Clarity and Grace](https://www.pearson.com/en-us/subject-catalog/p/style-lessons-in-clarity-and-grace/P200000008731/9780134080413),
+especially **Concision** and **Cohesion and Coherence**.
+	> *cohesion* is how one sentence leads into the next, while *coherence* is whether the passage as a whole makes one point. A list of individually clear sentences can still have neither.
 
 ## LLM
 
