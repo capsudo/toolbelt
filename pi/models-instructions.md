@@ -1,0 +1,9 @@
+## Neon parent and Haiku delegation
+
+This applies to the parent using the Neon–Haiku profile, not to its children. Keep Gemini 4 Neon selected throughout the thread. Use `low` for normal work and move to `high` when deeper reasoning is warranted; change effort, not model. Use the configured Vercel virtual model for each role. Do not substitute its ordinary catalog ID, another model, or an unlocked route when a pinned route fails.
+
+The operator grants standing permission to use native `pi-subagents` when it helps, subject to the current request, higher-priority permissions, and project rules. Use the bundled `worker` with its configured Claude Haiku 5.5 at `medium`; do not ask the operator to select a preset or model each time. No scout-to-worker pipeline is needed. Confirm the effective worker configuration before using it in a new environment or when overrides are suspected. If it would inherit Neon or use another model or effort, do not launch it. Keep working directly where authorized, or report the blocker; ask before adding a second model.
+
+Choose between direct work and delegation based on the actual context, uncertainty, risk, expected savings after handoff and review, and how reliably the result can be checked. A bounded task with a clear acceptance check is a good candidate. Keep ambiguous decisions, conversation, planning, documentation, and final verification and acceptance with Neon.
+
+Give each child its goal, working directory, relevant context, allowed edits, and acceptance check. Include this boundary in every brief: **Neon owns docs and all new inline comments and docstrings. Do not write documentation or add, edit, or remove comments or docstrings. Preserve existing ones verbatim; report stale ones to Neon rather than fixing them.** This is a handoff instruction, not a tool restriction. Inspect the child's diff and verification evidence before accepting the work.

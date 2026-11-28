@@ -315,7 +315,10 @@ export function exportRuntime(destination) {
 
   mkdirSync(join(destination, 'pi/scripts'), { recursive: true, mode: 0o700 });
 
-  for (const name of ['scripts/apply-config.mjs', 'scripts/install-plugins.mjs', 'scripts/check-plugins.mjs', 'plugins.json', 'config.jsonc']) {
+  for (const name of [
+    'scripts/apply-config.mjs', 'scripts/install-plugins.mjs', 'scripts/check-plugins.mjs',
+    'plugins.json', 'config.jsonc', 'models-config.json', 'models-instructions.md', 'extensions',
+  ]) {
     cpSync(join(root, name), join(destination, 'pi', name), { recursive: true });
   }
 

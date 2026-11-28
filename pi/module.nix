@@ -5,6 +5,12 @@ let
   cfg = config.programs.toolbelt-pi;
   plugins = pkgs.callPackage ./plugins-source/default.nix { setup = cfg.setup; };
   overrides = pkgs.writeText "toolbelt-pi-overrides.json" (builtins.toJSON cfg.overrides);
+  virtualModelId = role: lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    description = "Optional Vercel vmc/<slug> for ${role}. The default slug comes from the shared Neon–Haiku profile. This ID is not a credential.";
+  };
+  virtualModelArg = role: id: lib.optionalString (id != null) " --${role}-model-id ${lib.escapeShellArg id}";
 in
 {
   options.programs.toolbelt-pi = {
@@ -25,6 +31,17 @@ in
       type = lib.types.attrs;
       default = {};
       description = "File-keyed JSON overrides, merged after the shared and setup settings. Do not put secrets here: these values enter the Nix store.";
+    };
+
+    modelProfile = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum [ "neon-haiku" ]);
+      default = null;
+      description = "Optional Neon–Haiku model settings and delegation guidance applied after the base Pi configuration. Uses Vercel AI Gateway virtual models; does not enroll credentials.";
+    };
+
+    modelProfileVirtualModels = {
+      neon = virtualModelId "Gemini 4 Neon";
+      haiku = virtualModelId "Claude Haiku 5.5";
     };
 
     managePlugins = lib.mkOption {
@@ -57,6 +74,11 @@ in
         --setup ${lib.escapeShellArg cfg.setup} \
         --pi-dir ${lib.escapeShellArg cfg.piDir} \
         --overrides ${overrides}
+      ${lib.optionalString (cfg.modelProfile != null) ''
+        run ${pkgs.nodejs_24}/bin/node ${./.}/scripts/apply-config.mjs \
+          --model-profile ${lib.escapeShellArg cfg.modelProfile} \
+          --pi-dir ${lib.escapeShellArg cfg.piDir}${virtualModelArg "neon" cfg.modelProfileVirtualModels.neon}${virtualModelArg "haiku" cfg.modelProfileVirtualModels.haiku}
+      ''}
     '');
   };
 }

@@ -7,8 +7,13 @@ import { randomUUID } from 'node:crypto';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const resourceKeys = new Set(['extensions', 'skills', 'prompts', 'themes']);
+const guidanceFile = 'AGENTS.md';
+const gatewayProvider = 'vercel-ai-gateway';
+const gatewayUrl = 'https://ai-gateway.vercel.sh';
+const guidanceStart = '<!-- toolbelt:neon-haiku:start -->';
+const guidanceEnd = '<!-- toolbelt:neon-haiku:end -->';
 const fileNames = new Set([
-  'settings.json', 'trust.json', 'mcp-adapter.json',
+  'settings.json', 'models.json', 'trust.json', 'mcp-adapter.json',
   'extensions/pi-permission-system/config.json',
   'extensions/pi-permission-auto-review/config.json',
 ]);
@@ -166,8 +171,24 @@ export function validateProfile(profile) {
   }
 
   for (const [name, data] of Object.entries(profile)) {
-    if (!fileNames.has(name) || !isObject(data)) {
+    if (name === guidanceFile) {
+      if (typeof data !== 'string' || !data.trim() || data.includes(guidanceStart) || data.includes(guidanceEnd)) {
+        throw new Error(`${name}: expected non-empty guidance without managed markers`);
+      }
+    }
+    else if (!fileNames.has(name) || !isObject(data)) {
       throw new Error(`Unsupported configuration file: ${name}`);
+    }
+  }
+
+  if (profile['models.json']) {
+    const { providers, ...other } = profile['models.json'];
+    const gateway = providers?.[gatewayProvider];
+    const models = gateway?.models;
+
+    if (Object.keys(other).length || Object.keys(providers ?? {}).length !== 1 || Object.keys(gateway ?? {}).length !== 1 ||
+      !Array.isArray(models) || models.length !== 2 || models.some(model => !isObject(model) || !isVirtualModelId(model.id)) || models[0].id === models[1].id) {
+      throw new Error('models.json profile must contain two distinct Vercel Gateway virtual model entries only');
     }
   }
 
@@ -250,6 +271,121 @@ export function loadProfile(setup, overrides = {}) {
   return validateProfile(mergeConfig(mergeConfig(shared, overlay), validateProfile(overrides)));
 }
 
+function isVirtualModelId(id) {
+  return typeof id === 'string' && id === id.trim() && /^vmc\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);
+}
+
+function loadModelProfile(name, neonId, haikuId) {
+  if (name !== 'neon-haiku') {
+    throw new Error('Choose --model-profile neon-haiku');
+  }
+
+  const { neon, haiku } = readObject(join(root, 'models-config.json'));
+  const modelEntries = [[neon, neonId], [haiku, haikuId]].map(([{ model }, id]) => ({
+    ...model, id: id ?? model.id, api: 'anthropic-messages', baseUrl: gatewayUrl,
+  }));
+  const [parent, worker] = modelEntries;
+  const workerSelector = `${gatewayProvider}/${worker.id}`;
+  return validateProfile({
+    'models.json': { providers: { [gatewayProvider]: { models: modelEntries } } },
+    'settings.json': {
+      defaultProvider: gatewayProvider,
+      defaultModel: parent.id,
+      modelThinkingLevels: { [`${gatewayProvider}/${parent.id}`]: neon.thinking },
+      subagents: {
+        defaultModel: workerSelector,
+        agentOverrides: { worker: { model: workerSelector, thinking: haiku.thinking } },
+      },
+    },
+    [guidanceFile]: readFileSync(join(root, 'models-instructions.md'), 'utf8'),
+  });
+}
+
+function mergeProfileModels(before, overlay) {
+  const providers = before.providers ?? {};
+  const gateway = providers[gatewayProvider] ?? {};
+  const models = gateway.models ?? [];
+
+  if (!isObject(providers) || !isObject(gateway) || !Array.isArray(models)) {
+    throw new Error('models.json: invalid Vercel Gateway model configuration');
+  }
+
+  if ((gateway.baseUrl && gateway.baseUrl !== gatewayUrl && gateway.baseUrl !== `${gatewayUrl}/`) || gateway.oauth) {
+    throw new Error('models.json: review the custom Vercel Gateway URL or OAuth configuration before adding the virtual models');
+  }
+
+  // keep unrelated entries and refuse to replace a differently configured model with the same virtual ID.
+  const additions = [];
+
+  for (const model of overlay.providers[gatewayProvider].models) {
+    const matches = models.filter(existing => existing?.id === model.id);
+
+    if (Object.hasOwn(gateway.modelOverrides ?? {}, model.id) || matches.length > 1 ||
+      (matches.length === 1 && !isDeepStrictEqual(matches[0], model))) {
+      throw new Error(`models.json: conflicting Vercel virtual model ${model.id}; review the existing entry or choose a different ID`);
+    }
+
+    if (matches.length === 0) {
+      additions.push(model);
+    }
+  }
+
+  return {
+    ...before,
+    providers: { ...providers, [gatewayProvider]: { ...gateway, models: [...models, ...additions] } },
+  };
+}
+
+function existingEntry(path) {
+  try {
+    return lstatSync(path);
+  }
+  catch (error) {
+    if (error.code === 'ENOENT') {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+function mergeGuidance(path, before, guidance) {
+  const lineEnd = before.includes('\r\n') ? '\r\n' : '\n';
+  const block = [guidanceStart, ...guidance.trimEnd().split(/\r?\n/), guidanceEnd].join(lineEnd);
+  const markers = [...before.matchAll(/^<!-- toolbelt:neon-haiku:(?:start|end) -->(?=\r?$)/gm)];
+
+  if (markers.length === 0 && !before.includes(guidanceStart) && !before.includes(guidanceEnd)) {
+    const separator = before ? lineEnd.repeat(before.endsWith('\n') ? 1 : 2) : '';
+    return `${before}${separator}${block}${lineEnd}`;
+  }
+
+  const [start, end] = markers;
+
+  if (markers.length !== 2 || start[0] !== guidanceStart || end[0] !== guidanceEnd) {
+    throw new Error(`${path}: missing or ambiguous Neon–Haiku guidance markers`);
+  }
+
+  return before.slice(0, start.index) + block + before.slice(end.index + guidanceEnd.length);
+}
+
+function planGuidance(piDir, path, present, overlay) {
+  // Pi reads only one global context file; do not shadow an existing alternate or write inactive guidance.
+  const conflicts = present ? ['AGENTS.override.md'] : ['AGENTS.override.md', 'AGENTS.MD', 'CLAUDE.md', 'CLAUDE.MD'];
+
+  for (const name of conflicts) {
+    const alternate = join(piDir, name);
+
+    if (existingEntry(alternate)) {
+      throw new Error(`${alternate}: review the existing global context file before applying ${guidanceFile}`);
+    }
+  }
+
+  const before = present ? readFileSync(path, 'utf8') : '';
+  const after = mergeGuidance(path, before, overlay);
+  const changed = before !== after;
+  return { name: guidanceFile, path, overlay, before, after, present, changed, keys: changed ? ['Neon–Haiku guidance'] : [] };
+}
+
 export function planChanges(piDir, profile) {
   if (!isAbsolute(piDir)) {
     throw new Error('piDir must be an absolute path');
@@ -273,23 +409,22 @@ export function planChanges(piDir, profile) {
       }
     }
 
-    const present = existsSync(path) || (() => {
-      try { return Boolean(lstatSync(path)); }
-      catch (error) {
-        if (error.code === 'ENOENT') { return false; }
-        throw error;
-      }
-    })();
+    const entry = existingEntry(path);
+    const present = entry !== null;
 
     // replacing a symlink would detach its declarative owner; require manual migration instead.
-    if (present && (!lstatSync(path).isFile() || lstatSync(path).isSymbolicLink())) {
+    if (present && !entry.isFile()) {
       throw new Error(`${path}: refusing to replace a symlink or non-file`);
     }
 
+    if (name === guidanceFile) {
+      return planGuidance(piDir, path, present, overlay);
+    }
+
     const before = present ? readObject(path) : {};
-    const after = mergeConfig(before, overlay, '', piDir);
+    const after = name === 'models.json' ? mergeProfileModels(before, overlay) : mergeConfig(before, overlay, '', piDir);
     const keys = Object.keys(after).filter(key => !isDeepStrictEqual(before[key], after[key]));
-    return { name, path, before, after, present, keys, changed: keys.length > 0 };
+    return { name, path, overlay, before, after, present, keys, changed: keys.length > 0 };
   });
 }
 
@@ -302,7 +437,7 @@ export function applyChanges(piDir, changes) {
 
   // abort if another process edited any planned file before applying the configuration.
   for (const change of changes) {
-    const current = planChanges(piDir, { [change.name]: {} })[0];
+    const current = planChanges(piDir, { [change.name]: change.overlay })[0];
 
     if (current.present !== change.present || !isDeepStrictEqual(current.before, change.before)) {
       throw new Error(`${change.path}: changed after planning; rerun the preview`);
@@ -327,7 +462,8 @@ export function applyChanges(piDir, changes) {
     const temporary = `${change.path}.toolbelt-${randomUUID()}`;
 
     try {
-      writeFileSync(temporary, `${JSON.stringify(change.after, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+      const content = change.name === guidanceFile ? change.after : `${JSON.stringify(change.after, null, 2)}\n`;
+      writeFileSync(temporary, content, { mode: 0o600, flag: 'wx' });
       renameSync(temporary, change.path);
     }
     finally {
@@ -344,19 +480,40 @@ export function main(args) {
   const { values } = parseArgs({ args, options: {
     setup: { type: 'string' },
     profile: { type: 'string' },
+    'model-profile': { type: 'string' },
+    'neon-model-id': { type: 'string' },
+    'haiku-model-id': { type: 'string' },
     'pi-dir': { type: 'string' },
     overrides: { type: 'string' },
     output: { type: 'string' },
     'dry-mode': { type: 'boolean', default: false },
   } });
-  const overrides = values.overrides ? readObject(resolve(values.overrides)) : {};
+  const { 'model-profile': modelProfile, 'neon-model-id': neonId, 'haiku-model-id': haikuId } = values;
+
+  if (modelProfile === undefined && (neonId !== undefined || haikuId !== undefined)) {
+    throw new Error('Virtual model ID options require --model-profile neon-haiku');
+  }
+
+  if (modelProfile !== undefined && [values.setup, values.profile, values.overrides].some(value => value !== undefined)) {
+    throw new Error('--model-profile cannot be combined with --setup, --profile, or --overrides');
+  }
+
   if (values.profile && values.setup) {
     throw new Error('Choose --profile FILE or --setup cloud|local, not both');
   }
 
-  const profile = values.profile
-    ? validateProfile(mergeConfig(validateProfile(readObject(resolve(values.profile))), validateProfile(overrides)))
-    : loadProfile(values.setup, overrides);
+  const overrides = values.overrides ? readObject(resolve(values.overrides)) : {};
+  let profile;
+
+  if (modelProfile !== undefined) {
+    profile = loadModelProfile(modelProfile, neonId, haikuId);
+  }
+  else if (values.profile) {
+    profile = validateProfile(mergeConfig(validateProfile(readObject(resolve(values.profile))), validateProfile(overrides)));
+  }
+  else {
+    profile = loadProfile(values.setup, overrides);
+  }
 
   if (values.output) {
     if (values['pi-dir'] || values['dry-mode']) {

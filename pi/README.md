@@ -36,6 +36,10 @@
 > package: a bundle that can contain extensions, skills, prompts, themes and dependencies.<br/>
 > extension: extension code distributed without that package wrapper. 
 
+### LLMs (Optional)
+
+[Models setup](models-setup.md) documents the Neon + Haiku setup on Vercel AI Gateway, and how to apply it on Nix or cloud-agent. The base setup does not enable it.
+
 ## Apply this setup
 
 ### on Nix
