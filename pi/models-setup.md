@@ -16,7 +16,7 @@ Model setup for pi with subagent delegation.
 
 ## Purpose
 
-**Writing quality:** Output from Neon is more readable for documentation, comments, and chat, so Neon is used on the main thread for conversation, planning, documentation, comments/docstrings, and final review.
+**Writing quality:** Output from Neon 4 is more human-readable in chat than other models, and slightly more for documentation and comments, cf. [LLM](../syntax/syntax-setup.md#llm). Therefore it is used on the main thread for conversation and final review.
 
 **Quality/cost compromise:** Clearly defined tasks are delegated to cheaper Haiku 5.5 via `pi-subagents` while the more expensive model (Neon) is used on the main thread, cf. [Pricing](#pricing).
 

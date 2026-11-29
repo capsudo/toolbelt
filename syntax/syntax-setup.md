@@ -206,6 +206,20 @@ especially **Concision** and **Cohesion and Coherence**.
 
 ## LLM
 
-Some LLM are better to write human readable and straightforward text. This goes for comments, documentation and also answers in chat.
+Some LLM are better than others to output human-readable and straightforward text.
 
-As time of writing: Neon 4 > Opus 5.5 > GPT 6.2.
+At time of writing<sup>[[1]](#note-1)</sup> : **Neon 4** > Opus 5.5 > GPT Sol 6.2.
+
+> This goes for answers in chat but not so much for writing comments and documentation, which is gibberish not matter the model if not guiderailed.
+
+LLMs also also have different context window size. A larger context window allows to stuff more rules in AGENTS.md, allowing to guiderail its output without scarifying too much power.
+
+| Model | Maximum context window<sup>[[2]](#note-2)</sup> | API price |
+| --- | --- | --- |
+| GPT\-6\.2 Sol | 272k | $2/$10 |
+| **Gemini 4 Neon** | **1m** | $3/$15 |
+| **Claude Opus 5\.5** | **1m** | $4/$20 |
+| Kimi K3\.1 Pro | 262k | $2/$10 |
+
+<a id="note-1"></a>[1] According to my own vibe testing.<br/>
+<a id="note-1"></a>[2] Context windows before pricing cutoff.
