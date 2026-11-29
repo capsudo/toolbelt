@@ -1,6 +1,6 @@
 # Description
 
-Keep short labels together with `&nbsp;`, especially in the first column.
+Keep short labels together using `&nbsp;` for spaces and the non-breaking hyphen `‑` (U+2011) for hyphens, especially in narrow columns.
 
 # Importance
 
@@ -16,11 +16,13 @@ Table
 
 # Reason
 
-The words joined by a nonbreaking space stay together. Longer text in the same row can still wrap.
+Browsers break table cells at both spaces and regular hyphens. Using `&nbsp;` and `‑` (U+2011) keeps short labels on one line while longer text in the same row can still wrap.
 
 # Examples
 
-## Bad
+## Spaces in short labels
+
+### Bad
 
 | Setting | Configuration |
 |---|---|
@@ -31,7 +33,7 @@ The words joined by a nonbreaking space stay together. Longer text in the same r
 | Reviewer defaults | Preset `codex`, provider `openai`, model `gpt-6.1-sol`. The main coding model is unchanged. |
 | Project trust | Local: no trust paths, project need to be trusted manually. Cloud: Trust projects under `/data/home/code`. |
 
-## Good
+### Good
 
 | Setting | Configuration |
 |---|---|
@@ -41,3 +43,21 @@ The words joined by a nonbreaking space stay together. Longer text in the same r
 | Automatic&nbsp;review | Review `ask` requests first; ask the user when the reviewer cannot decide. |
 | Reviewer&nbsp;defaults | Preset `codex`, provider `openai`, model `gpt-6.1-sol`. The main coding model is unchanged. |
 | Project&nbsp;trust | Local: no trust paths, project need to be trusted manually. Cloud: Trust projects under `/data/home/code`. |
+
+## Hyphenated labels
+
+### Bad
+
+| Tool | Applicability | Rule&nbsp;set |
+| --- | --- | --- |
+| semgrep | Multi-language&nbsp;+&nbsp;text | Packs&nbsp;+&nbsp;custom |
+| ruff | Python | Built-in&nbsp;only |
+
+### Good
+
+| Tool | Applicability | Rule&nbsp;set |
+| --- | --- | --- |
+| semgrep | Multi‑language&nbsp;+&nbsp;text | Packs&nbsp;+&nbsp;custom |
+| ruff | Python | Built‑in&nbsp;only |
+
+> Uses the non-breaking hyphen `‑` (U+2011) in `Multi‑language` and `Built‑in` so hyphenated labels stay on one line.
