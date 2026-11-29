@@ -66,6 +66,14 @@ The same alternative server is used after an explicitly requested application sh
 
 ### Home Manager configuration
 
-To apply the [HM configuration](hm/flake.nix), run `home-manager switch --flake ~/.config/home-manager#cloud-agent`.
+[HM configuration](hm/flake.nix) imports [toolbelt pi module](../pi/module.nix) (`toolbelt-pi`) with `setup = "cloud"`, `piDir = "/data/pi"`, and `managePlugins = true`.
+
+To apply it, run `home-manager switch --flake ~/.config/home-manager#cloud-agent`.
+
+To update `toolbelt` and apply:
+
+```sh
+nix flake update toolbelt --flake ~/.config/home-manager && home-manager switch --flake ~/.config/home-manager#cloud-agent
+```
 
 > [hm/flake.nix](hm/flake.nix) is copied to `/data/home/.config/home-manager/` on startup.

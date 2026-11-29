@@ -7,9 +7,10 @@
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    toolbelt.url = "github:capsudo/toolbelt/master";
   };
 
-  outputs = { nixpkgs, home-manager, ... }:
+  outputs = { nixpkgs, home-manager, toolbelt, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -18,12 +19,20 @@
       homeConfigurations.cloud-agent = home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
         modules = [
+          toolbelt.pi
           {
             home.username = "node";
             home.homeDirectory = "/data/home";
             home.stateVersion = "26.05";
 
             programs.home-manager.enable = true;
+
+            programs.toolbelt-pi = {
+              enable = true;
+              setup = "cloud";
+              piDir = "/data/pi";
+              managePlugins = true;
+            };
           }
         ];
       };

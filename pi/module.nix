@@ -11,6 +11,7 @@ let
     description = "Optional Vercel vmc/<slug> for ${role}. The default slug comes from the shared Neon–Haiku profile. This ID is not a credential.";
   };
   virtualModelArg = role: id: lib.optionalString (id != null) " --${role}-model-id ${lib.escapeShellArg id}";
+  piDirInHome = lib.hasPrefix "${config.home.homeDirectory}/" cfg.piDir;
 in
 {
   options.programs.toolbelt-pi = {
@@ -63,13 +64,23 @@ in
       message = "programs.toolbelt-pi.piDir must be an absolute path";
     }];
 
-    home.file = lib.mkIf cfg.managePlugins {
+    # if piDir is inside home.homeDirectory => add symlink at ~/.pi/plugins => module's plugins-source/
+    # Note: home.file can only target paths inside $HOME
+    home.file = lib.mkIf (cfg.managePlugins && piDirInHome) {
       "${cfg.piDir}/plugins".source = plugins;
     };
 
-    # activation must retain the complete pi directory so apply-config.mjs can read its adjacent JSON files.
-    # Note: --dry-mode only previews changed keys; the command never installs or starts Pi.
-    home.activation.toolbeltPi = lib.mkIf cfg.applyOnActivation (lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    # if piDir is outside home.homeDirectory => link plugins during activation
+    home.activation.toolbeltPiPlugins = lib.mkIf (cfg.managePlugins && !piDirInHome) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      plugins_target=${lib.escapeShellArg "${cfg.piDir}/plugins"}
+      if [ -e "$plugins_target" ] && [ ! -L "$plugins_target" ]; then echo "programs.toolbelt-pi: refusing to replace non-symlink $plugins_target" >&2; exit 1; fi
+      run mkdir -p ${lib.escapeShellArg cfg.piDir}
+      run ln -sfn ${lib.escapeShellArg "${plugins}"} "$plugins_target"
+    '');
+
+    # run this (`toolbeltPi`) after `linkGeneration` step (and optionally `toolbeltPiPlugins` steps if used)
+    # Note: activation must retain the complete pi directory so apply-config.mjs can read its adjacent JSON files.
+    home.activation.toolbeltPi = lib.mkIf cfg.applyOnActivation (lib.hm.dag.entryAfter ([ "linkGeneration" ] ++ lib.optional (cfg.managePlugins && !piDirInHome) "toolbeltPiPlugins") ''
       run ${pkgs.nodejs_24}/bin/node ${./.}/scripts/apply-config.mjs \
         --setup ${lib.escapeShellArg cfg.setup} \
         --pi-dir ${lib.escapeShellArg cfg.piDir} \

@@ -22,7 +22,7 @@ all the devices are on the same tailscale network, including ai-memory server.
 ### coding agent
 
 [shareable pi setup](pi/pi-setup.md) defines pi-agent with a set of plugins, skills, settings (codemode), etc.
-It can be consumed (either as [nix flake module](pi/flake.nix) or via scripts) by machines (cloud or local machines) so they're all on the same page.
+It can be consumed (either as [nix flake module](flake.nix) or via scripts) by machines (cloud or local machines) so they're all on the same page.
 
 ### IDE/ADE
 

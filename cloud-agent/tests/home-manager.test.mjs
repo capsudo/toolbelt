@@ -32,7 +32,7 @@ test('startup seeds the Home Manager flake without overwriting its lock file', (
   assert.doesNotMatch(code, /flake\.lock/);
 });
 
-test('the Home Manager flake exposes the cloud-agent configuration for the node user without toolbelt', () => {
+test('the Home Manager flake exposes the cloud-agent configuration for the node user with toolbelt-pi', () => {
   const flake = read('../hm/flake.nix');
   assert.match(flake, /github:NixOS\/nixpkgs\/nixos-26\.05/);
   assert.match(flake, /github:nix-community\/home-manager\/release-26\.05/);
@@ -41,5 +41,17 @@ test('the Home Manager flake exposes the cloud-agent configuration for the node 
   assert.match(flake, /home\.homeDirectory = "\/data\/home";/);
   assert.match(flake, /home\.stateVersion = "26\.05";/);
   assert.match(flake, /programs\.home-manager\.enable = true;/);
-  assert.doesNotMatch(flake, /toolbelt/);
+  assert.match(flake, /toolbelt\.url = "github:capsudo\/toolbelt\/master";/);
+  assert.match(flake, /outputs = \{ nixpkgs, home-manager, toolbelt, \.\.\. \}:/);
+  assert.match(flake, /modules = \[\n\s+toolbelt\.pi\n/);
+  assert.match(flake, /programs\.toolbelt-pi = \{\n\s+enable = true;\n\s+setup = "cloud";\n\s+piDir = "\/data\/pi";\n\s+managePlugins = true;\n\s+\};/);
+});
+
+test('the toolbelt-pi module links plugins only inside the home directory and refuses to replace a non-symlink outside it', () => {
+  const module = read('../../pi/module.nix');
+  assert.match(module, /piDirInHome = lib\.hasPrefix "\$\{config\.home\.homeDirectory\}\/" cfg\.piDir;/);
+  assert.match(module, /home\.file = lib\.mkIf \(cfg\.managePlugins && piDirInHome\) \{/);
+  assert.match(module, /home\.activation\.toolbeltPiPlugins = lib\.mkIf \(cfg\.managePlugins && !piDirInHome\)/);
+  assert.match(module, /if \[ -e "\$plugins_target" \] && \[ ! -L "\$plugins_target" \]; then echo "programs\.toolbelt-pi: refusing to replace non-symlink \$plugins_target" >&2; exit 1; fi/);
+  assert.match(module, /home\.activation\.toolbeltPi = lib\.mkIf cfg\.applyOnActivation \(lib\.hm\.dag\.entryAfter \(\[ "linkGeneration" \] \+\+ lib\.optional \(cfg\.managePlugins && !piDirInHome\) "toolbeltPiPlugins"\)/);
 });
