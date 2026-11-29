@@ -21,7 +21,7 @@ all the devices are on the same tailscale network, including ai-memory server.
 
 ### coding agent
 
-[shareable pi setup](pi/README.md) defines pi-agent with a set of plugins, skills, settings (codemode), etc.
+[shareable pi setup](pi/pi-setup.md) defines pi-agent with a set of plugins, skills, settings (codemode), etc.
 It can be consumed (either as [nix flake module](pi/flake.nix) or via scripts) by machines (cloud or local machines) so they're all on the same page.
 
 ### IDE/ADE
@@ -31,7 +31,7 @@ It can be consumed (either as [nix flake module](pi/flake.nix) or via scripts) b
 
 ### syntax rules
 
-[syntax setup](syntax/README.md) defines how to guide/enforce the LLM output for code, comments, documentation and chat. It uses rules (passed as instructions) and linters. Syntax is formatting only, it does not enforce design or architectural paradigms.
+[syntax setup](syntax/syntax-setup.md) defines how to guide/enforce the LLM output for code, comments, documentation and chat. It uses rules (passed as instructions) and linters. Syntax is formatting only, it does not enforce design or architectural paradigms.
 
 ### shared instructions and skills
 
