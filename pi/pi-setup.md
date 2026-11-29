@@ -1,4 +1,6 @@
-# Shared Pi setup
+# Pi setup
+
+Pi setup (config + plugins), shared by local machines and cloud-agent.
 
 ## Configuration
 

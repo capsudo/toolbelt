@@ -1,6 +1,6 @@
 # Toolbelt
 
-This project holds all the documentation, config, plugins for all the dev tools, frameworks, patterns, architectures that I use for software development.
+Project that includes and describes all resources used for software development: tools, machines, frameworks, patterns, architectures, documentation, etc.
 
 ## Main goals
 - write down in this README the current setup.

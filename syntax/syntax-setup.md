@@ -1,6 +1,6 @@
-# syntax setup
+# Syntax setup
 
-Guidelines/rules for writing for code, comments, documentation.
+Setup to guiderail agent output when writing code, comments and documentation to make it human-readable.
 
 ## TLDR;
 

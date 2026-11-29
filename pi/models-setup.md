@@ -1,4 +1,4 @@
-# LLM setup
+# Models setup
 
 Model setup for pi with subagent delegation.
 
