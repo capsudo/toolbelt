@@ -14,6 +14,10 @@ for directory in home pi t3 ai-memory logs trial tailscale; do
   install -d -m 0700 -o 1000 -g 1000 "/data/$directory"
 done
 
+# seed the Home Manager flake on the persistent volume while leaving any existing flake.lock untouched.
+install -d -m 0700 -o 1000 -g 1000 /data/home/.config /data/home/.config/home-manager
+install -m 0600 -o 1000 -g 1000 /opt/cloud-agent/hm/flake.nix /data/home/.config/home-manager/flake.nix
+
 # use flock only as an additional same-kernel check; the enclosing state-owner.mjs supervisor provides cross-container ownership.
 # keep a second accidental instance from opening application state while the first instance still owns the volume lock.
 # Note: deployments must still stop the old app before creating its replacement; an overlapping replacement would otherwise remain unready.

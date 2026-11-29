@@ -64,6 +64,8 @@ Port 8080 provides the health check and T3 proxy. Internal listeners use loopbac
 
 Application versions are specified in [cloud-agent/Dockerfile](Dockerfile). Release archives are checksum-verified.
 
+Single-user `nix` CLI and `home-manager` CLI are installed under `/nix` with `sandbox = false` in `/etc/nix/nix.conf`. Startup copies `hm/flake.nix` to `/data/home/.config/home-manager/` without overwriting `flake.lock`; re-run `home-manager switch --flake ~/.config/home-manager#cloud-agent` after container replacement because `/nix` is not on `/data`.
+
 Prompts and tool activity are sent from Pi to the local ai-memory listener. Memory tools are registered through the same extension.
 
 Keep `/data` and its native sign-in files across replacements. A Git clone does not restore application data or credentials.
@@ -114,4 +116,4 @@ Run local fixtures with `node --test cloud-agent/tests/*.test.mjs cloud-agent/ho
 
 Run `cloud-agent/hostvim/storage-probe.mjs` and `cloud-agent/hostvim/sqlite-wal-tests.mjs` only in a disposable test container. Use uniquely named ownership-test directories and dummy writers, never application databases, for destructive lifecycle tests. `cloud-agent/hostvim/stack-integration-tests.mjs` performs real wiki writes and must not be treated as a read-only production check. Keep application tests and dummy-writer tests distinct, and report what was actually checked.
 
-Package `cloud-agent/entrypoint.sh`, `cloud-agent/start-services.sh`, `cloud-agent/state-owner.mjs` and `cloud-agent/scripts/request-maintenance.mjs` together with the other Dockerfile sources. Keep `cloud-agent/.dockerignore` synchronized with every COPY source. Do not download images or application closures to inspect a small source file; check disk space and establish a budget before storage-heavy work.
+Package `cloud-agent/entrypoint.sh`, `cloud-agent/start-services.sh`, `cloud-agent/state-owner.mjs`, `cloud-agent/scripts/request-maintenance.mjs` and `cloud-agent/hm/flake.nix` together with the other Dockerfile sources. Keep `cloud-agent/.dockerignore` synchronized with every COPY source. Do not download images or application closures to inspect a small source file; check disk space and establish a budget before storage-heavy work.

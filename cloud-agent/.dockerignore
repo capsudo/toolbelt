@@ -11,3 +11,5 @@
 !scripts/request-maintenance.mjs
 !hostvim/
 !hostvim/check-volume.sh
+!hm/
+!hm/flake.nix

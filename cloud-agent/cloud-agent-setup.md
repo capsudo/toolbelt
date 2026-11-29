@@ -11,6 +11,7 @@ Container for Pi agent + T3 Code server + ai-memory server (reachable through Ta
 | [T3 Code server](https://github.com/pingdotgg/t3code) | Interface for controlling Pi remotely, viewing its activity and getting notifications through T3 Connect. |
 | [ai-memory server](https://github.com/akitaonrails/ai-memory) | Store and search shared agent memory. |
 | [Tailscale](https://github.com/tailscale/tailscale) | Make ai-memory server reachable from approved ai-memory clients. |
+| [nix&nbsp;CLI](https://nixos.org/) + [Home&nbsp;Manager](https://nix-community.github.io/home-manager/) | Declarative user configuration. |
 | **Feature** | |
 | [Concurrent-write protection](#preventing-concurrent-writes) | Prevent two copies of the application stack from using the same persistent volume. |
 | [Alternative HTTP server](#alternative-http-server-when-normal-startup-fails) | Keep the container accessible for troubleshooting without starting the applications. |
@@ -62,3 +63,9 @@ To use it instead of the default `/usr/bin/tini -g -- /opt/cloud-agent/entrypoin
 > On Hostim, paste that command into the [Command Override field](hostvim/README.md#startup-command). Changing this field does not stop writers in the old container, so running applications must be shut down first.
 
 The same alternative server is used after an explicitly requested application shutdown, while the image or settings are changed. HTTP 503 is returned while the ownership directory exists, and HTTP 200 when it is absent. Neither response means the applications are running. Restoring normal startup requires clearing the command override and, if a shutdown was requested, removing the restart-block directory after confirming the old processes have stopped.
+
+### Home Manager configuration
+
+To apply the [HM configuration](hm/flake.nix), run `home-manager switch --flake ~/.config/home-manager#cloud-agent`.
+
+> [hm/flake.nix](hm/flake.nix) is copied to `/data/home/.config/home-manager/` on startup.

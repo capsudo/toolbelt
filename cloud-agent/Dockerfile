@@ -3,7 +3,7 @@ FROM node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9
 
 # install runtime tools only; application binaries are downloaded and verified rather than compiled.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl git openssh-client gh tini util-linux procps patch \
+ && apt-get install -y --no-install-recommends ca-certificates curl git openssh-client gh tini util-linux procps patch xz-utils \
  && rm -rf /var/lib/apt/lists/*
 
 # select application versions and verify the downloaded release archives against their SHA-256 checksums.
@@ -14,6 +14,9 @@ ARG MEMORY_SHA256=43af583f2c1c22949cecc89ad99027a076bd2510d7ba3dabff04e735e03eab
 ARG PI_VERSION=1.5.2
 ARG TAILSCALE_VERSION=1.104.6
 ARG TAILSCALE_SHA256=82a85429f733e52fd1a95dedb2c8dd8cd46d6603504e566a56b1779c9a7a4809
+ARG NIX_VERSION=2.36.0
+ARG NIX_SHA256=c4d1aed088f62aa729823cffa3269e880de6ce6102fecb8909f2821eedb2f2eb
+ARG HOME_MANAGER_REF=release-26.05
 
 # install t3-server, ai-memory and Pi without compiling application source.
 RUN mkdir -p /opt/t3 /opt/ai-memory \
@@ -49,6 +52,26 @@ RUN mkdir -p /opt/tailscale \
  && rm /tmp/tailscale.tgz \
  && tailscale version
 
+# install single-user nix CLI and home-manager CLI for UID 1000 under /nix so they remain available when /data is mounted.
+RUN usermod -d /data/home node \
+ && install -d -m 0755 -o 1000 -g 1000 /nix /etc/nix /tmp/nix-unpack /tmp/nix-install-home \
+ && printf '%s\n' 'experimental-features = nix-command flakes' 'sandbox = false' 'build-users-group =' > /etc/nix/nix.conf \
+ && curl --fail --location --retry 2 "https://releases.nixos.org/nix/nix-${NIX_VERSION}/nix-${NIX_VERSION}-x86_64-linux.tar.xz" -o /tmp/nix.tar.xz \
+ && echo "${NIX_SHA256}  /tmp/nix.tar.xz" | sha256sum --check --strict \
+ && tar -xJf /tmp/nix.tar.xz -C /tmp/nix-unpack \
+ && install_script="$(find /tmp/nix-unpack -maxdepth 2 -type f -name install | head -n 1)" \
+ && test -n "$install_script" \
+ && setpriv --reuid=1000 --regid=1000 --init-groups env HOME=/tmp/nix-install-home USER=node NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt "$install_script" --no-daemon --no-channel-add --no-modify-profile \
+ && nix_profile_target="$(readlink -f /tmp/nix-install-home/.nix-profile)" \
+ && test -x "$nix_profile_target/bin/nix" \
+ && install -d -m 0755 -o 1000 -g 1000 /nix/var/nix/profiles /nix/var/nix/gcroots \
+ && ln -sfn "$nix_profile_target" /nix/var/nix/profiles/default \
+ && ln -sfn /nix/var/nix/profiles/default /nix/var/nix/gcroots/default-profile \
+ && setpriv --reuid=1000 --regid=1000 --init-groups env HOME=/tmp/nix-install-home USER=node NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt PATH="/nix/var/nix/profiles/default/bin:${PATH}" /nix/var/nix/profiles/default/bin/nix profile add --profile /nix/var/nix/profiles/home-manager-cli "github:nix-community/home-manager/${HOME_MANAGER_REF}#home-manager" \
+ && rm -rf /tmp/nix.tar.xz /tmp/nix-unpack /tmp/nix-install-home \
+ && setpriv --reuid=1000 --regid=1000 --init-groups /nix/var/nix/profiles/default/bin/nix --version \
+ && setpriv --reuid=1000 --regid=1000 --init-groups env PATH="/nix/var/nix/profiles/default/bin:${PATH}" /nix/var/nix/profiles/home-manager-cli/bin/home-manager --version
+
 # store application state on the persistent volume.
 # leave embeddings disabled to avoid downloading a model.
 ENV HOME=/data/home \
@@ -57,11 +80,17 @@ ENV HOME=/data/home \
     AI_MEMORY_EMBEDDING_PROVIDER=none \
     AI_MEMORY_IN_CONTAINER=1 \
     T3CODE_HOME=/data/t3 \
-    NODE_NO_WARNINGS=1
+    NODE_NO_WARNINGS=1 \
+    USER=node \
+    NIX_SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    PATH=/data/home/.local/state/nix/profiles/home-manager/home-path/bin:/data/home/.nix-profile/bin:/nix/var/nix/profiles/home-manager-cli/bin:/nix/var/nix/profiles/default/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # copy the supervisor and entrypoint into the container.
 WORKDIR /opt/cloud-agent
 COPY runtime.mjs tailscale.mjs state-owner.mjs entrypoint.sh start-services.sh ./
+
+# include the Home Manager flake for startup seeding into /data/home/.config/home-manager.
+COPY hm/flake.nix hm/flake.nix
 
 # include the one-time native sign-in helper without running it during the build.
 COPY scripts/setup-t3-connect.sh scripts/setup-t3-connect.sh
