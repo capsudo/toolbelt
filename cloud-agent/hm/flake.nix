@@ -20,12 +20,21 @@
         inherit pkgs;
         modules = [
           toolbelt.pi
+          toolbelt.rules
+          toolbelt.instructions
           {
             home.username = "node";
             home.homeDirectory = "/data/home";
             home.stateVersion = "26.05";
 
             programs.home-manager.enable = true;
+
+            programs.toolbelt-rules.enable = true;
+            programs.toolbelt-instructions = {
+              enable = true;
+              setup = "cloud";
+            };
+            programs.toolbelt-ruler.targetDir = "/data/pi";
 
             programs.toolbelt-pi = {
               enable = true;

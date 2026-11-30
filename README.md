@@ -1,79 +1,27 @@
 # Toolbelt
 
-Project that includes and describes all resources used for software development: tools, machines, frameworks, patterns, architectures, documentation, etc.
+Toolbelt describes and provides all resources used for software development: tools, machines, frameworks, patterns, architectures, documentation, etc.
 
-## Main goals
-- write down in this README the current setup.
-- have a reusable setup for every project, for developing, building, testing, reviewing...
-- the developing side of this is mainly 2 things:
-	- combination of tools (skills or preferably lint rules or other more deterministic systems), to guiderail the output produced by the coding agent, not only the code but the comments and documentation.
-	- setup to optimize the token consumption.
+## Tools
 
-> This project is not meant to be a "software factory", but one might be used in the future as part of this toolbelt.
-
-## Development
-
-### machines & network
-
-cloud headless machine => work on all projects cf. [cloud-agent.md](docs/cloud-agent.md).<br/>
-local machines => work on machien specific project such as nix-config<br/>
-
-> All the devices are on the same tailscale network.
-
-| Type | Choice | Doc | Setup | Note |
+| Type | Choice | Doc | Module | Purpose |
 | --- | --- | --- | --- | --- |
-| coding agent | [**pi**](https://github.com/earendil-works/pi) | [pi setup](docs/pi-setup.md) | [toolbelt.pi](flake.nix) | Note |
-| models |  Neon 4 + Haiku 5.5 subagents | [models.md](docs/models.md) | in  [toolbelt.pi](flake.nix) | Note |
-| ADE | [**T3 code**](https://github.com/pingdotgg/t3code) | Doc | nix-config | Note |
-| IDE | VS Codium | Doc | nix-config | Note |
-| rules | hand-made Markdown files in [rules/](rules/) | [rules.md](docs/rules.md) | [toolbelt.rules](flake.nix) | applied by [**ruler**](https://github.com/intellectronica/ruler) to pi's `AGENTS.md` |
-| linter | none yet | Doc | -- | [linter.md](docs/linter.md) |
-| instructions | hand-made Markdown files in [instructions](instructions/) | [instructions.md](docs/instructions.md) | [toolbelt.rules](flake.nix) | applied by [**ruler**](https://github.com/intellectronica/ruler) to pi's `AGENTS.md` |
-| skills | Choice | Doc | Setup | Note |
-| memory | [ai-memory](https://github.com/akitaonrails/ai-memory) | [memory.md](docs/memory.md) | Setup | Note |
-| VM/Sandbox | Codespaces | Doc | Setup | Note |
+| coding&nbsp;agent | [pi](https://github.com/earendil-works/pi) | [pi setup](docs/pi-setup.md#enable-instructions) | [toolbelt.pi](flake.nix) | defines pi-agent plugins, skills, settings (codemode), etc |
+| models |  Neon 4 + Haiku 5.5 subagents | [models.md](docs/models.md) | in  [toolbelt.pi](flake.nix)<sup>[1]</sup> | Note |
+| ADE | [T3 code](https://github.com/pingdotgg/t3code) | / | nix-config | communicate and manage coding agents |
+| IDE | VS Codium | / | nix-config | review and edit the code |
+| rules | hand-made Markdown files in [rules/](rules/) | [rules.md](docs/rules.md#enable-instructions) | [toolbelt.rules](flake.nix)<sup>[1]</sup> | guide/enforce the LLM output <sup>[2]</sup> and chat |
+| linter | none yet | [linter.md](docs/linter.md) | -- | guide/enforce LLM output <sup>[2]</sup> deterministically <sup>[3]</sup> |
+| instructions | hand-made Markdown files in [instructions](instructions/) | [instructions.md](docs/instructions.md#enable-instructions) | [toolbelt.instructions](flake.nix)<sup>[1]</sup> | guide model behavior<sup>[3]</sup> |
+| skills | Choice | Doc | -- | Note |
+| memory | [ai-memory](https://github.com/akitaonrails/ai-memory) | [memory.md](docs/memory.md) | -- | stay synced about the info learned and project specific instructions |
+| VM/Sandbox | Codespaces<sup>[5]</sup> | Doc | -- | isolate the agent and reproducible build |
 
-
-### coding agent
-
-=> [**pi**](https://github.com/earendil-works/pi).
-
-[pi setup](docs/pi-setup.md) defines pi-agent plugins, skills, settings (codemode), etc.
-It is consumed by machines (either as [nix flake module](flake.nix) or via scripts) so coding agents are all on the same page. 
-
-### models setup
-
-=> Neon 4 + Haiku 5.5 subagents, cf. [models.md](docs/models.md).
-
-This setup is available as a profile for pi. It's applied by [nix pi module]();
-
-### software
-
-=>  [**T3 code**](https://github.com/pingdotgg/t3code) as the ADE/Agent orchestrator to communicate and manage those coding agents.<br/>
-=> **VS Code/ VS Codium** as the IDE to review and edit the code.
-
-### syntax
-
-Rules and Linters guide/enforce the LLM output for code, comments, documentation and chat. Unlike rules, linters are deterministic: each check either passes or fails.
-
-> this is "syntax" only, it does not enforce design or architectural paradigms.
-
-rules => **hand-made Markdown files** in [rules/](rules/) applied by [**ruler**](https://github.com/intellectronica/ruler) to pi's `AGENTS.md`. cf.  [rules.md](docs/rules.md).<br/>
-linter => none yet. cf. [linter.md](docs/linter.md).
-
-### instructions
-
-[instructions](instructions/) are used to guide model behavior.
-> syntax => how to write, instructions => what to do.
-
-- [shared/](instructions/shared/): included on both setups, including [when to apply the syntax rules](instructions/shared/syntax-rules.md).
-- [local/](instructions/local/): included only when `setup = "local"`.
-- [cloud/](instructions/cloud/): included only when `setup = "cloud"`.
-- [model delegation instructions](pi/models-delegation-instructions.md): included only when `programs.toolbelt-pi.modelDelegationInstructions = true;`. The [model definitions](docs/pi-setup.md#model-definitions) are merged independently.
-
-[ruler](https://github.com/intellectronica/ruler) is also used to apply those to pi's `AGENTS.md`. 
-
-- shared main AGENTS.md (💻 `~/.pi/agent/AGENTS.md` and ☁️ `/data/pi/AGENTS.md`), generated by ruler during Home Manager activation from [syntax rules](rules/) and [instructions](instructions/) selected for each setup
+[1] applied by [ruler](https://github.com/intellectronica/ruler) to pi's `AGENTS.md`.<br/>
+[2] for code, comments, and documentation. it does not enforce design or architectural paradigms.<br/>
+[3] each check either passes or fails.<br/>
+[4] rules/linter => how to write, instructions => what to do.<br/>
+[5] for projects on cloud machine only.<br/>
 
 ### skills
 
@@ -82,11 +30,9 @@ linter => none yet. cf. [linter.md](docs/linter.md).
 
 ### shared memory & self-improvement
 
-Coding agents use a system called [ai-memory](https://github.com/akitaonrails/ai-memory) to stay synced about the info learned and project specific instructions.
-
 A shared *profile* holds cross-project preferences while  project-specific knowledge, decisions and procedures are stored by *project*. All of these are wiki pages on a server. This is described in [memory.md](docs/memory.md)
 
-## VM/Sandbox
+### VM/Sandbox
 
 Each project (at least on this cloud agent) source code live in a github codespace, "attached" to corresponding repo.
 on cloud-agent machine itself there is only a folder /data/home/code/PROJECT_NAME which can be used for temp files but that's it.
@@ -100,3 +46,12 @@ Investigation: https://www.docker.com/blog/docker-sandboxes-run-agents-in-yolo-m
 ## Testing
 
 I'd like to use testing VM or sandbox like genymotion for android in order to automated tests. should have a target for each platform.
+
+## Machines
+
+cloud headless machine => work on all projects cf. [cloud-agent.md](docs/cloud-agent.md).<br/>
+local machines => work on machien specific project such as nix-config<br/>
+
+> All the devices are on the same tailscale network.
+This setup is shared by all machines.
+shared main AGENTS.md (💻 `~/.pi/agent/AGENTS.md` and ☁️ `/data/pi/AGENTS.md`), generated by ruler during Home Manager activation from [syntax rules](rules/) and [instructions](instructions/) selected for each setup

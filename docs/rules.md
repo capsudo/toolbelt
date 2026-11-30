@@ -1,36 +1,31 @@
 # Syntax rules
 
-## location and organization
+## Location and organization
 
 [rules/](../rules/) contains syntax rules: how to write code, comments, documentation and chat replies. Use [rule-template.md](../rules/rule-template.md) for new rules. Keep active rules directly in `rules/`. The template and subfolders such as `rules/WIP/` are not included in `AGENTS.md`.
 
-### delivery
+## Delivery
 
-The [toolbelt-rules Home Manager module](../rules/module.nix) packages `@intellectronica/ruler` offline from [rules/ruler-lock.json](../rules/ruler-lock.json). During the build, the module copies the top-level Markdown files from `rules/`, `instructions/shared/` and `instructions/<setup>/` into one `ruler/` directory in the store. The [model delegation instructions](../pi/models-delegation-instructions.md) are passed to the rules module when `programs.toolbelt-pi.modelDelegationInstructions` is enabled. The source directories stay separate.
+The [Ruler Home Manager module](../ruler/module.nix) packages `@intellectronica/ruler` offline from [ruler-lock.json](../ruler/ruler-lock.json). During the build, it copies the Markdown files supplied by enabled modules into one `ruler/` directory in the store. Rule files, [instructions](instructions.md), and [Pi delegation instructions](pi-setup.md#delegation-instructions) are independent inputs.
 
-During activation, the module points `XDG_CONFIG_HOME` at the store directory containing that `ruler/` copy and runs `ruler apply`. This writes `AGENTS.md` in the configured target directory with the full rules and the selected instructions. No source `AGENTS.md` or rule summaries are needed.
+During activation, the module points `XDG_CONFIG_HOME` at the store directory containing that `ruler/` copy and runs `ruler apply` once. Ruler writes `AGENTS.md` to `programs.toolbelt-ruler.targetDir`, which defaults to `~/.pi/agent`. No source `AGENTS.md` or rule summaries are needed.
 
-> This is a hack: `ruler apply` normally works within a project folder, applying rules in its `.ruler/` dir to the project's `AGENTS.md`, only using the global `$XDG_CONFIG_HOME/ruler/` directory as a fallback when the project has no `.ruler/` directory. Toolbelt uses it the other way around:
-> 1. rules from `rules/` are copied into the store, then Ruler reads that copy from `$XDG_CONFIG_HOME/ruler/` inside the derivation
-> 2. rules are applied to the global `AGENTS.md` by pointing `--project-root` at pi global directory.
+> This is a workaround: `ruler apply` normally writes a project’s `AGENTS.md` from its `.ruler/` directory, using `$XDG_CONFIG_HOME/ruler/` as a fallback. Toolbelt puts its input files in that fallback directory and points `--project-root` at the output directory, usually Pi’s global config directory.
 
-### use without the Pi module
+## Enable
 
-If you already import `inputs.toolbelt.pi`, no extra import is needed: the Pi module enables rules and uses `piDir` as the target. To generate `AGENTS.md` without changing Pi settings or installing Pi plugins, import only the rules module in your Home Manager configuration:
+Import and enable `toolbelt.rules` in your Home Manager configuration. It enables Ruler and supplies only the syntax rules. It doesn’t configure Pi or include the shared or setup-specific instructions.
 
 ```nix
 imports = [ inputs.toolbelt.rules ];
-
-programs.toolbelt-rules = {
-  enable = true;
-  setup = "local";
-  targetDir = "${config.home.homeDirectory}/.pi/agent";
-};
+programs.toolbelt-rules.enable = true;
 ```
 
-Use `setup = "cloud";` to include the cloud instructions. `targetDir` must be absolute; set it to the directory where you want `AGENTS.md`.
+> This uses the [ruler module](../ruler/module.nix) to add rules to `AGENTS.md`. Set `programs.toolbelt-ruler.targetDir` to pi directory if it's not the default `~/.pi/agent`.
 
-### format
+For shared and local or cloud instructions, also enable [the instructions module](instructions.md#enable-instructions). To use only your own Markdown files, import `inputs.toolbelt.ruler`, set `programs.toolbelt-ruler.enable = true;`, and list the files in `programs.toolbelt-ruler.inputFiles`. Input filenames must be unique.
+
+## Format
 
 Each rule starts with a level-2 title heading (`## <Title>`) and level-3 subsections so the concatenated `AGENTS.md` keeps clear boundaries:
 

@@ -1,0 +1,26 @@
+# Instructions
+
+Instructions tell the agent what to do. [Syntax rules](rules.md) tell it how to write.
+
+- [shared/](../instructions/shared/): included on both setups.
+- [local/](../instructions/local/): included only when `setup = "local"`.
+- [cloud/](../instructions/cloud/): included only when `setup = "cloud"`.
+- [model delegation instructions](../pi/models-delegation-instructions.md) are Pi-specific and are enabled separately in the [Pi module](../pi/module.nix): included only when `programs.toolbelt-pi.modelDelegationInstructions = true;`, cf. [Model delegation instructions](pi-setup.md#delegation-instructions) 
+  > The [model definitions](docs/pi-setup.md#model-definitions) are merged independently.
+
+
+
+## Enable
+
+Import and enable `toolbelt.instructions` in your Home Manager configuration:
+
+```nix
+imports = [ inputs.toolbelt.instructions ];
+programs.toolbelt-instructions = {
+  enable = true;
+  setup = "local";
+};
+```
+
+> This uses the [ruler module](../ruler/module.nix) to add selected instructions in `AGENTS.md`. Set `programs.toolbelt-ruler.targetDir` to pi directory if it's not the default `~/.pi/agent`.
+

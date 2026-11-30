@@ -3,6 +3,10 @@
 let
   lib = {
     hasPrefix = prefix: text: builtins.substring 0 (builtins.stringLength prefix) text == prefix;
+    hasSuffix = suffix: text:
+      let offset = builtins.stringLength text - builtins.stringLength suffix;
+      in offset >= 0 && builtins.substring offset (builtins.stringLength suffix) text == suffix;
+    unique = items: builtins.foldl' (acc: item: if builtins.elem item acc then acc else acc ++ [ item ]) [ ] items;
     mkEnableOption = _: { default = false; };
     mkOption = option: option;
     mkIf = enabled: value: if enabled then value else null;
@@ -28,9 +32,17 @@ let
     runCommand = name: _: script: "/fixture/${name}:${script}";
     writeText = _: _: overridesPath;
   };
-  evaluateRules = rules: import ../rules/module.nix {
+  evaluateRuler = ruler: import ../../ruler/module.nix {
     inherit lib pkgs;
-    config.programs.toolbelt-rules = rules // { enable = rules.enable or false; };
+    config.programs.toolbelt-ruler = ruler;
+  };
+  syntaxRules = import ../../rules/module.nix {
+    inherit lib;
+    config.programs.toolbelt-rules.enable = true;
+  };
+  evaluateInstructions = setup: import ../../instructions/module.nix {
+    inherit lib;
+    config.programs.toolbelt-instructions = { inherit setup; enable = true; };
   };
   evaluate = { setup ? "local", modelDelegationInstructions ? false, modelProfileVirtualModels ? { neon = null; haiku = null; }, applyOnActivation ? true }: import ../pi/module.nix {
     inherit lib pkgs;
@@ -51,15 +63,19 @@ let
   enabledHook = enabled.config.home.activation.toolbeltPi;
   disabledHook = disabled.config.home.activation.toolbeltPi;
   cloudHook = cloud.config.home.activation.toolbeltPi;
-  standalone = evaluateRules { enable = true; setup = "local"; targetDir = "/fixture/standalone rules"; extraInstructions = [ ]; };
-  enabledRules = evaluateRules enabled.config.programs.toolbelt-rules;
-  enabledRulesHook = enabledRules.config.home.activation.toolbeltRules;
-  disabledRulesHook = (evaluateRules disabled.config.programs.toolbelt-rules).config.home.activation.toolbeltRules;
-  cloudRulesHook = (evaluateRules cloud.config.programs.toolbelt-rules).config.home.activation.toolbeltRules;
-  standaloneHook = standalone.config.home.activation.toolbeltRules;
+  rulesInputs = syntaxRules.config.programs.toolbelt-ruler;
+  localInputs = (evaluateInstructions "local").config.programs.toolbelt-ruler;
+  cloudInputs = (evaluateInstructions "cloud").config.programs.toolbelt-ruler;
+  piInputs = enabled.config.programs.toolbelt-ruler;
+  combinedRuler = evaluateRuler (piInputs // { inputFiles = rulesInputs.inputFiles ++ cloudInputs.inputFiles ++ piInputs.inputFiles; });
+  combinedHook = combinedRuler.config.home.activation.toolbeltRuler;
+  standaloneHook = (evaluateRuler (rulesInputs // { targetDir = "/fixture/standalone rules"; })).config.home.activation.toolbeltRuler;
+  piOnlyRuler = evaluateRuler piInputs;
+  names = files: map (file: baseNameOf (toString file)) files;
+  includes = file: inputs: builtins.elem file (names inputs.inputFiles);
+  valid = ruler: builtins.all (check: check.assertion) ruler.config.assertions;
   contains = needle: haystack: builtins.replaceStrings [ needle ] [ "" ] haystack != haystack;
   hasModelDefinitions = contains "--model-definitions";
-  hasDelegationInstructions = contains "models-delegation-instructions.md";
   hasRulerApply = contains "${rulerRoot}/dist/cli/index.js apply";
 in
 assert enabled.options.programs.toolbelt-pi.modelDelegationInstructions.default == false;
@@ -68,33 +84,42 @@ assert hasModelDefinitions enabledHook.data;
 assert hasModelDefinitions disabledHook.data;
 assert hasModelDefinitions cloudHook.data;
 assert !(hasRulerApply enabledHook.data);
-assert hasDelegationInstructions enabledRulesHook.data;
-assert !(hasDelegationInstructions disabledRulesHook.data);
-assert !(hasDelegationInstructions cloudRulesHook.data);
-assert hasRulerApply enabledRulesHook.data;
-assert hasRulerApply disabledRulesHook.data;
-assert hasRulerApply cloudRulesHook.data;
+assert disabled.config.programs.toolbelt-ruler == null;
+assert cloud.config.programs.toolbelt-ruler == null;
+assert names piInputs.inputFiles == [ "models-delegation-instructions.md" ];
+assert piInputs.enable && piInputs.targetDir == piDir;
+assert valid piOnlyRuler;
+assert valid combinedRuler;
+assert !(valid (evaluateRuler (piInputs // { inputFiles = piInputs.inputFiles ++ piInputs.inputFiles; })));
+assert !(valid (evaluateRuler (piInputs // { inputFiles = [ ]; })));
+assert rulesInputs.enable && localInputs.enable && cloudInputs.enable;
+assert includes "brace-spacing.md" rulesInputs;
+assert !(includes "rule-template.md" rulesInputs);
+assert !(includes "syntax-rules.md" rulesInputs);
+assert includes "syntax-rules.md" localInputs && includes "syntax-rules.md" cloudInputs;
+assert includes "ask-before-heavy-commands.md" localInputs;
+assert !(includes "cloud-projects.md" localInputs);
+assert includes "cloud-projects.md" cloudInputs;
+assert !(includes "ask-before-heavy-commands.md" cloudInputs);
+assert !(includes "brace-spacing.md" localInputs) && !(includes "brace-spacing.md" cloudInputs);
+assert hasRulerApply combinedHook.data;
 assert hasRulerApply standaloneHook.data;
 assert !(hasModelDefinitions standaloneHook.data);
 assert contains "--project-root '/fixture/standalone rules'" standaloneHook.data;
-assert enabledRulesHook.after == [ "linkGeneration" "toolbeltPi" ];
-assert contains "${../rules}/*.md" enabledRulesHook.data;
-assert contains "${../rules}/*.md" cloudRulesHook.data;
-assert contains "${../instructions/shared}/*.md" enabledRulesHook.data;
-assert contains "${../instructions/shared}/*.md" cloudRulesHook.data;
-assert contains "${../instructions/local}/*.md" enabledRulesHook.data;
-assert !(contains "${../instructions/cloud}/*.md" enabledRulesHook.data);
-assert contains "${../instructions/cloud}/*.md" cloudRulesHook.data;
-assert !(contains "${../instructions/local}/*.md" cloudRulesHook.data);
+assert combinedHook.after == [ "linkGeneration" "toolbeltPi" ];
+assert contains "models-delegation-instructions.md" combinedHook.data;
+assert contains "brace-spacing.md" combinedHook.data;
+assert contains "cloud-projects.md" combinedHook.data;
 assert contains "--neon-model-id 'vmc/nix-neon'" enabledHook.data;
 assert contains "--haiku-model-id 'vmc/nix-haiku'" enabledHook.data;
 assert !(contains "--neon-model-id" disabledHook.data);
 assert !(contains "--haiku-model-id" disabledHook.data);
 assert activationOff.config.home.activation.toolbeltPi == null;
-assert activationOff.config.programs.toolbelt-rules == null;
+assert activationOff.config.programs.toolbelt-ruler == null;
 {
   enabled = enabledHook.data;
   disabled = disabledHook.data;
   cloud = cloudHook.data;
   rules = standaloneHook.data;
+  combined = combinedHook.data;
 }

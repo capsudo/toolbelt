@@ -47,9 +47,9 @@ Home Manager activation merges these definitions into `<pi-dir>/models.json` (`~
 
 ### Delegation instructions
 
-Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [delegation instructions](../pi/models-delegation-instructions.md) in the generated `AGENTS.md`. This defaults to `false`.
+Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [delegation instructions](../pi/models-delegation-instructions.md) in the generated `AGENTS.md`. This defaults to `false`. When enabled, Pi enables Ruler and supplies the delegation file to `<piDir>/AGENTS.md`. It does not enable the syntax rules or the shared and setup-specific instructions.
 
-## Apply this setup
+## Enable
 
 ### on Nix
 
@@ -76,9 +76,9 @@ Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [d
     };
     ```
 
-2. rebuild and activate to install the plugins, apply the config, and run `ruler apply` to generate `<piDir>/AGENTS.md` from the [syntax rules and selected instructions](rules.md#delivery).
+2. rebuild and activate to install the plugins and apply the Pi configuration.
 
-> The Pi module enables the [rules module](rules.md#use-without-the-pi-module) automatically. This is required to add models delegation instructions to `AGENTS.md` (which is optional)
+> This module does not generate `AGENTS.md` unless you opt into delegation instructions. If it's enabled it uses the [ruler module](../ruler/module.nix) to add those instructions in `AGENTS.md`. In this case, set `programs.toolbelt-ruler.targetDir` to pi directory if it's not the default `~/.pi/agent`.
 
 ### without Nix
 
@@ -96,7 +96,7 @@ Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [d
 > pi should be stopped throughout this process.
 
 > [!IMPORTANT]
-> `apply-config.mjs` does not run Ruler or generate `AGENTS.md`. The setup without Nix leaves any existing `AGENTS.md` unchanged. Only [Home Manager activation](rules.md#delivery) combines the syntax rules and selected instructions into that file.
+> `apply-config.mjs` does not run Ruler or generate `AGENTS.md`. The setup without Nix leaves any existing `AGENTS.md` unchanged. [Ruler](rules.md#delivery) combines the files supplied by the enabled Home Manager modules into that file.
 
 
 ### Merge behavior

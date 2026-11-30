@@ -14,7 +14,7 @@ let
   piDirInHome = lib.hasPrefix "${config.home.homeDirectory}/" cfg.piDir;
 in
 {
-  imports = [ ../rules/module.nix ];
+  imports = [ ../ruler/module.nix ];
 
   options.programs.toolbelt-pi = {
     enable = lib.mkEnableOption "the shared toolbelt Pi configuration";
@@ -56,16 +56,15 @@ in
     applyOnActivation = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Merge the profile into writable agent files and generate AGENTS.md during Home Manager activation.";
+      description = "Merge the profile into writable agent files during Home Manager activation.";
     };
   };
 
   config = lib.mkIf cfg.enable {
-    programs.toolbelt-rules = lib.mkIf cfg.applyOnActivation {
+    programs.toolbelt-ruler = lib.mkIf (cfg.applyOnActivation && cfg.modelDelegationInstructions) {
       enable = true;
-      inherit (cfg) setup;
       targetDir = cfg.piDir;
-      extraInstructions = lib.optional cfg.modelDelegationInstructions ./models-delegation-instructions.md;
+      inputFiles = [ ./models-delegation-instructions.md ];
     };
 
     assertions = [{

@@ -43,7 +43,10 @@ test('the Home Manager flake exposes the cloud-agent configuration for the node 
   assert.match(flake, /programs\.home-manager\.enable = true;/);
   assert.match(flake, /toolbelt\.url = "github:capsudo\/toolbelt\/master";/);
   assert.match(flake, /outputs = \{ nixpkgs, home-manager, toolbelt, \.\.\. \}:/);
-  assert.match(flake, /modules = \[\n\s+toolbelt\.pi\n/);
+  assert.match(flake, /modules = \[\n\s+toolbelt\.pi\n\s+toolbelt\.rules\n\s+toolbelt\.instructions\n/);
+  assert.match(flake, /programs\.toolbelt-rules\.enable = true;/);
+  assert.match(flake, /programs\.toolbelt-instructions = \{\n\s+enable = true;\n\s+setup = "cloud";/);
+  assert.match(flake, /programs\.toolbelt-ruler\.targetDir = "\/data\/pi";/);
   assert.match(flake, /programs\.toolbelt-pi = \{\n\s+enable = true;\n\s+setup = "cloud";\n\s+piDir = "\/data\/pi";\n\s+managePlugins = true;\n\s+\};/);
 });
 
