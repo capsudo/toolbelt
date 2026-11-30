@@ -6,7 +6,7 @@
 
 ### delivery
 
-The [toolbelt-pi Home Manager module](../pi/module.nix) packages `@intellectronica/ruler` offline from [pi/ruler-lock.json](../pi/ruler-lock.json). During the build, the module copies the top-level Markdown files from `ruler/`, `instructions/shared/` and `instructions/<setup>/` into one `ruler/` directory in the store. The source directories stay separate.
+The [toolbelt-pi Home Manager module](../pi/module.nix) packages `@intellectronica/ruler` offline from [pi/ruler-lock.json](../pi/ruler-lock.json). During the build, the module copies the top-level Markdown files from `ruler/`, `instructions/shared/` and `instructions/<setup>/` into one `ruler/` directory in the store. The [model delegation instructions](../pi/models-delegation-instructions.md) are copied only if `modelDelegationInstructions` is enabled. The source directories stay separate.
 
 During activation, the module points `XDG_CONFIG_HOME` at the store directory containing that `ruler/` copy and runs `ruler apply`. This writes `<piDir>/AGENTS.md` with the full rules and the selected instructions. No source `AGENTS.md` or rule summaries are needed.
 

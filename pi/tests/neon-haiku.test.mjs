@@ -32,6 +32,33 @@ test('ordinary cloud and local provisioning do not opt in', () => {
   }
 });
 
+test('model definitions merge with the base setup without changing model selection or delegation', t => {
+  for (const setup of ['local', 'cloud']) {
+    const dir = fixture(t);
+    const settingsPath = join(dir, 'settings.json');
+    const original = { defaultProvider: 'personal', defaultModel: 'previous', subagents: { defaultModel: 'personal/worker' } };
+    writeFileSync(settingsPath, JSON.stringify(original));
+    writeFileSync(join(dir, 'AGENTS.md'), 'existing guidance');
+    const applied = run(['--setup', setup, '--model-definitions', '--pi-dir', dir]);
+    assert.equal(applied.status, 0, applied.stderr);
+    const models = JSON.parse(readFileSync(join(dir, 'models.json')));
+    assert.deepEqual(models.providers[gateway].models.map(model => model.id), [neon, haiku]);
+    const settings = JSON.parse(readFileSync(settingsPath));
+    for (const [key, value] of Object.entries(original)) {
+      assert.deepEqual(settings[key], value);
+    }
+    assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), 'existing guidance');
+  }
+});
+
+test('the base setup loads the Vertex tool-schema fix without selecting any models', () => {
+  for (const setup of ['local', 'cloud']) {
+    const settings = loadProfile(setup)['settings.json'];
+    assert.ok(settings.extensions.includes('./plugins/vertex-ai-tool-schema-fix/index.js'));
+    assert.equal(settings.defaultModel, undefined);
+  }
+});
+
 test('model-only preview and apply preserve unrelated Pi state', t => {
   const dir = fixture(t);
   const args = ['--model-profile', 'neon-haiku', '--pi-dir', dir];

@@ -22,7 +22,7 @@ function prepareFixture(dir, names = ['example'], version = '1.0.0') {
   const specs = { packages: Object.fromEntries(names.map(name => [name, version])), findSkills: { rev: version } };
   put(join(dir, 'toolbelt-plugins.json'), JSON.stringify(specs));
 
-  for (const name of [...names, 'pi-find-skills']) {
+  for (const name of [...names, 'pi-find-skills', 'vertex-ai-tool-schema-fix']) {
     put(join(dir, 'plugins', name, 'version'), version);
     mkdirSync(join(dir, 'plugins', name, 'node_modules'), { recursive: true });
   }
@@ -43,7 +43,7 @@ test('install accepts an existing Pi directory and preserves its settings and un
   assert.equal(readFileSync(join(dir, 'extensions/personal.ts'), 'utf8'), 'existing extension');
   assert.equal(readFileSync(join(dir, 'plugins/personal/index.ts'), 'utf8'), 'unrelated plugin');
 
-  for (const name of ['@example/tool', 'example', 'pi-find-skills']) {
+  for (const name of ['@example/tool', 'example', 'pi-find-skills', 'vertex-ai-tool-schema-fix']) {
     assert.equal(readFileSync(join(dir, 'plugins', name, 'version'), 'utf8'), '1.0.0');
     assert.ok(statSync(join(dir, 'plugins', name, 'node_modules')).isDirectory());
   }
@@ -125,7 +125,7 @@ test('publish failures restore replaced plugins and retain the new files for dia
   const agent = join(root, 'agent');
   const prepared = join(root, 'prepared');
 
-  for (const name of ['alpha', 'beta', 'pi-find-skills']) {
+  for (const name of ['alpha', 'beta', 'pi-find-skills', 'vertex-ai-tool-schema-fix']) {
     put(join(agent, 'plugins', name, 'version'), 'old');
   }
 
@@ -139,7 +139,7 @@ test('publish failures restore replaced plugins and retain the new files for dia
     renameSync(source, target);
   }), /forced publish failure/);
 
-  for (const name of ['alpha', 'beta', 'pi-find-skills']) {
+  for (const name of ['alpha', 'beta', 'pi-find-skills', 'vertex-ai-tool-schema-fix']) {
     assert.equal(readFileSync(join(agent, 'plugins', name, 'version'), 'utf8'), 'old');
     assert.equal(readFileSync(join(prepared, 'plugins', name, 'version'), 'utf8'), 'new');
   }
@@ -192,7 +192,7 @@ test('unsafe or conflicting staged plugin names cannot escape the plugin directo
   const root = fixture(t);
   const prepared = join(root, 'prepared');
 
-  for (const name of ['../escape', '/absolute', '@scope/../../escape', 'pi-find-skills']) {
+  for (const name of ['../escape', '/absolute', '@scope/../../escape', 'pi-find-skills', 'vertex-ai-tool-schema-fix']) {
     put(join(prepared, 'toolbelt-plugins.json'), JSON.stringify({ packages: { [name]: '1' } }));
     assert.throws(() => publishPreparedPlugins(prepared, root), /Plugin names/);
     assert.equal(existsSync(join(root, 'agent')), false);

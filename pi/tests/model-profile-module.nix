@@ -18,7 +18,7 @@ let
     };
     hm.dag.entryAfter = after: data: { inherit after data; };
   };
-  evaluate = { setup ? "local", modelProfile ? null, modelProfileVirtualModels ? { neon = null; haiku = null; }, manageRules ? true, applyOnActivation ? true }: import ../module.nix {
+  evaluate = { setup ? "local", modelDelegationInstructions ? false, modelProfileVirtualModels ? { neon = null; haiku = null; }, applyOnActivation ? true }: import ../module.nix {
     inherit lib;
     pkgs = {
       nodejs_24 = nodeRoot;
@@ -30,32 +30,36 @@ let
     config = {
       home.homeDirectory = "/fixture/home";
       programs.toolbelt-pi = {
-        inherit piDir setup modelProfile modelProfileVirtualModels manageRules applyOnActivation;
+        inherit piDir setup modelDelegationInstructions modelProfileVirtualModels applyOnActivation;
         enable = true;
         managePlugins = false;
         overrides = {};
       };
     };
   };
-  enabled = evaluate { modelProfile = "neon-haiku"; modelProfileVirtualModels = { neon = "vmc/nix-neon"; haiku = "vmc/nix-haiku"; }; };
-  defaults = evaluate { modelProfile = "neon-haiku"; };
+  enabled = evaluate { modelDelegationInstructions = true; modelProfileVirtualModels = { neon = "vmc/nix-neon"; haiku = "vmc/nix-haiku"; }; };
   disabled = evaluate { };
   cloud = evaluate { setup = "cloud"; };
-  rulesOff = evaluate { manageRules = false; };
-  activationOff = evaluate { modelProfile = "neon-haiku"; applyOnActivation = false; };
+  activationOff = evaluate { modelDelegationInstructions = true; applyOnActivation = false; };
   enabledHook = enabled.config.home.activation.toolbeltPi;
   disabledHook = disabled.config.home.activation.toolbeltPi;
   cloudHook = cloud.config.home.activation.toolbeltPi;
-  rulesOffHook = rulesOff.config.home.activation.toolbeltPi;
   contains = needle: haystack: builtins.replaceStrings [ needle ] [ "" ] haystack != haystack;
-  hasModelProfile = contains "--model-profile 'neon-haiku'";
+  hasModelDefinitions = contains "--model-definitions";
+  hasDelegationInstructions = contains "models-delegation-instructions.md";
   hasRulerApply = contains "${rulerRoot}/dist/cli/index.js apply";
 in
-assert enabled.options.programs.toolbelt-pi.modelProfile.default == null;
-assert enabled.options.programs.toolbelt-pi.manageRules.default == true;
+assert enabled.options.programs.toolbelt-pi.modelDelegationInstructions.default == false;
 assert enabledHook.after == [ "linkGeneration" ];
-assert hasModelProfile enabledHook.data;
+assert hasModelDefinitions enabledHook.data;
+assert hasModelDefinitions disabledHook.data;
+assert hasModelDefinitions cloudHook.data;
+assert hasDelegationInstructions enabledHook.data;
+assert !(hasDelegationInstructions disabledHook.data);
+assert !(hasDelegationInstructions cloudHook.data);
 assert hasRulerApply enabledHook.data;
+assert hasRulerApply disabledHook.data;
+assert hasRulerApply cloudHook.data;
 assert contains "${../ruler}/*.md" enabledHook.data;
 assert contains "${../ruler}/*.md" cloudHook.data;
 assert contains "${../instructions/shared}/*.md" enabledHook.data;
@@ -64,13 +68,10 @@ assert contains "${../instructions/local}/*.md" enabledHook.data;
 assert !(contains "${../instructions/cloud}/*.md" enabledHook.data);
 assert contains "${../instructions/cloud}/*.md" cloudHook.data;
 assert !(contains "${../instructions/local}/*.md" cloudHook.data);
-assert !(hasRulerApply rulesOffHook.data);
 assert contains "--neon-model-id 'vmc/nix-neon'" enabledHook.data;
 assert contains "--haiku-model-id 'vmc/nix-haiku'" enabledHook.data;
-assert hasModelProfile defaults.config.home.activation.toolbeltPi.data;
-assert !(contains "--neon-model-id" defaults.config.home.activation.toolbeltPi.data);
-assert !(contains "--haiku-model-id" defaults.config.home.activation.toolbeltPi.data);
-assert !(hasModelProfile disabledHook.data);
+assert !(contains "--neon-model-id" disabledHook.data);
+assert !(contains "--haiku-model-id" disabledHook.data);
 assert activationOff.config.home.activation.toolbeltPi == null;
 {
   enabled = enabledHook.data;

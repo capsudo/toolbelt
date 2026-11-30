@@ -32,15 +32,22 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
 | `@gotgenes/pi-permission-system` | 42.0.0 | Permission checks |
 | `@mzwing/pi-permission-auto-review` | 1.0.1 | Model-assisted permission review |
 | `pi-find-skills` | `4abb9649e3b7` | Skill discovery |
+| [vertex&#8209;ai&#8209;tool&#8209;schema&#8209;fix.js](../pi/extensions/vertex-ai-tool-schema-fix.js) | Bundled | Loaded by default; normalizes tool schemas only for Vertex-locked Neon |
 
 > [!NOTE]
 > plugins includes packages and standalone extensions.<br/>
 > package: a bundle that can contain extensions, skills, prompts, themes and dependencies.<br/>
 > extension: extension code distributed without that package wrapper. 
 
-### LLMs (Optional)
+### Model definitions
 
-[Models setup](models.md) documents the Neon + Haiku setup on Vercel AI Gateway, and how to apply it. The base setup does not enable it.
+[Model definitions](../pi/models-definitions.json) add extra model definitions to pi so Neon + Haiku on Vercel AI Gateway can be used, cf. [Models setup](models.md).
+
+Home Manager activation merges these definitions into `<pi-dir>/models.json` (`~/.pi/agent/models.json` locally, `/data/pi/models.json` on cloud-agent) without changing the selected model or the worker settings.
+
+### Delegation instructions
+
+Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [delegation instructions](../pi/models-delegation-instructions.md) in the generated `AGENTS.md`. This defaults to `false`.
 
 ## Apply this setup
 
@@ -69,7 +76,7 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
     };
     ```
 
-2. rebuild and activate to install the plugins, apply the config, and generate `<piDir>/AGENTS.md` from the [syntax rules and selected instructions](rules.md#delivery) (set `manageRules = false;` to opt out).
+2. rebuild and activate to install the plugins, apply the config, and run `ruler apply` to generate `<piDir>/AGENTS.md` from the [syntax rules and selected instructions](rules.md#delivery).
 
 ### without Nix
 
@@ -81,7 +88,7 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
 
 3. [apply-config.mjs](../pi/scripts/apply-config.mjs) applies config (including plugins declaration) to settings files (main `settings.json` and extensions settings files) in supplied `--pi-dir`.<br/>
   ex: `node pi/scripts/apply-config.mjs --setup cloud --pi-dir /data/pi`
-    > Use `--dry-mode` to preview changes without applying.
+    > Use `--dry-mode` to preview changes without applying. Add `--model-definitions` to also merge the Neon and Haiku definitions without changing model selection.
 
 > [!WARNING]
 > pi should be stopped throughout this process.

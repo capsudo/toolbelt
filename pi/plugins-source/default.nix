@@ -6,6 +6,7 @@
   lib,
   callPackage,
   linkFarm,
+  runCommand,
   fetchurl,
   setup ? "local",
   pluginSpecs ? let
@@ -72,7 +73,12 @@ let
       inherit (spec) version src;
       meta = spec.meta or { };
     }
-  ) extensionSpecs;
+  ) extensionSpecs // {
+    vertex-ai-tool-schema-fix = runCommand "vertex-ai-tool-schema-fix" { } ''
+      mkdir -p "$out"
+      cp ${../extensions/vertex-ai-tool-schema-fix.js} "$out/index.js"
+    '';
+  };
 
   # -----------------------------
   # - Package directory assembly -

@@ -136,6 +136,11 @@ export async function preparePlugins(destination, setup) {
     await downloadArchive(specs.findSkills.url, specs.findSkills.hash, archive);
     run('tar', ['-xzf', archive, '--strip-components=1', '--no-same-owner', '-C', extension]);
     rmSync(archive);
+
+    const vertexFix = join(workspace, 'plugins/vertex-ai-tool-schema-fix');
+    mkdirSync(vertexFix, { recursive: true });
+    cpSync(join(root, 'extensions/vertex-ai-tool-schema-fix.js'), join(vertexFix, 'index.js'));
+
     writeFileSync(join(workspace, 'toolbelt-plugins.json'), JSON.stringify({ ...specs, setup }, null, 2) + '\n');
 
     // rename only a completed staging tree; live activation is a separate, reviewed deployment operation.
@@ -170,7 +175,7 @@ function assertDirectory(path) {
 }
 
 function pluginNames(specs) {
-  const names = [...Object.keys(specs.packages), 'pi-find-skills'];
+  const names = [...Object.keys(specs.packages), 'pi-find-skills', 'vertex-ai-tool-schema-fix'];
 
   if (new Set(names).size !== names.length || names.some(name => !/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i.test(name))) {
     throw new Error('Plugin names must be distinct npm-style names without parent-directory segments');
@@ -317,7 +322,7 @@ export function exportRuntime(destination) {
 
   for (const name of [
     'scripts/apply-config.mjs', 'scripts/install-plugins.mjs', 'scripts/check-plugins.mjs',
-    'plugins.json', 'config.jsonc', 'models-config.json', 'extensions',
+    'plugins.json', 'config.jsonc', 'models-definitions.json', 'extensions',
   ]) {
     cpSync(join(root, name), join(destination, 'pi', name), { recursive: true });
   }

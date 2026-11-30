@@ -52,9 +52,10 @@ linter => none yet. cf. [linter.md](docs/linter.md).
 [instructions](instructions/) are used to guide model behavior.
 > syntax => how to write, instructions => what to do.
 
-- [shared/](instructions/shared/): included on both setups, including [when to apply the syntax rules](instructions/shared/syntax-rules.md) and [model selection and delegation](instructions/shared/models-delegation.md).
+- [shared/](instructions/shared/): included on both setups, including [when to apply the syntax rules](instructions/shared/syntax-rules.md).
 - [local/](instructions/local/): included only when `setup = "local"`.
 - [cloud/](instructions/cloud/): included only when `setup = "cloud"`.
+- [model delegation instructions](pi/models-delegation-instructions.md): included only when `programs.toolbelt-pi.modelDelegationInstructions = true;`. The [model definitions](docs/pi-setup.md#model-definitions) are merged independently.
 
 [ruler](https://github.com/intellectronica/ruler) is also used to apply those to pi's `AGENTS.md`. 
 

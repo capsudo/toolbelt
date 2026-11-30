@@ -25,12 +25,15 @@ let
       ${../instructions/shared}/*.md \
       ${../instructions + "/${cfg.setup}"}/*.md \
       "$out/ruler/"
+    ${lib.optionalString cfg.modelDelegationInstructions ''
+      cp --no-preserve=mode ${./models-delegation-instructions.md} "$out/ruler/models-delegation-instructions.md"
+    ''}
   '';
   overrides = pkgs.writeText "toolbelt-pi-overrides.json" (builtins.toJSON cfg.overrides);
   virtualModelId = role: lib.mkOption {
     type = lib.types.nullOr lib.types.str;
     default = null;
-    description = "Optional Vercel vmc/<slug> for ${role}. The default slug comes from the shared Neon–Haiku profile. This ID is not a credential.";
+    description = "Optional Vercel vmc/<slug> for ${role}. The default slug comes from models-definitions.json. This ID is not a credential.";
   };
   virtualModelArg = role: id: lib.optionalString (id != null) " --${role}-model-id ${lib.escapeShellArg id}";
   piDirInHome = lib.hasPrefix "${config.home.homeDirectory}/" cfg.piDir;
@@ -56,10 +59,10 @@ in
       description = "File-keyed JSON overrides, merged after the shared and setup settings. Do not put secrets here: these values enter the Nix store.";
     };
 
-    modelProfile = lib.mkOption {
-      type = lib.types.nullOr (lib.types.enum [ "neon-haiku" ]);
-      default = null;
-      description = "Optional Neon–Haiku model settings applied after the base Pi configuration. Uses Vercel AI Gateway virtual models; does not enroll credentials.";
+    modelDelegationInstructions = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Include Neon–Haiku delegation instructions in the generated AGENTS.md.";
     };
 
     modelProfileVirtualModels = {
@@ -73,16 +76,10 @@ in
       description = "Build and link the locked plugins. Enable only after migrating conflicting links from the previous module.";
     };
 
-    manageRules = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Generate AGENTS.md inside piDir from syntax rules and setup-specific instructions during activation.";
-    };
-
     applyOnActivation = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Merge the profile into writable agent files during Home Manager activation.";
+      description = "Merge the profile into writable agent files and generate AGENTS.md during Home Manager activation.";
     };
   };
 
@@ -111,23 +108,17 @@ in
     home.activation.toolbeltPi = lib.mkIf cfg.applyOnActivation (lib.hm.dag.entryAfter ([ "linkGeneration" ] ++ lib.optional (cfg.managePlugins && !piDirInHome) "toolbeltPiPlugins") ''
       run ${pkgs.nodejs_24}/bin/node ${./.}/scripts/apply-config.mjs \
         --setup ${lib.escapeShellArg cfg.setup} \
+        --model-definitions${virtualModelArg "neon" cfg.modelProfileVirtualModels.neon}${virtualModelArg "haiku" cfg.modelProfileVirtualModels.haiku} \
         --pi-dir ${lib.escapeShellArg cfg.piDir} \
         --overrides ${overrides}
-      ${lib.optionalString cfg.manageRules ''
-        # pass the store directory as XDG_CONFIG_HOME so ruler reads its ruler/ folder without a leading dot.
-        run ${pkgs.coreutils}/bin/env XDG_CONFIG_HOME=${lib.escapeShellArg "${rulerConfig}"} \
-          ${pkgs.nodejs_24}/bin/node ${ruler}/dist/cli/index.js apply \
-          --project-root ${lib.escapeShellArg cfg.piDir} \
-          --agents pi \
-          --no-gitignore \
-          --no-mcp \
-          --no-skills
-      ''}
-      ${lib.optionalString (cfg.modelProfile != null) ''
-        run ${pkgs.nodejs_24}/bin/node ${./.}/scripts/apply-config.mjs \
-          --model-profile ${lib.escapeShellArg cfg.modelProfile} \
-          --pi-dir ${lib.escapeShellArg cfg.piDir}${virtualModelArg "neon" cfg.modelProfileVirtualModels.neon}${virtualModelArg "haiku" cfg.modelProfileVirtualModels.haiku}
-      ''}
+      # pass the store directory as XDG_CONFIG_HOME so ruler reads its ruler/ folder without a leading dot.
+      run ${pkgs.coreutils}/bin/env XDG_CONFIG_HOME=${lib.escapeShellArg "${rulerConfig}"} \
+        ${pkgs.nodejs_24}/bin/node ${ruler}/dist/cli/index.js apply \
+        --project-root ${lib.escapeShellArg cfg.piDir} \
+        --agents pi \
+        --no-gitignore \
+        --no-mcp \
+        --no-skills
     '');
   };
 }

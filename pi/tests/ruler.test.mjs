@@ -94,6 +94,7 @@ test('toolbelt-pi module wires ruler apply and copies only top-level rules plus 
   assert.match(module, /\$\{\.\.\/instructions\/shared\}\/\*\.md/);
   assert.match(module, /\$\{\.\.\/instructions \+ "\/\$\{cfg\.setup\}"\}\/\*\.md/);
   assert.doesNotMatch(module, /cp -R/);
+  assert.doesNotMatch(module, /manageRules/);
   assert.match(module, /XDG_CONFIG_HOME=/);
   assert.match(module, /--agents pi/);
   assert.match(module, /--no-gitignore/);
@@ -105,4 +106,12 @@ test('shared syntax instructions tell agents when to apply the embedded rules', 
   const guidance = readFileSync(join(repoRoot, 'instructions/shared/syntax-rules.md'), 'utf8');
   assert.match(guidance, /Applicability/);
   assert.match(guidance, /AGENTS\.md/);
+});
+
+test('the module always applies model definitions and adds delegation instructions only by opt-in', () => {
+  const module = readFileSync(join(repoRoot, 'pi/module.nix'), 'utf8');
+  assert.match(module, /--setup .*\\\n\s*--model-definitions/);
+  assert.match(module, /modelDelegationInstructions = lib\.mkOption \{\s*type = lib\.types\.bool;\s*default = false;/);
+  assert.match(module, /lib\.optionalString cfg\.modelDelegationInstructions[^]*?models-delegation-instructions\.md/);
+  assert.doesNotMatch(module, /--model-profile/);
 });

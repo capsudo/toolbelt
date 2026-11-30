@@ -246,7 +246,7 @@ export function loadPlugins(setup, path = join(root, 'plugins.json')) {
   return mergePluginSpecs(profiles.shared, profiles[setup]);
 }
 
-export function loadProfile(setup, overrides = {}) {
+export function loadProfile(setup, overrides = {}, modelDefinitions = {}) {
   const specs = loadPlugins(setup);
   const profiles = readObject(join(root, 'config.jsonc'));
   const shared = validateProfile(profiles.shared);
@@ -260,26 +260,29 @@ export function loadProfile(setup, overrides = {}) {
   }
 
   const overlay = validateProfile(profiles[setup]);
-  return validateProfile(mergeConfig(mergeConfig(shared, overlay), validateProfile(overrides)));
+  const base = mergeConfig(mergeConfig(shared, overlay), modelDefinitions);
+  return validateProfile(mergeConfig(base, validateProfile(overrides)));
 }
 
 function isVirtualModelId(id) {
   return typeof id === 'string' && id === id.trim() && /^vmc\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);
 }
 
-function loadModelProfile(name, neonId, haikuId) {
-  if (name !== 'neon-haiku') {
-    throw new Error('Choose --model-profile neon-haiku');
-  }
-
-  const { neon, haiku } = readObject(join(root, 'models-config.json'));
+function loadModelConfig(neonId, haikuId, includeSettings = false) {
+  const { neon, haiku } = readObject(join(root, 'models-definitions.json'));
   const modelEntries = [[neon, neonId], [haiku, haikuId]].map(([{ model }, id]) => ({
     ...model, id: id ?? model.id, api: 'anthropic-messages', baseUrl: gatewayUrl,
   }));
+  const definitions = { 'models.json': { providers: { [gatewayProvider]: { models: modelEntries } } } };
+
+  if (!includeSettings) {
+    return validateProfile(definitions);
+  }
+
   const [parent, worker] = modelEntries;
   const workerSelector = `${gatewayProvider}/${worker.id}`;
   return validateProfile({
-    'models.json': { providers: { [gatewayProvider]: { models: modelEntries } } },
+    ...definitions,
     'settings.json': {
       defaultProvider: gatewayProvider,
       defaultModel: parent.id,
@@ -431,6 +434,7 @@ export function main(args) {
     setup: { type: 'string' },
     profile: { type: 'string' },
     'model-profile': { type: 'string' },
+    'model-definitions': { type: 'boolean', default: false },
     'neon-model-id': { type: 'string' },
     'haiku-model-id': { type: 'string' },
     'pi-dir': { type: 'string' },
@@ -438,10 +442,14 @@ export function main(args) {
     output: { type: 'string' },
     'dry-mode': { type: 'boolean', default: false },
   } });
-  const { 'model-profile': modelProfile, 'neon-model-id': neonId, 'haiku-model-id': haikuId } = values;
+  const { 'model-profile': modelProfile, 'model-definitions': modelDefinitions, 'neon-model-id': neonId, 'haiku-model-id': haikuId } = values;
 
-  if (modelProfile === undefined && (neonId !== undefined || haikuId !== undefined)) {
-    throw new Error('Virtual model ID options require --model-profile neon-haiku');
+  if (modelProfile === undefined && !modelDefinitions && (neonId !== undefined || haikuId !== undefined)) {
+    throw new Error('Virtual model ID options require --model-definitions or --model-profile neon-haiku');
+  }
+
+  if (modelDefinitions && (!values.setup || values.profile !== undefined || modelProfile !== undefined)) {
+    throw new Error('--model-definitions requires --setup cloud|local and cannot be combined with --profile or --model-profile');
   }
 
   if (modelProfile !== undefined && [values.setup, values.profile, values.overrides].some(value => value !== undefined)) {
@@ -456,13 +464,17 @@ export function main(args) {
   let profile;
 
   if (modelProfile !== undefined) {
-    profile = loadModelProfile(modelProfile, neonId, haikuId);
+    if (modelProfile !== 'neon-haiku') {
+      throw new Error('Choose --model-profile neon-haiku');
+    }
+    profile = loadModelConfig(neonId, haikuId, true);
   }
   else if (values.profile) {
     profile = validateProfile(mergeConfig(validateProfile(readObject(resolve(values.profile))), validateProfile(overrides)));
   }
   else {
-    profile = loadProfile(values.setup, overrides);
+    const definitions = modelDefinitions ? loadModelConfig(neonId, haikuId) : {};
+    profile = loadProfile(values.setup, overrides, definitions);
   }
 
   if (values.output) {

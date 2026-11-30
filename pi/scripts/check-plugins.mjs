@@ -31,6 +31,7 @@ assert.ok(readFileSync(join(review, 'dist/index.js'), 'utf8').includes('register
 assert.ok(readFileSync(join(root, 'plugins/pi-superpowers/skills/writing-skills/render-graphs.js'), 'utf8').includes("path.join(process.cwd(), 'diagrams', skillName)"));
 assert.ok(existsSync(join(root, 'plugins/pi-find-skills/index.ts')));
 assert.equal(existsSync(join(root, 'plugins/pi-find-skills/package.json')), false);
+assert.ok(lstatSync(join(root, 'plugins/vertex-ai-tool-schema-fix/index.js')).isFile());
 const adapterRequire = createRequire(join(root, 'plugins/pi-mcp-adapter/package.json'));
 assert.ok(adapterRequire('@napi-rs/keyring'));
 console.log('Source fixes verified. Native keyring binding loaded without credential-store operations.');

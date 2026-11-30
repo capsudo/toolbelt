@@ -10,7 +10,8 @@
       // use pi-mcp-adapter rather than built-in MCP, and load the built-in codemode extension.
       "extensions": [
         "-builtin:mcp",
-        "+builtin:codemode"
+        "+builtin:codemode",
+        "./plugins/vertex-ai-tool-schema-fix/index.js"
       ]
     },
     "mcp-adapter.json": {
