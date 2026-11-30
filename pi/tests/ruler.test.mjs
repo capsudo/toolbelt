@@ -67,7 +67,7 @@ test('every rule file uses a level-2 title, sequential headings, and no broken r
 });
 
 test('ruler lockfile matches the offline npm-package.nix runtime contract', () => {
-  const lock = JSON.parse(readFileSync(join(repoRoot, 'pi/ruler-lock.json'), 'utf8'));
+  const lock = JSON.parse(readFileSync(join(repoRoot, 'rules/ruler-lock.json'), 'utf8'));
   const rootManifest = lock.packages[''];
   assert.equal(rootManifest.name, '@intellectronica/ruler');
   assert.equal(rootManifest.version, '0.3.46');
@@ -85,11 +85,11 @@ test('ruler lockfile matches the offline npm-package.nix runtime contract', () =
   }
 });
 
-test('toolbelt-pi module wires ruler apply and copies only top-level rules plus shared and setup instructions', () => {
-  const module = readFileSync(join(repoRoot, 'pi/module.nix'), 'utf8');
+test('the standalone rules module wires ruler apply and copies only top-level rules plus shared and setup instructions', () => {
+  const module = readFileSync(join(repoRoot, 'rules/module.nix'), 'utf8');
   assert.match(module, /packageName = "@intellectronica\/ruler";/);
   assert.match(module, /lockFile = \.\/ruler-lock\.json;/);
-  assert.match(module, /\$\{\.\.\/rules\}\/\*\.md/);
+  assert.match(module, /\$\{\.\/\.\}\/\*\.md/);
   assert.match(module, /\[\[ "\$rule" == \*\/rule-template\.md \]\]; then\s+continue/);
   assert.match(module, /\$\{\.\.\/instructions\/shared\}\/\*\.md/);
   assert.match(module, /\$\{\.\.\/instructions \+ "\/\$\{cfg\.setup\}"\}\/\*\.md/);
@@ -112,6 +112,15 @@ test('the module always applies model definitions and adds delegation instructio
   const module = readFileSync(join(repoRoot, 'pi/module.nix'), 'utf8');
   assert.match(module, /--setup .*\\\n\s*--model-definitions/);
   assert.match(module, /modelDelegationInstructions = lib\.mkOption \{\s*type = lib\.types\.bool;\s*default = false;/);
-  assert.match(module, /lib\.optionalString cfg\.modelDelegationInstructions[^]*?models-delegation-instructions\.md/);
+  assert.match(module, /extraInstructions = lib\.optional cfg\.modelDelegationInstructions \.\/models-delegation-instructions\.md;/);
   assert.doesNotMatch(module, /--model-profile/);
+});
+
+test('the flake exports the rules module and Pi uses it as the only AGENTS.md writer', () => {
+  const flake = readFileSync(join(repoRoot, 'flake.nix'), 'utf8');
+  const pi = readFileSync(join(repoRoot, 'pi/module.nix'), 'utf8');
+  assert.match(flake, /rules = \.\/rules\/module\.nix;/);
+  assert.match(pi, /imports = \[ \.\.\/rules\/module\.nix \];/);
+  assert.match(pi, /programs\.toolbelt-rules = lib\.mkIf cfg\.applyOnActivation \{\s+enable = true;\s+inherit \(cfg\) setup;\s+targetDir = cfg\.piDir;/);
+  assert.doesNotMatch(pi, /XDG_CONFIG_HOME=/);
 });

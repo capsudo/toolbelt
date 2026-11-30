@@ -4,31 +4,6 @@
 let
   cfg = config.programs.toolbelt-pi;
   plugins = pkgs.callPackage ./plugins-source/default.nix { setup = cfg.setup; };
-  ruler = pkgs.callPackage ./plugins-source/npm-package.nix {
-    packageName = "@intellectronica/ruler";
-    version = "0.3.46";
-    lockFile = ./ruler-lock.json;
-  };
-  # copy rules into a store directory without symlinks because ruler skips symlinks pointing outside its config root.
-  rulerConfig = pkgs.runCommand "toolbelt-ruler-config-${cfg.setup}" { } ''
-    mkdir -p "$out/ruler"
-    rules=()
-    for rule in ${../rules}/*.md; do
-      if [[ "$rule" == */rule-template.md ]]; then
-        continue
-      fi
-      rules+=("$rule")
-    done
-
-    cp --no-preserve=mode \
-      "''${rules[@]}" \
-      ${../instructions/shared}/*.md \
-      ${../instructions + "/${cfg.setup}"}/*.md \
-      "$out/ruler/"
-    ${lib.optionalString cfg.modelDelegationInstructions ''
-      cp --no-preserve=mode ${./models-delegation-instructions.md} "$out/ruler/models-delegation-instructions.md"
-    ''}
-  '';
   overrides = pkgs.writeText "toolbelt-pi-overrides.json" (builtins.toJSON cfg.overrides);
   virtualModelId = role: lib.mkOption {
     type = lib.types.nullOr lib.types.str;
@@ -39,6 +14,8 @@ let
   piDirInHome = lib.hasPrefix "${config.home.homeDirectory}/" cfg.piDir;
 in
 {
+  imports = [ ../rules/module.nix ];
+
   options.programs.toolbelt-pi = {
     enable = lib.mkEnableOption "the shared toolbelt Pi configuration";
 
@@ -84,6 +61,13 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    programs.toolbelt-rules = lib.mkIf cfg.applyOnActivation {
+      enable = true;
+      inherit (cfg) setup;
+      targetDir = cfg.piDir;
+      extraInstructions = lib.optional cfg.modelDelegationInstructions ./models-delegation-instructions.md;
+    };
+
     assertions = [{
       assertion = lib.hasPrefix "/" cfg.piDir;
       message = "programs.toolbelt-pi.piDir must be an absolute path";
@@ -111,14 +95,6 @@ in
         --model-definitions${virtualModelArg "neon" cfg.modelProfileVirtualModels.neon}${virtualModelArg "haiku" cfg.modelProfileVirtualModels.haiku} \
         --pi-dir ${lib.escapeShellArg cfg.piDir} \
         --overrides ${overrides}
-      # pass the store directory as XDG_CONFIG_HOME so ruler reads its ruler/ folder without a leading dot.
-      run ${pkgs.coreutils}/bin/env XDG_CONFIG_HOME=${lib.escapeShellArg "${rulerConfig}"} \
-        ${pkgs.nodejs_24}/bin/node ${ruler}/dist/cli/index.js apply \
-        --project-root ${lib.escapeShellArg cfg.piDir} \
-        --agents pi \
-        --no-gitignore \
-        --no-mcp \
-        --no-skills
     '');
   };
 }

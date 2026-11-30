@@ -6,13 +6,29 @@
 
 ### delivery
 
-The [toolbelt-pi Home Manager module](../pi/module.nix) packages `@intellectronica/ruler` offline from [pi/ruler-lock.json](../pi/ruler-lock.json). During the build, the module copies the top-level Markdown files from `rules/`, `instructions/shared/` and `instructions/<setup>/` into one `ruler/` directory in the store. The [model delegation instructions](../pi/models-delegation-instructions.md) are copied only if `modelDelegationInstructions` is enabled. The source directories stay separate.
+The [toolbelt-rules Home Manager module](../rules/module.nix) packages `@intellectronica/ruler` offline from [rules/ruler-lock.json](../rules/ruler-lock.json). During the build, the module copies the top-level Markdown files from `rules/`, `instructions/shared/` and `instructions/<setup>/` into one `ruler/` directory in the store. The [model delegation instructions](../pi/models-delegation-instructions.md) are passed to the rules module when `programs.toolbelt-pi.modelDelegationInstructions` is enabled. The source directories stay separate.
 
-During activation, the module points `XDG_CONFIG_HOME` at the store directory containing that `ruler/` copy and runs `ruler apply`. This writes `<piDir>/AGENTS.md` with the full rules and the selected instructions. No source `AGENTS.md` or rule summaries are needed.
+During activation, the module points `XDG_CONFIG_HOME` at the store directory containing that `ruler/` copy and runs `ruler apply`. This writes `AGENTS.md` in the configured target directory with the full rules and the selected instructions. No source `AGENTS.md` or rule summaries are needed.
 
 > This is a hack: `ruler apply` normally works within a project folder, applying rules in its `.ruler/` dir to the project's `AGENTS.md`, only using the global `$XDG_CONFIG_HOME/ruler/` directory as a fallback when the project has no `.ruler/` directory. Toolbelt uses it the other way around:
 > 1. rules from `rules/` are copied into the store, then Ruler reads that copy from `$XDG_CONFIG_HOME/ruler/` inside the derivation
 > 2. rules are applied to the global `AGENTS.md` by pointing `--project-root` at pi global directory.
+
+### use without the Pi module
+
+If you already import `inputs.toolbelt.pi`, no extra import is needed: the Pi module enables rules and uses `piDir` as the target. To generate `AGENTS.md` without changing Pi settings or installing Pi plugins, import only the rules module in your Home Manager configuration:
+
+```nix
+imports = [ inputs.toolbelt.rules ];
+
+programs.toolbelt-rules = {
+  enable = true;
+  setup = "local";
+  targetDir = "${config.home.homeDirectory}/.pi/agent";
+};
+```
+
+Use `setup = "cloud";` to include the cloud instructions. `targetDir` must be absolute; set it to the directory where you want `AGENTS.md`.
 
 ### format
 

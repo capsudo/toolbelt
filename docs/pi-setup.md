@@ -78,6 +78,8 @@ Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [d
 
 2. rebuild and activate to install the plugins, apply the config, and run `ruler apply` to generate `<piDir>/AGENTS.md` from the [syntax rules and selected instructions](rules.md#delivery).
 
+> The Pi module enables the [rules module](rules.md#use-without-the-pi-module) automatically. This is required to add models delegation instructions to `AGENTS.md` (which is optional)
+
 ### without Nix
 
 1. [install-plugins.mjs](../pi/scripts/install-plugins.mjs) installs plugins in the `plugins/` subfolder of supplied `--pi-dir`.<br/>

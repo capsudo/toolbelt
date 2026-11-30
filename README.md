@@ -20,6 +20,20 @@ local machines => work on machien specific project such as nix-config<br/>
 
 > All the devices are on the same tailscale network.
 
+| Type | Choice | Doc | Setup | Note |
+| --- | --- | --- | --- | --- |
+| coding agent | [**pi**](https://github.com/earendil-works/pi) | [pi setup](docs/pi-setup.md) | [toolbelt.pi](flake.nix) | Note |
+| models |  Neon 4 + Haiku 5.5 subagents | [models.md](docs/models.md) | in  [toolbelt.pi](flake.nix) | Note |
+| ADE | [**T3 code**](https://github.com/pingdotgg/t3code) | Doc | nix-config | Note |
+| IDE | VS Codium | Doc | nix-config | Note |
+| rules | hand-made Markdown files in [rules/](rules/) | [rules.md](docs/rules.md) | [toolbelt.rules](flake.nix) | applied by [**ruler**](https://github.com/intellectronica/ruler) to pi's `AGENTS.md` |
+| linter | none yet | Doc | -- | [linter.md](docs/linter.md) |
+| instructions | hand-made Markdown files in [instructions](instructions/) | [instructions.md](docs/instructions.md) | [toolbelt.rules](flake.nix) | applied by [**ruler**](https://github.com/intellectronica/ruler) to pi's `AGENTS.md` |
+| skills | Choice | Doc | Setup | Note |
+| memory | [ai-memory](https://github.com/akitaonrails/ai-memory) | [memory.md](docs/memory.md) | Setup | Note |
+| VM/Sandbox | Codespaces | Doc | Setup | Note |
+
+
 ### coding agent
 
 => [**pi**](https://github.com/earendil-works/pi).
