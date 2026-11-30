@@ -2,16 +2,16 @@
 
 ## location and organization
 
-[ruler/](../ruler/) contains syntax rules: how to write code, comments, documentation and chat replies. Use [rule-template.md](../ruler/rule-template.md) for new rules. Keep active rules directly in `ruler/`. The template and subfolders such as `ruler/WIP/` are not included in `AGENTS.md`.
+[rules/](../rules/) contains syntax rules: how to write code, comments, documentation and chat replies. Use [rule-template.md](../rules/rule-template.md) for new rules. Keep active rules directly in `rules/`. The template and subfolders such as `rules/WIP/` are not included in `AGENTS.md`.
 
 ### delivery
 
-The [toolbelt-pi Home Manager module](../pi/module.nix) packages `@intellectronica/ruler` offline from [pi/ruler-lock.json](../pi/ruler-lock.json). During the build, the module copies the top-level Markdown files from `ruler/`, `instructions/shared/` and `instructions/<setup>/` into one `ruler/` directory in the store. The [model delegation instructions](../pi/models-delegation-instructions.md) are copied only if `modelDelegationInstructions` is enabled. The source directories stay separate.
+The [toolbelt-pi Home Manager module](../pi/module.nix) packages `@intellectronica/ruler` offline from [pi/ruler-lock.json](../pi/ruler-lock.json). During the build, the module copies the top-level Markdown files from `rules/`, `instructions/shared/` and `instructions/<setup>/` into one `ruler/` directory in the store. The [model delegation instructions](../pi/models-delegation-instructions.md) are copied only if `modelDelegationInstructions` is enabled. The source directories stay separate.
 
 During activation, the module points `XDG_CONFIG_HOME` at the store directory containing that `ruler/` copy and runs `ruler apply`. This writes `<piDir>/AGENTS.md` with the full rules and the selected instructions. No source `AGENTS.md` or rule summaries are needed.
 
-> This is a hack: `ruler apply` normally works within a project folder, applying rules in its `.ruler/` dir to the project's `AGENTS.md`, only using the global `~/ruler/` dir as a fallback when the project has no `.ruler/` directory. Toolbelt uses it the other way around:
-> 1. rules are supplied from this repo but from `ruler/` not `.ruler/` by telling ruler the home dir = path/to/toolbelt/repo
+> This is a hack: `ruler apply` normally works within a project folder, applying rules in its `.ruler/` dir to the project's `AGENTS.md`, only using the global `$XDG_CONFIG_HOME/ruler/` directory as a fallback when the project has no `.ruler/` directory. Toolbelt uses it the other way around:
+> 1. rules from `rules/` are copied into the store, then Ruler reads that copy from `$XDG_CONFIG_HOME/ruler/` inside the derivation
 > 2. rules are applied to the global `AGENTS.md` by pointing `--project-root` at pi global directory.
 
 ### format

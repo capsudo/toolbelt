@@ -13,7 +13,7 @@ let
   rulerConfig = pkgs.runCommand "toolbelt-ruler-config-${cfg.setup}" { } ''
     mkdir -p "$out/ruler"
     rules=()
-    for rule in ${../ruler}/*.md; do
+    for rule in ${../rules}/*.md; do
       if [[ "$rule" == */rule-template.md ]]; then
         continue
       fi

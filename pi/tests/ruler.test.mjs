@@ -5,16 +5,16 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
-const rulerDir = join(repoRoot, 'ruler');
+const rulesDir = join(repoRoot, 'rules');
 
 function listRuleFiles() {
-  return readdirSync(rulerDir, { withFileTypes: true })
+  return readdirSync(rulesDir, { withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith('.md') && entry.name !== 'rule-template.md')
     .map(entry => entry.name)
     .sort();
 }
 
-test('ruler keeps active syntax rules in top-level Markdown files', () => {
+test('rules/ keeps active syntax rules in top-level Markdown files', () => {
   const ruleFiles = listRuleFiles();
   assert.ok(ruleFiles.includes('brace-spacing.md'));
   assert.ok(ruleFiles.includes('ordinary-language.md'));
@@ -23,7 +23,7 @@ test('ruler keeps active syntax rules in top-level Markdown files', () => {
 
 test('every rule file uses a level-2 title, sequential headings, and no broken relative rule links', () => {
   for (const file of listRuleFiles()) {
-    const path = join(rulerDir, file);
+    const path = join(rulesDir, file);
     const content = readFileSync(path, 'utf8');
     assert.match(content, /^## .+\n/, `${file}: missing H2 title`);
     assert.doesNotMatch(content, /<ai-memory-server-url>/, `${file}: stale ai-memory placeholder`);
@@ -89,7 +89,7 @@ test('toolbelt-pi module wires ruler apply and copies only top-level rules plus 
   const module = readFileSync(join(repoRoot, 'pi/module.nix'), 'utf8');
   assert.match(module, /packageName = "@intellectronica\/ruler";/);
   assert.match(module, /lockFile = \.\/ruler-lock\.json;/);
-  assert.match(module, /\$\{\.\.\/ruler\}\/\*\.md/);
+  assert.match(module, /\$\{\.\.\/rules\}\/\*\.md/);
   assert.match(module, /\[\[ "\$rule" == \*\/rule-template\.md \]\]; then\s+continue/);
   assert.match(module, /\$\{\.\.\/instructions\/shared\}\/\*\.md/);
   assert.match(module, /\$\{\.\.\/instructions \+ "\/\$\{cfg\.setup\}"\}\/\*\.md/);
