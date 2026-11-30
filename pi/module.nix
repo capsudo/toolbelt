@@ -4,6 +4,20 @@
 let
   cfg = config.programs.toolbelt-pi;
   plugins = pkgs.callPackage ./plugins-source/default.nix { setup = cfg.setup; };
+  ruler = pkgs.callPackage ./plugins-source/npm-package.nix {
+    packageName = "@intellectronica/ruler";
+    version = "0.3.46";
+    lockFile = ./ruler-lock.json;
+  };
+  # copy rules into a store directory without symlinks because ruler skips symlinks pointing outside its config root.
+  rulerConfig = pkgs.runCommand "toolbelt-ruler-config-${cfg.setup}" { } ''
+    mkdir -p "$out/ruler"
+    cp --no-preserve=mode \
+      ${../ruler}/*.md \
+      ${../instructions/shared}/*.md \
+      ${../instructions + "/${cfg.setup}"}/*.md \
+      "$out/ruler/"
+  '';
   overrides = pkgs.writeText "toolbelt-pi-overrides.json" (builtins.toJSON cfg.overrides);
   virtualModelId = role: lib.mkOption {
     type = lib.types.nullOr lib.types.str;
@@ -37,7 +51,7 @@ in
     modelProfile = lib.mkOption {
       type = lib.types.nullOr (lib.types.enum [ "neon-haiku" ]);
       default = null;
-      description = "Optional Neon–Haiku model settings and delegation guidance applied after the base Pi configuration. Uses Vercel AI Gateway virtual models; does not enroll credentials.";
+      description = "Optional Neon–Haiku model settings applied after the base Pi configuration. Uses Vercel AI Gateway virtual models; does not enroll credentials.";
     };
 
     modelProfileVirtualModels = {
@@ -49,6 +63,12 @@ in
       type = lib.types.bool;
       default = false;
       description = "Build and link the locked plugins. Enable only after migrating conflicting links from the previous module.";
+    };
+
+    manageRules = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Generate AGENTS.md inside piDir from syntax rules and setup-specific instructions during activation.";
     };
 
     applyOnActivation = lib.mkOption {
@@ -85,6 +105,16 @@ in
         --setup ${lib.escapeShellArg cfg.setup} \
         --pi-dir ${lib.escapeShellArg cfg.piDir} \
         --overrides ${overrides}
+      ${lib.optionalString cfg.manageRules ''
+        # pass the store directory as XDG_CONFIG_HOME so ruler reads its ruler/ folder without a leading dot.
+        run ${pkgs.coreutils}/bin/env XDG_CONFIG_HOME=${lib.escapeShellArg "${rulerConfig}"} \
+          ${pkgs.nodejs_24}/bin/node ${ruler}/dist/cli/index.js apply \
+          --project-root ${lib.escapeShellArg cfg.piDir} \
+          --agents pi \
+          --no-gitignore \
+          --no-mcp \
+          --no-skills
+      ''}
       ${lib.optionalString (cfg.modelProfile != null) ''
         run ${pkgs.nodejs_24}/bin/node ${./.}/scripts/apply-config.mjs \
           --model-profile ${lib.escapeShellArg cfg.modelProfile} \

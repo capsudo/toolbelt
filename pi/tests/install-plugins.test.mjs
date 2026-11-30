@@ -153,7 +153,9 @@ test('exported runtime can preview the model-only profile without the project fo
     join(exported, 'pi/scripts/apply-config.mjs'), '--model-profile', 'neon-haiku', '--pi-dir', piDir, '--dry-mode',
   ], { cwd: exported, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /AGENTS\.md: Neon–Haiku guidance/);
+  assert.match(result.stdout, /models\.json: providers/);
+  assert.match(result.stdout, /settings\.json: .*subagents/);
+  assert.doesNotMatch(result.stdout, /AGENTS\.md/);
   assert.doesNotMatch(result.stdout, /permission-auto-review/);
   assert.equal(existsSync(piDir), false);
 });

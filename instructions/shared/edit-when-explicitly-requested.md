@@ -1,0 +1,1 @@
+Questions request explanations, not edits. Make changes only when explicitly requested or approved; do not treat a quoted comment or a question about it as permission to edit it.

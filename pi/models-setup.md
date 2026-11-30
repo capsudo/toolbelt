@@ -11,7 +11,7 @@ Model setup for pi with subagent delegation.
 | File | Role |
 | --- | --- |
 | [models&#8209;config.json](models-config.json) | Model definitions merged into `<pi-dir>/models.json` (`~/.pi/agent/models.json` locally, `/data/pi/models.json` on cloud-agent). |
-| [models&#8209;instructions.md](models-instructions.md) | Instructions appended to global `<pi-dir>/AGENTS.md` for delegating work to Haiku subagents. |
+| [models-delegation.md](../instructions/shared/models-delegation.md) | Model selection and delegation instructions for the Neon parent, included in global `<piDir>/AGENTS.md` on both setups. |
 | [vertex&#8209;ai&#8209;tool&#8209;schema&#8209;fix.js](extensions/vertex-ai-tool-schema-fix.js) | pi extension for Vertex-locked Neon (Vertex AI tool-schema fix). |
 
 ## Purpose

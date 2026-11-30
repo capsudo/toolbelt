@@ -7,11 +7,8 @@ import { randomUUID } from 'node:crypto';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const resourceKeys = new Set(['extensions', 'skills', 'prompts', 'themes']);
-const guidanceFile = 'AGENTS.md';
 const gatewayProvider = 'vercel-ai-gateway';
 const gatewayUrl = 'https://ai-gateway.vercel.sh';
-const guidanceStart = '<!-- toolbelt:neon-haiku:start -->';
-const guidanceEnd = '<!-- toolbelt:neon-haiku:end -->';
 const fileNames = new Set([
   'settings.json', 'models.json', 'trust.json', 'mcp-adapter.json',
   'extensions/pi-permission-system/config.json',
@@ -171,12 +168,7 @@ export function validateProfile(profile) {
   }
 
   for (const [name, data] of Object.entries(profile)) {
-    if (name === guidanceFile) {
-      if (typeof data !== 'string' || !data.trim() || data.includes(guidanceStart) || data.includes(guidanceEnd)) {
-        throw new Error(`${name}: expected non-empty guidance without managed markers`);
-      }
-    }
-    else if (!fileNames.has(name) || !isObject(data)) {
+    if (!fileNames.has(name) || !isObject(data)) {
       throw new Error(`Unsupported configuration file: ${name}`);
     }
   }
@@ -297,7 +289,6 @@ function loadModelProfile(name, neonId, haikuId) {
         agentOverrides: { worker: { model: workerSelector, thinking: haiku.thinking } },
       },
     },
-    [guidanceFile]: readFileSync(join(root, 'models-instructions.md'), 'utf8'),
   });
 }
 
@@ -349,43 +340,6 @@ function existingEntry(path) {
   }
 }
 
-function mergeGuidance(path, before, guidance) {
-  const lineEnd = before.includes('\r\n') ? '\r\n' : '\n';
-  const block = [guidanceStart, ...guidance.trimEnd().split(/\r?\n/), guidanceEnd].join(lineEnd);
-  const markers = [...before.matchAll(/^<!-- toolbelt:neon-haiku:(?:start|end) -->(?=\r?$)/gm)];
-
-  if (markers.length === 0 && !before.includes(guidanceStart) && !before.includes(guidanceEnd)) {
-    const separator = before ? lineEnd.repeat(before.endsWith('\n') ? 1 : 2) : '';
-    return `${before}${separator}${block}${lineEnd}`;
-  }
-
-  const [start, end] = markers;
-
-  if (markers.length !== 2 || start[0] !== guidanceStart || end[0] !== guidanceEnd) {
-    throw new Error(`${path}: missing or ambiguous Neon–Haiku guidance markers`);
-  }
-
-  return before.slice(0, start.index) + block + before.slice(end.index + guidanceEnd.length);
-}
-
-function planGuidance(piDir, path, present, overlay) {
-  // Pi reads only one global context file; do not shadow an existing alternate or write inactive guidance.
-  const conflicts = present ? ['AGENTS.override.md'] : ['AGENTS.override.md', 'AGENTS.MD', 'CLAUDE.md', 'CLAUDE.MD'];
-
-  for (const name of conflicts) {
-    const alternate = join(piDir, name);
-
-    if (existingEntry(alternate)) {
-      throw new Error(`${alternate}: review the existing global context file before applying ${guidanceFile}`);
-    }
-  }
-
-  const before = present ? readFileSync(path, 'utf8') : '';
-  const after = mergeGuidance(path, before, overlay);
-  const changed = before !== after;
-  return { name: guidanceFile, path, overlay, before, after, present, changed, keys: changed ? ['Neon–Haiku guidance'] : [] };
-}
-
 export function planChanges(piDir, profile) {
   if (!isAbsolute(piDir)) {
     throw new Error('piDir must be an absolute path');
@@ -415,10 +369,6 @@ export function planChanges(piDir, profile) {
     // replacing a symlink would detach its declarative owner; require manual migration instead.
     if (present && !entry.isFile()) {
       throw new Error(`${path}: refusing to replace a symlink or non-file`);
-    }
-
-    if (name === guidanceFile) {
-      return planGuidance(piDir, path, present, overlay);
     }
 
     const before = present ? readObject(path) : {};
@@ -462,7 +412,7 @@ export function applyChanges(piDir, changes) {
     const temporary = `${change.path}.toolbelt-${randomUUID()}`;
 
     try {
-      const content = change.name === guidanceFile ? change.after : `${JSON.stringify(change.after, null, 2)}\n`;
+      const content = `${JSON.stringify(change.after, null, 2)}\n`;
       writeFileSync(temporary, content, { mode: 0o600, flag: 'wx' });
       renameSync(temporary, change.path);
     }

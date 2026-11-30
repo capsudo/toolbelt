@@ -317,7 +317,7 @@ export function exportRuntime(destination) {
 
   for (const name of [
     'scripts/apply-config.mjs', 'scripts/install-plugins.mjs', 'scripts/check-plugins.mjs',
-    'plugins.json', 'config.jsonc', 'models-config.json', 'models-instructions.md', 'extensions',
+    'plugins.json', 'config.jsonc', 'models-config.json', 'extensions',
   ]) {
     cpSync(join(root, name), join(destination, 'pi', name), { recursive: true });
   }

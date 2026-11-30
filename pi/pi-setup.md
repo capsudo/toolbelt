@@ -69,7 +69,7 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
     };
     ```
 
-2. rebuild and activate to install the plugins and apply the config. 
+2. rebuild and activate to install the plugins, apply the config, and generate `<piDir>/AGENTS.md` from the [syntax rules and selected instructions](../syntax/syntax-setup.md#delivery) (set `manageRules = false;` to opt out).
 
 ### without Nix
 
@@ -85,6 +85,9 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
 
 > [!WARNING]
 > pi should be stopped throughout this process.
+
+> [!IMPORTANT]
+> `apply-config.mjs` does not run Ruler or generate `AGENTS.md`. The setup without Nix leaves any existing `AGENTS.md` unchanged. Only [Home Manager activation](../syntax/syntax-setup.md#delivery) combines the syntax rules and selected instructions into that file.
 
 
 ### Merge behavior

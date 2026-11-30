@@ -4,7 +4,7 @@ Setup to guiderail agent output when writing code, comments and documentation to
 
 ## TLDR;
 
-- rules: crafted manually, stored in ai-memory, one file per rule, grouped by category (coding or writing) + duplicated in shorter form in [coding.md](./rules/coding.md) and [writing.md](./rules/writing.md) summaries, both referenced in the global `AGENTS.md`.
+- rules: one Markdown file per syntax rule in [ruler/](../ruler/). [ruler](https://github.com/intellectronica/ruler) combines the full rules and the selected instructions into the global `AGENTS.md` during Home Manager activation.
 - linter: none yet.
 - LLM: Neon 4
 
@@ -12,77 +12,27 @@ Setup to guiderail agent output when writing code, comments and documentation to
 
 ### location and organization
 
-rules are saved in ai-memory *profile* (ai-memory's "project" for global stuff).
+[ruler/](../ruler/) contains syntax rules: how to write code, comments, documentation and chat replies. Use [rule-template.md](rule-template.md) for new rules. Keep active rules directly in `ruler/`; subfolders such as `ruler/WIP/` are not included in `AGENTS.md`.
 
-Rules are declared twice:
+[instructions/](../instructions/) contains instructions on what to do:
 
-1. in short form in [coding.md](./rules/coding.md) and [writing.md](./rules/writing.md) which are both listed in `AGENTS.md`.
+- [shared/](../instructions/shared/): included on both setups, including [when to apply the syntax rules](../instructions/shared/syntax-rules.md) and [model selection and delegation](../instructions/shared/models-delegation.md).
+- [local/](../instructions/local/): included only when `setup = "local"`.
+- [cloud/](../instructions/cloud/): included only when `setup = "cloud"`.
 
-2. in full form in dedicated files like [rule-name.md](./rules/template.md) which includes more examples that can be read by the coding agent if more context is needed.
+### delivery
 
-	> those are linked in [coding.md](./rules/coding.md) and [writing.md](./rules/writing.md) summaries.
+The [toolbelt-pi Home Manager module](../pi/module.nix) packages `@intellectronica/ruler` offline from [pi/ruler-lock.json](../pi/ruler-lock.json). During the build, the module copies the top-level Markdown files from `ruler/`, `instructions/shared/` and `instructions/<setup>/` into one `ruler/` directory in the store. The source directories stay separate.
 
-This denormalization is a balance between giving enough context to the LLM and avoiding `AGENTS.md` bloat, with the downside of having to edit 2 files when creating/updating a rule.
+During activation, the module points `XDG_CONFIG_HOME` at the store directory containing that `ruler/` copy and runs `ruler apply`. This writes `<piDir>/AGENTS.md` with the full rules and the selected instructions. No source `AGENTS.md` or rule summaries are needed.
 
-> !TIP
-> rules are also present in this repo [syntax/rules/](./rules/) for reference. They need to be synced manually from time to time (TODO).
-
-### recording and retrieval
-
-#### ai-memory
-
-**recording**: Ask in natural language, specify scope: project or global. rule is created/saved by the agent calling `memory_write_page`.<br/>
-**retrieval**: ai-memory adds a session-start hook that inserts a *start-up summary* into the agent’s context. It's a short list of preferences. Rules that are not in this short list are still available, but the agent has to look them up.
-
-#### syntax
-
-syntax appends [rules structure instructions](./rules/instructions.md) to `AGENTS.md`, it tells the agent how to create rules and links to the 2 summaries so the agent knows which ones are available.
-
-### automatic recording
-
-#### ai-memory
-
-ai-memory server periodically scans prompts and wiki pages in special folders (`_rules/`, `procedures/`, `decisions/`, and `gotchas/`) on each project for preferences that it automatically records as a rule in *profile* as `profile/<category>/<rule-name>.md`, for example under `profile/style/` or `profile/architecture/`.
-
-> *profile learning* needs to be enabled in ai-memory settings.
-
-#### syntax
-
-**[agent instructions](./rules/instructions.md) do not apply** to those recordings. Therefore those automatically recorded rules should not be treated as *approved* writing rules.
-
-They should be reviewed from time to time by asking the following to the coding agent:
-
-<details>
-<summary>click to show the review prompt</summary>
-
-````markdown
-1. Find candidates
-
-Run `ai-memory profile review` and go through entries marked as `generated_by: profile-harvest`.(not every page under `profile/style/` or `profile/architecture/`). Leave manually written and imported pages alone.
-
-2. Propose decisions
-
-For each candidate, show the original correction, the proposed action, and the destination. Compare it with the existing rule before calling it a duplicate. If the evidence doesn’t establish a general preference, don’t promote it.
-
-3. Apply only approved decisions
-
-| Decision | Action |
-| --- | --- |
-| **New coding or writing rule** | Create the full rule under `profile/syntax/coding/` or `profile/syntax/writing/` and add it to the corresponding summary. |
-| **Already covered** | If the candidate adds a useful exception or example, merge it into the existing rule. If it adds nothing, leave the existing rule unchanged. |
-| **Project only** | Save it in the originating project’s wiki **only if it should apply to future work there**. A correction for one task needs no permanent rule. |
-| **Reject** | Forget the generated entry. Don’t copy it anywhere. |
-| **Unclear** | Leave it untouched and record the question. |
-| **Valid, but outside coding or writing** | Keep it in its current category. Don’t move an architecture or workflow preference into `syntax/` just because it was reviewed. |
-
-4. Remove duplicates last.
-
-For a promoted, merged, or project-only rule, open the destination and verify it first. Then run `ai-memory profile forget <original-path>` on the generated entry.
-````
-
-</details>
+> This is a hack: `ruler apply` normally works within a project folder, applying rules in its `.ruler/` dir to the project's `AGENTS.md`, only using the global `~/ruler/` dir as a fallback when the project has no `.ruler/` directory. Toolbelt uses it the other way around:
+> 1. rules are supplied from this repo but from `ruler/` not `.ruler/` by telling ruler the home dir = path/to/toolbelt/repo
+> 2. rules are applied to the global `AGENTS.md` by pointing `--project-root` at pi global directory.
 
 ### format
+
+Each rule starts with a level-2 title heading (`## <Title>`) and level-3 subsections so the concatenated `AGENTS.md` keeps clear boundaries:
 
 **Description**<br/>
 **Importance**: Low, Medium, High<br/>
@@ -91,38 +41,39 @@ For a promoted, merged, or project-only rule, open the destination and verify it
 **Reason**<br/>
 **Examples** (Bad/Good)<br/>
 
-
 <details>
 <summary>click to show an example rule</summary>
 
 ````markdown
-# Description
+## Avoid something as the subject, performing an action. Use the passive voice instead
+
+### Description
 
 Don’t describe *something* as performing an action. Use past tense instead.
 
-# Importance
+### Importance
 
 Medium
 
-# Applicability
+### Applicability
 
 Documentation, Comments, Chat
 
-# Level
+### Level
 
 Sentence
 
-# Reason
+### Reason
 
 It's hard to read since no one speaks like that, it feels weird.
 
-# Examples
+### Examples
 
 | Bad | Good |
 | --- | --- |
-| "script triggers an image pull from docker hub" | "image is pulled from docker hub when	..." |
+| "script triggers an image pull from docker hub" | "image is pulled from docker hub when ..." |
 | "Startup verifies authenticated service reachability access with a `/api/me` check" | "service reachability is verified at startup by checking authenticated API access with `/api/me` call" |
-| "Failure closes connection and exits nonzero with a sanitized diagnostic" | "On failure connection is closed and pi-phone-acp exits. " |
+| "Failure closes connection and exits nonzero with a sanitized diagnostic" | "On failure connection is closed and pi-phone-acp exits." |
 ````
 
 </details>
@@ -222,4 +173,4 @@ LLMs also also have different context window size. A larger context window allow
 | Kimi K3\.1 Pro | 262k | $2/$10 |
 
 <a id="note-1"></a>[1] According to my own vibe testing.<br/>
-<a id="note-1"></a>[2] Context windows before pricing cutoff.
+<a id="note-2"></a>[2] Context windows before pricing cutoff.

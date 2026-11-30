@@ -11,8 +11,6 @@ const applyScript = fileURLToPath(new URL('../scripts/apply-config.mjs', import.
 const gateway = 'vercel-ai-gateway';
 const neon = 'vmc/toolbelt-neon';
 const haiku = 'vmc/toolbelt-haiku';
-const startMarker = '<!-- toolbelt:neon-haiku:start -->';
-const endMarker = '<!-- toolbelt:neon-haiku:end -->';
 
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'toolbelt-neon-haiku-'));
@@ -104,63 +102,43 @@ test('model-only preview and apply preserve unrelated Pi state', t => {
 
   assert.equal(definitions[2].compat.forceAdaptiveThinking, true);
   assert.equal(definitions[1].compat.forceAdaptiveThinking, true);
-  const guidance = readFileSync(join(dir, 'AGENTS.md'), 'utf8');
-  assert.ok(guidance.startsWith(originalGuidance));
-  assert.ok(guidance.includes(startMarker));
-  assert.ok(guidance.includes(endMarker));
-  assert.match(guidance, /comments.*docstrings/i);
+  // AGENTS.md is managed separately by ruler; --model-profile leaves it untouched.
+  assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), originalGuidance);
   assert.equal(readFileSync(join(dir, 'auth.json'), 'utf8'), 'private test fixture');
   assert.equal(readFileSync(join(dir, 'APPEND_SYSTEM.md'), 'utf8'), 'Separate append instructions.');
   assert.equal(readFileSync(reviewerPath, 'utf8'), reviewer);
   const backup = join(dir, 'backups', readdirSync(join(dir, 'backups'))[0]);
-  assert.equal(readFileSync(join(backup, 'AGENTS.md'), 'utf8'), originalGuidance);
+  assert.equal(existsSync(join(backup, 'AGENTS.md')), false);
   assert.deepEqual(JSON.parse(readFileSync(join(backup, 'settings.json'))), originalSettings);
   assert.deepEqual(JSON.parse(readFileSync(join(backup, 'models.json'))), originalModels);
 
   const repeated = run(args);
   assert.equal(repeated.status, 0, repeated.stderr);
   assert.match(repeated.stdout, /Already configured/);
-  assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), guidance);
+  assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), originalGuidance);
 });
 
-test('a standalone exported model profile updates only the managed guidance block', t => {
+test('a standalone exported model profile updates models and settings without touching AGENTS.md', t => {
   const dir = fixture(t);
   const exported = join(dir, 'profile.json');
   const rendered = run(['--model-profile', 'neon-haiku', '--output', exported]);
   assert.equal(rendered.status, 0, rendered.stderr);
   const isolated = join(dir, 'apply-config.mjs');
   writeFileSync(isolated, readFileSync(applyScript));
-  writeFileSync(join(dir, 'AGENTS.md'), `Keep before.\n\n${startMarker}\nOld guidance.\n${endMarker}\n\nKeep after.\n`);
+  writeFileSync(join(dir, 'AGENTS.md'), 'Managed by ruler.\n');
   const result = run(['--profile', exported, '--pi-dir', dir], isolated);
   assert.equal(result.status, 0, result.stderr);
-  const guidance = readFileSync(join(dir, 'AGENTS.md'), 'utf8');
-  assert.ok(guidance.startsWith(`Keep before.\n\n${startMarker}\n`));
-  assert.ok(guidance.endsWith(`${endMarker}\n\nKeep after.\n`));
-  assert.doesNotMatch(guidance, /Old guidance/);
+  assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), 'Managed by ruler.\n');
+  assert.equal(JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')).defaultModel, neon);
 });
 
-test('ambiguous markers, symlinks and alternate global context files block writes', t => {
-  for (const [name, guidance, message] of [
-    ['AGENTS.md', `${startMarker}\n`, /markers/],
-    ['AGENTS.md', `${startMarker}\n${startMarker}\n${endMarker}\n`, /markers/],
-    ['AGENTS.override.md', 'Existing override.', /AGENTS.override.md/],
-    ['CLAUDE.md', 'Existing alternate.', /CLAUDE.md/],
-    ['AGENTS.md', null, /symlink/],
-  ]) {
-    const dir = fixture(t);
-
-    if (guidance === null) {
-      symlinkSync(join(dir, 'other-owner.md'), join(dir, name));
-    }
-    else {
-      writeFileSync(join(dir, name), guidance);
-    }
-
-    const result = run(['--model-profile', 'neon-haiku', '--pi-dir', dir]);
-    assert.equal(result.status, 1, result.stderr);
-    assert.match(result.stderr, message);
-    assert.equal(existsSync(join(dir, 'settings.json')), false);
-  }
+test('symlinked config files block writes during model profile apply', t => {
+  const dir = fixture(t);
+  symlinkSync(join(dir, 'other-owner.json'), join(dir, 'settings.json'));
+  const result = run(['--model-profile', 'neon-haiku', '--pi-dir', dir]);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /symlink/);
+  assert.equal(existsSync(join(dir, 'models.json')), false);
 });
 
 test('model profile selection is explicit and cannot be combined with base provisioning', t => {
