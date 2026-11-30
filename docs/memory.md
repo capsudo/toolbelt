@@ -1,4 +1,4 @@
-# ai-memory
+# Shared Memory
 
 ## recording and retrieval
 
@@ -13,7 +13,7 @@ ai-memory server periodically scans prompts and wiki pages in special folders (`
 
 ### rules
 
-Those recordings do not follow [rules format](./syntax-setup.md#format) and **they are not appended as instructions**. Therefore those automatically recorded rules should not be treated as *approved* writing rules.
+Those recordings do not follow [rules format](rules.md#format) and **they are not appended as instructions**. Therefore those automatically recorded rules should not be treated as *approved* writing rules.
 
 They should be reviewed from time to time by asking the following to the coding agent:
 
@@ -41,3 +41,7 @@ For each candidate, show the original correction, the proposed action, and the d
 
 For a promoted, merged, or project-only rule, open the destination and verify it first. Then run `ai-memory profile forget <original-path>` on the generated entry.
 ````
+
+## Investigations
+
+other memories systems

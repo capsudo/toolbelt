@@ -20,7 +20,7 @@ Container for Pi agent + T3 Code server + ai-memory server (reachable through Ta
 
 All services run in one container to keep hosting costs down (most managed container hosting providers charge per container).<br/>One persistent volume is mounted at `/data` for application state, credentials and private logs.
 
-[![Connections between the T3 Code app, T3 Connect, and the cloud container; Pi connects to ai-memory through its extension, while approved ai-memory clients connect through Tailscale.](docs/stack.png)](docs/stack.svg)
+[![Connections between the T3 Code app, T3 Connect, and the cloud container; Pi connects to ai-memory through its extension, while approved ai-memory clients connect through Tailscale.](../cloud-agent/docs/stack.png)](../cloud-agent/docs/stack.svg)
 
 | Listener / endpoint | Access and purpose |
 | --- | --- |
@@ -39,7 +39,7 @@ All services run in one container to keep hosting costs down (most managed conta
 
 ## Setup
 
-Ask your coding agent to set this up following the instructions in [AGENT-SETUP.md](AGENT-SETUP.md#setup).
+Ask your coding agent to set this up following the instructions in [AGENT-SETUP.md](../cloud-agent/AGENT-SETUP.md#setup).
 
 ## Features
 
@@ -47,7 +47,7 @@ Ask your coding agent to set this up following the instructions in [AGENT-SETUP.
 
 Some hosting services start a replacement container before stopping the old one. If SQLite locks are not shared correctly between those containers, both copies can write the same ai-memory database and corrupt it.
 
-Before starting any applications, an ownership directory is created at `/data/cloud-agent.owner` by [state-owner.mjs](state-owner.mjs). If it already exists, another copy of the stack is not started. This protects the startup of the whole stack: ai-memory, T3, Pi and Tailscale, including their state under `/data`. It is not a filesystem-wide write lock and cannot stop an unrelated program from opening those files directly.
+Before starting any applications, an ownership directory is created at `/data/cloud-agent.owner` by [state-owner.mjs](../cloud-agent/state-owner.mjs). If it already exists, another copy of the stack is not started. This protects the startup of the whole stack: ai-memory, T3, Pi and Tailscale, including their state under `/data`. It is not a filesystem-wide write lock and cannot stop an unrelated program from opening those files directly.
 
 The ownership directory is removed only after a successful shutdown and a check that no application processes remain. After a crash or uncertain shutdown, it is kept and another startup is refused rather than risk a second writer.
 
@@ -60,13 +60,13 @@ To use it instead of the default `/usr/bin/tini -g -- /opt/cloud-agent/entrypoin
 `node --input-type=module -e 'import { startMaintenanceResponder } from "/opt/cloud-agent/state-owner.mjs"; startMaintenanceResponder({ directory: "/data/cloud-agent.owner" });'`
 
 > [!NOTE]
-> On Hostim, paste that command into the [Command Override field](hostvim/README.md#startup-command). Changing this field does not stop writers in the old container, so running applications must be shut down first.
+> On Hostim, paste that command into the [Command Override field](../cloud-agent/hostvim/README.md#startup-command). Changing this field does not stop writers in the old container, so running applications must be shut down first.
 
 The same alternative server is used after an explicitly requested application shutdown, while the image or settings are changed. HTTP 503 is returned while the ownership directory exists, and HTTP 200 when it is absent. Neither response means the applications are running. Restoring normal startup requires clearing the command override and, if a shutdown was requested, removing the restart-block directory after confirming the old processes have stopped.
 
 ### Home Manager configuration
 
-[HM configuration](hm/flake.nix) imports [toolbelt pi module](../pi/module.nix) (`toolbelt-pi`) with `setup = "cloud"`, `piDir = "/data/pi"`, and `managePlugins = true`.
+[HM configuration](../cloud-agent/hm/flake.nix) imports [toolbelt pi module](../pi/module.nix) (`toolbelt-pi`) with `setup = "cloud"`, `piDir = "/data/pi"`, and `managePlugins = true`.
 
 To apply it, run `home-manager switch --flake ~/.config/home-manager#cloud-agent`.
 
@@ -76,4 +76,4 @@ To update `toolbelt` and apply:
 nix flake update toolbelt --flake ~/.config/home-manager && home-manager switch --flake ~/.config/home-manager#cloud-agent
 ```
 
-> [hm/flake.nix](hm/flake.nix) is copied to `/data/home/.config/home-manager/` on startup.
+> [hm/flake.nix](../cloud-agent/hm/flake.nix) is copied to `/data/home/.config/home-manager/` on startup.

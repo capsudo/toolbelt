@@ -2,7 +2,7 @@
 
 ## README and change scope
 
-Keep cloud-agent/cloud-agent-setup.md for human readers: explain the included programs, their purpose and how to use them. Keep agent constraints, verification details and recovery procedures here. Keep internal plans and task notes under the globally ignored `.private/` directory, not in tracked `docs/plans/` files. Call the HTTP-only program the alternative HTTP server, not "maintenance". Existing function names, command filenames, directory names and JSON fields are program identifiers; do not rename them during prose edits.
+Keep docs/cloud-agent.md for human readers: explain the included programs, their purpose and how to use them. Keep agent constraints, verification details and recovery procedures here. Keep internal plans and task notes under the globally ignored `.private/` directory, not in tracked `docs/plans/` files. Call the HTTP-only program the alternative HTTP server, not "maintenance". Existing function names, command filenames, directory names and JSON fields are program identifiers; do not rename them during prose edits.
 
 Keep provider-specific details under `cloud-agent/hostvim/`. Use lowercase commit subjects and prefer "explain" over "document". Do not stage, commit, push, deploy, stop applications or change paid resources without the user's request or approval. A documentation or Git-history request does not authorize a running-container change.
 
@@ -98,7 +98,7 @@ Wait for the in-place HTTP response, not just Hostim's running status. Keep the 
 
 After a crash, forced shutdown or an unverified remaining process, ownership is retained and startup is refused. Do not remove ownership because a timeout elapsed or a PID is absent in another container. Independently confirm that every previous writer is gone before any manual recovery, and preserve the ownership record as evidence. If old hosting instances cannot be inspected or their shutdown established independently, request Hostim support confirmation.
 
-The alternative HTTP server can be selected manually with the command in cloud-agent/cloud-agent-setup.md. It does not open application databases, remove ownership, repair state or start automatically after an application error. A successful HTTP response from it is not application readiness. Never clear ownership merely to make its health check return 200.
+The alternative HTTP server can be selected manually with the command in docs/cloud-agent.md. It does not open application databases, remove ownership, repair state or start automatically after an application error. A successful HTTP response from it is not application readiness. Never clear ownership merely to make its health check return 200.
 
 Keep passwords, API credentials, native sign-in files and original database/WAL/SHM evidence. Do not reset passwords, reinitialize databases or remove recovery evidence to resolve startup errors. Use a separate database copy and the exact application build for recovery validation. Copying live SQLite files without a coordinated snapshot is not a backup procedure.
 

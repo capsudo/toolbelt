@@ -6,7 +6,7 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
 
 ### Settings
 
-[config.jsonc](config.jsonc) contains `shared`, `local` and `cloud` settings.
+[config.jsonc](../pi/config.jsonc) contains `shared`, `local` and `cloud` settings.
 
 | Setting | Configuration |
 |---|---|
@@ -19,8 +19,8 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
 
 ### Plugins
 
-[plugins.json](plugins.json) contains `shared`, `local` and `cloud` plugin definitions (fixed versions and source).<br/>
-[plugins-source/](plugins-source/) contains build recipes, dependency locks and patches.
+[plugins.json](../pi/plugins.json) contains `shared`, `local` and `cloud` plugin definitions (fixed versions and source).<br/>
+[plugins-source/](../pi/plugins-source/) contains build recipes, dependency locks and patches.
 
 | Plugin | Version / revision | Resources |
 |---|---|---|
@@ -40,13 +40,13 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
 
 ### LLMs (Optional)
 
-[Models setup](models-setup.md) documents the Neon + Haiku setup on Vercel AI Gateway, and how to apply it on Nix or cloud-agent. The base setup does not enable it.
+[Models setup](models.md) documents the Neon + Haiku setup on Vercel AI Gateway, and how to apply it. The base setup does not enable it.
 
 ## Apply this setup
 
 ### on Nix
 
-1. Add the private repository as an input to the configuration flake, then include the [Home Manager module](module.nix) in the relevant user's imports:
+1. Add the private repository as an input to the configuration flake, then include the [Home Manager module](../pi/module.nix) in the relevant user's imports:
 
     ```nix
     # configuration flake inputs
@@ -69,17 +69,17 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
     };
     ```
 
-2. rebuild and activate to install the plugins, apply the config, and generate `<piDir>/AGENTS.md` from the [syntax rules and selected instructions](../syntax/syntax-setup.md#delivery) (set `manageRules = false;` to opt out).
+2. rebuild and activate to install the plugins, apply the config, and generate `<piDir>/AGENTS.md` from the [syntax rules and selected instructions](rules.md#delivery) (set `manageRules = false;` to opt out).
 
 ### without Nix
 
-1. [install-plugins.mjs](scripts/install-plugins.mjs) installs plugins in the `plugins/` subfolder of supplied `--pi-dir`.<br/>
+1. [install-plugins.mjs](../pi/scripts/install-plugins.mjs) installs plugins in the `plugins/` subfolder of supplied `--pi-dir`.<br/>
   ex: `node pi/scripts/install-plugins.mjs --setup cloud --pi-dir /data/pi`
 
-2. [check-plugins.mjs](scripts/check-plugins.mjs) checks plugins after install (if their versions match and the fixes were applied).<br/>
+2. [check-plugins.mjs](../pi/scripts/check-plugins.mjs) checks plugins after install (if their versions match and the fixes were applied).<br/>
   ex: `node pi/scripts/check-plugins.mjs /data/pi`
 
-3. [apply-config.mjs](scripts/apply-config.mjs) applies config (including plugins declaration) to settings files (main `settings.json` and extensions settings files) in supplied `--pi-dir`.<br/>
+3. [apply-config.mjs](../pi/scripts/apply-config.mjs) applies config (including plugins declaration) to settings files (main `settings.json` and extensions settings files) in supplied `--pi-dir`.<br/>
   ex: `node pi/scripts/apply-config.mjs --setup cloud --pi-dir /data/pi`
     > Use `--dry-mode` to preview changes without applying.
 
@@ -87,14 +87,14 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
 > pi should be stopped throughout this process.
 
 > [!IMPORTANT]
-> `apply-config.mjs` does not run Ruler or generate `AGENTS.md`. The setup without Nix leaves any existing `AGENTS.md` unchanged. Only [Home Manager activation](../syntax/syntax-setup.md#delivery) combines the syntax rules and selected instructions into that file.
+> `apply-config.mjs` does not run Ruler or generate `AGENTS.md`. The setup without Nix leaves any existing `AGENTS.md` unchanged. Only [Home Manager activation](rules.md#delivery) combines the syntax rules and selected instructions into that file.
 
 
 ### Merge behavior
 
 #### Configuration
 
-[apply-config.mjs](scripts/apply-config.mjs) is used to both with or without nix so the same merge behavior is used:
+[apply-config.mjs](../pi/scripts/apply-config.mjs) is used to both with or without nix so the same merge behavior is used:
 
 Settings are merged in this order: shared > cloud/local > overrides, then applied to existing config.<br/>
 Existing config is not replaced, only settings which are also defined in this config will be. Incidentaly, removing a setting in this config does not remove it locally.<br/>
@@ -103,5 +103,5 @@ Existing config is not replaced, only settings which are also defined in this co
 
 #### Plugins
 
-Without nix, [install-plugins.mjs](scripts/install-plugins.mjs) replaces plugin folders in `plugins/`, backs up existing plugins being replaced (in `<pi-dir>/backups/`) and leaves other files untouched.<br/>
+Without nix, [install-plugins.mjs](../pi/scripts/install-plugins.mjs) replaces plugin folders in `plugins/`, backs up existing plugins being replaced (in `<pi-dir>/backups/`) and leaves other files untouched.<br/>
 With nix, no merging occurs. The plugins dir on nix store is symlinked to `<piDir>/plugins/` (default to ~/.pi/agent/plugins).

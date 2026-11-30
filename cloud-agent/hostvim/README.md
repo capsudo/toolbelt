@@ -37,7 +37,7 @@ Run `storage-probe.mjs` and `sqlite-wal-tests.mjs` only inside the disposable tr
 
 For normal application startup, leave **Command Override** empty. The default image entrypoint is `/usr/bin/tini -g -- /opt/cloud-agent/entrypoint.sh`; all applications are started through the shared-volume ownership check.
 
-To use the [alternative HTTP server](../cloud-agent-setup.md#alternative-http-server-when-normal-startup-fails), open **project cloud-agent → app cloud-agent → Edit → Command Override**, paste the command from `cloud-agent-setup.md` and save. This is a Hostim setting, not a project file. With the API, set the app's `commandOverride` field while retaining its other settings.
+To use the [alternative HTTP server](../../docs/cloud-agent.md#alternative-http-server-when-normal-startup-fails), open **project cloud-agent → app cloud-agent → Edit → Command Override**, paste the command from `docs/cloud-agent.md` and save. This is a Hostim setting, not a project file. With the API, set the app's `commandOverride` field while retaining its other settings.
 
 If applications are running, wait for Pi tasks to finish and request shutdown in the old container before changing that field:
 

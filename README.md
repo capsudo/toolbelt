@@ -15,19 +15,28 @@ Project that includes and describes all resources used for software development:
 
 ### machines & network
 
-I use 2 machines, one online headless (cloud-agent) and one local laptop (ideapad-1i), both should use the same setup except (right now the coding agent setup differ).
+cloud headless machine => work on all projects cf. [cloud-agent.md](docs/cloud-agent.md).<br/>
+local machines => work on machien specific project such as nix-config<br/>
 
-all the devices are on the same tailscale network, including ai-memory server.
+> All the devices are on the same tailscale network.
 
 ### coding agent
 
-[shareable pi setup](pi/pi-setup.md) defines pi-agent with a set of plugins, skills, settings (codemode), etc.
-It can be consumed (either as [nix flake module](flake.nix) or via scripts) by machines (cloud or local machines) so they're all on the same page.
+=> [**pi**](https://github.com/earendil-works/pi).
 
-### IDE/ADE
+[pi setup](docs/pi-setup.md) defines pi-agent plugins, skills, settings (codemode), etc.
+It is consumed by machines (either as [nix flake module](flake.nix) or via scripts) so coding agents are all on the same page. 
 
-- ADE/Agent orchestrator: T3 code to communicate and manage those coding agents.
-- IDE: VS Code/ VS Codium to review and edit the code.
+### models setup
+
+=> Neon 4 + Haiku 5.5 subagents, cf. [models.md](docs/models.md).
+
+This setup is available as a profile for pi. It's applied by [nix pi module]();
+
+### software
+
+=>  [**T3 code**](https://github.com/pingdotgg/t3code) as the ADE/Agent orchestrator to communicate and manage those coding agents.<br/>
+=> **VS Code/ VS Codium** as the IDE to review and edit the code.
 
 ### syntax
 
@@ -35,17 +44,17 @@ Rules and Linters guide/enforce the LLM output for code, comments, documentation
 
 > this is "syntax" only, it does not enforce design or architectural paradigms.
 
-- **rules**: defined as Markdown files in [ruler/](../ruler/). [ruler](https://github.com/intellectronica/ruler) is used to apply those rules to pi's `AGENTS.md`. cf.  [syntax-setup.md](docs/syntax-setup.md).
-- **linter**: none yet. cf. [linter-setup.md](docs/linter-setup.md).
-- **model**: Neon 4. Some LLMs are better than others to output human-readable and straightforward text. At time of writing Neon 4. cf. [models-setup.md](docs/models-setup.md).
+rules => **hand-made Markdown files** in [ruler/](ruler/) applied by [**ruler**](https://github.com/intellectronica/ruler) to pi's `AGENTS.md`. cf.  [rules.md](docs/rules.md).<br/>
+linter => none yet. cf. [linter.md](docs/linter.md).
 
 ### instructions
 
-[instructions](instructions/) are used to guide model behavior (syntax rules => how to write, instructions => what to do):
+[instructions](instructions/) are used to guide model behavior.
+> syntax => how to write, instructions => what to do.
 
-- [shared/](../instructions/shared/): included on both setups, including [when to apply the syntax rules](../instructions/shared/syntax-rules.md) and [model selection and delegation](../instructions/shared/models-delegation.md).
-- [local/](../instructions/local/): included only when `setup = "local"`.
-- [cloud/](../instructions/cloud/): included only when `setup = "cloud"`.
+- [shared/](instructions/shared/): included on both setups, including [when to apply the syntax rules](instructions/shared/syntax-rules.md) and [model selection and delegation](instructions/shared/models-delegation.md).
+- [local/](instructions/local/): included only when `setup = "local"`.
+- [cloud/](instructions/cloud/): included only when `setup = "cloud"`.
 
 [ruler](https://github.com/intellectronica/ruler) is also used to apply those to pi's `AGENTS.md`. 
 
@@ -56,18 +65,15 @@ Rules and Linters guide/enforce the LLM output for code, comments, documentation
 - shared skills. skills (except project specific skills) are saved into ai-memory.
 - projects specific (gitignored) skills and AGENTS.md (codesync/pi/instructions.md which is symlinked at .pi/APPEND_SYSTEM.md and codesync/pi/skills/<name>/SKILL.md which is symlinked at .pi/skills/<name>/SKILL.md)
 
-### shared memory
+### shared memory & self-improvement
 
-pi-agents use a system called ai-memory to stay synced about the info learned and project specific instructions.
+Coding agents use a system called [ai-memory](https://github.com/akitaonrails/ai-memory) to stay synced about the info learned and project specific instructions.
 
-A shared ai-memory **profile** holds cross-project preferences. **Project wikis** hold project-specific knowledge, decisions and procedures. Startup summaries are partial, so full pages are read when needed.
-
-### self-improvement
-
+A shared *profile* holds cross-project preferences while  project-specific knowledge, decisions and procedures are stored by *project*. All of these are wiki pages on a server. This is described in [memory.md](docs/memory.md)
 
 ## VM/Sandbox
 
-Each project (at lead on this cloud agent) source code live in a github codespace, "attached" to corresponding repo.
+Each project (at least on this cloud agent) source code live in a github codespace, "attached" to corresponding repo.
 on cloud-agent machine itself there is only a folder /data/home/code/PROJECT_NAME which can be used for temp files but that's it.
 it's describe in a skill I believe or in ai-memory.
 building happens in codespace.
