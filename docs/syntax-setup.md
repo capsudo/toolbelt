@@ -12,7 +12,7 @@ Setup to guiderail agent output when writing code, comments and documentation to
 
 ### location and organization
 
-[ruler/](../ruler/) contains syntax rules: how to write code, comments, documentation and chat replies. Use [rule-template.md](rule-template.md) for new rules. Keep active rules directly in `ruler/`; subfolders such as `ruler/WIP/` are not included in `AGENTS.md`.
+[ruler/](../ruler/) contains syntax rules: how to write code, comments, documentation and chat replies. Use [rule-template.md](../ruler/rule-template.md) for new rules. Keep active rules directly in `ruler/`. The template and subfolders such as `ruler/WIP/` are not included in `AGENTS.md`.
 
 [instructions/](../instructions/) contains instructions on what to do:
 

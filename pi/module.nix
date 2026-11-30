@@ -12,8 +12,16 @@ let
   # copy rules into a store directory without symlinks because ruler skips symlinks pointing outside its config root.
   rulerConfig = pkgs.runCommand "toolbelt-ruler-config-${cfg.setup}" { } ''
     mkdir -p "$out/ruler"
+    rules=()
+    for rule in ${../ruler}/*.md; do
+      if [[ "$rule" == */rule-template.md ]]; then
+        continue
+      fi
+      rules+=("$rule")
+    done
+
     cp --no-preserve=mode \
-      ${../ruler}/*.md \
+      "''${rules[@]}" \
       ${../instructions/shared}/*.md \
       ${../instructions + "/${cfg.setup}"}/*.md \
       "$out/ruler/"

@@ -9,7 +9,7 @@ const rulerDir = join(repoRoot, 'ruler');
 
 function listRuleFiles() {
   return readdirSync(rulerDir, { withFileTypes: true })
-    .filter(entry => entry.isFile() && entry.name.endsWith('.md'))
+    .filter(entry => entry.isFile() && entry.name.endsWith('.md') && entry.name !== 'rule-template.md')
     .map(entry => entry.name)
     .sort();
 }
@@ -90,6 +90,7 @@ test('toolbelt-pi module wires ruler apply and copies only top-level rules plus 
   assert.match(module, /packageName = "@intellectronica\/ruler";/);
   assert.match(module, /lockFile = \.\/ruler-lock\.json;/);
   assert.match(module, /\$\{\.\.\/ruler\}\/\*\.md/);
+  assert.match(module, /\[\[ "\$rule" == \*\/rule-template\.md \]\]; then\s+continue/);
   assert.match(module, /\$\{\.\.\/instructions\/shared\}\/\*\.md/);
   assert.match(module, /\$\{\.\.\/instructions \+ "\/\$\{cfg\.setup\}"\}\/\*\.md/);
   assert.doesNotMatch(module, /cp -R/);
