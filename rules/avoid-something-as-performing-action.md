@@ -32,3 +32,4 @@ It's hard to read since no one speaks like that, it feels weird.
 | "while Neon stays on the main thread" | "while the more expensive model (Neon) is used on the main thread" |
 | "Stored Pi auth takes precedence over the environment variable." | "Key saved with `/login` has priority over `AI_GATEWAY_API_KEY`." |
 | "Bind-mounting only pays off if the Docker host is managed declaratively." | "Bind-mounting is only useful if the Docker host is managed declaratively." |
+| "The main thing to get right is persistent storage: the checkout and caches should survive replacing the container." | "The main thing to get right is persistent storage: the checkout and caches should not be deleted on container replacement." |

@@ -5,7 +5,8 @@
 Use a cohesive structure for the answer and try to reduce its height.
 
 - Prefer inline code blocks for short or one line commands since full code blocks take way more height.
-- Do not use bullet points or numbered lists for long text, takes more height since width is reduced a lot. Reserve it for 1-2 liners.
+- Do not use bullet points or numbered lists for long text, it takes more height since width is reduced a lot. Reserve it for 1-2 liners.
+- Do not use tables for long texts, it's unreadable takes more height since width is reduced a lot. Each cell should be really short text except if table is only 2 columns in which case can be slighly longer but there should be the same amount of text on each column.
 
 If the answer is long, also use other methods:
 - separate into blocks and use numbers 1/2/3/4... to distinguish those blocks.
@@ -188,4 +189,32 @@ After:
 <summary>Before → after</summary>
 ...
 </details>
+```
+
+#### 5. Inline anchors for a compact recommendation
+
+**Context:** The user asked which skills help write a good README. After comparing the skills, the assistant closed with a summary of what the skills implement. The advice was short but hard to scan as one unbroken paragraph.
+
+**Bad**
+```markdown
+**What I’d use in practice:** Explain what the project does and who it’s for in one or two sentences. Put prerequisites before the commands that need them, then give one copy-paste example with an expected result. State any limitation that would change someone’s decision to use it. Link out to exhaustive reference and contributor setup. Before publishing, run the quickstart exactly as written in a clean environment.
+```
+
+**Good**
+```markdown
+**Takeaway from those skills:** **(1) Start with the basics.** In a sentence or two, say what the project does and who it’s for. **(2) Show how to try it.** List what readers need first, then give them one example to copy and show what should happen. **(3) Say where it falls short.** Mention limits that might make it a poor fit, and link to the full docs and contributor guide. **(4) Test it before publishing.** Follow your own instructions exactly, starting from a fresh setup.
+```
+
+> Note that it is not the user what the asked for but at least the GOOD example is readable.
+
+#### 6. Long explanations forced into a table
+
+**Context:** The user asked for alternatives to GitHub Codespaces. The option and cost columns take space from the explanation, so each row wraps into several lines in chat. Short numbered blocks would give each explanation the full width.
+
+**Bad** (excerpt)
+```markdown
+| Option | Cost | What you get |
+|---|---:|---|
+| **Unprivileged [Incus containers](https://linuxcontainers.org/incus/docs/main/explanation/containers_and_vms/) on your VPS** | No extra hosting bill while it fits | One Linux environment per project, with its own SSH login, checkout, tools, and caches. Stopping a container doesn’t delete its disk. Containers share the VPS kernel, so this is not the same isolation as a separate VM. |
+| **A second VPS just for development** | For example, [DigitalOcean lists](https://www.digitalocean.com/pricing/droplets) 2 vCPU, 4 GiB RAM, and 80 GiB SSD at **$24/month**. Budget European providers are worth comparing. | The simplest way to get a VM boundary between development and cloud-agent, plus a separate disk budget. You can still use containers inside it, but those projects share the dev VPS’s kernel. A regular VPS generally keeps billing while powered off. |
 ```
