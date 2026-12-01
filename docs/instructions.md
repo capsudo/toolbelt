@@ -2,13 +2,17 @@
 
 Instructions tell the agent what to do. [Syntax rules](rules.md) tell it how to write.
 
+## Global instructions
+
 - [shared/](../instructions/shared/): included on both setups.
 - [local/](../instructions/local/): included only when `setup = "local"`.
 - [cloud/](../instructions/cloud/): included only when `setup = "cloud"`.
 - [model delegation instructions](../pi/models-delegation-instructions.md) are Pi-specific and are enabled separately in the [Pi module](../pi/module.nix): included only when `programs.toolbelt-pi.modelDelegationInstructions = true;`, cf. [Model delegation instructions](pi-setup.md#delegation-instructions) 
   > The [model definitions](docs/pi-setup.md#model-definitions) are merged independently.
 
+## Project specific instructions
 
+(gitignored) codesync/pi/instructions.md which is symlinked at .pi/APPEND_SYSTEM.md.
 
 ## Enable
 

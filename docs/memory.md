@@ -1,11 +1,22 @@
 # Shared Memory
 
-## recording and retrieval
+Server with database serving/receiving *memories* to/from clients.
 
-**recording**: Ask in natural language, specify scope: project or global. *memory* is created/saved by the agent calling `memory_write_page`.<br/>
-**retrieval**: ai-memory adds a session-start hook that inserts a *start-up summary* into the agent’s context. It's a short list of preferences. *Memories* that are not in this short list are still available, but the agent has to look them up.
+## Storage
 
-## automatic recording
+All *memories* are stored in markdown files as wiki pages on the server.
+
+Cross-project preferences are stored in a shared *profile* while project-specific knowledge, decisions and procedures are stored by *project*. 
+
+## Recording
+
+Ask in natural language, specify scope: project or global. *memory* is created/saved by the agent calling `memory_write_page`.
+
+## Retrieval
+
+ai-memory adds a session-start hook that inserts a *start-up summary* into the agent’s context. It's a short list of preferences. *Memories* that are not in this short list are still available, but the agent has to look them up.
+
+## Automatic recording
 
 ai-memory server periodically scans prompts and wiki pages in special folders (`_rules/`, `procedures/`, `decisions/`, and `gotchas/`) on each project for global preferences that it automatically records as a rule in *profile* as `profile/<category>/<rule-name>.md`, for example under `profile/style/` or `profile/architecture/`.
 
@@ -41,7 +52,10 @@ For each candidate, show the original correction, the proposed action, and the d
 
 For a promoted, merged, or project-only rule, open the destination and verify it first. Then run `ai-memory profile forget <original-path>` on the generated entry.
 ````
+## Enable
+
+TODO
 
 ## Investigations
 
-other memories systems
+TODO

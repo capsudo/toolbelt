@@ -101,3 +101,11 @@ At time of writing Neon is not available to Google AI Pro plan (only Ultra) and 
 
 <a id="note-1"></a>[1] According to my own vibe testing.<br/>
 <a id="note-2"></a>[2] Context windows before pricing cutoff.
+
+### System one / decision models
+
+real cheap instinctive models that five a formatted output (not text).
+
+jev/clef or clairic
+
+could be used for permission review or rule checking when outputting code
