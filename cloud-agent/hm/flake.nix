@@ -41,6 +41,7 @@
               setup = "cloud";
               piDir = "/data/pi";
               managePlugins = true;
+              modelDelegationInstructions = true;
             };
           }
         ];

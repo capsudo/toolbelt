@@ -67,11 +67,15 @@ The same alternative server is used after an explicitly requested application sh
 ### Home Manager configuration
 
 [HM configuration](../cloud-agent/hm/flake.nix) imports:
-- [toolbelt pi module](../pi/module.nix) (`toolbelt-pi`) with `setup = "cloud"`, `piDir = "/data/pi"`, and `managePlugins = true`.
+- [toolbelt pi module](../pi/module.nix) (`toolbelt-pi`) with:
+	- `setup = "cloud"`,
+	- `piDir = "/data/pi"`,
+	- `managePlugins = true`,
+	- `modelDelegationInstructions = true`.
 - [syntax rules](rules.md#enable-syntax-rules)
 - [instructions](instructions.md#enable-instructions) for `/data/pi/AGENTS.md`.
 
-To apply it, run `home-manager switch --flake ~/.config/home-manager#cloud-agent`.
+The image installs the `nix` and `home-manager` CLIs. Startup copies the flake to `/data` but does not activate it.<br/>Run `home-manager switch --flake ~/.config/home-manager#cloud-agent` as `node` after first startup and after replacing the container, because `/nix` is not on the persistent volume.
 
 To update `toolbelt` and apply:
 

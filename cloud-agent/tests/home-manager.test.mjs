@@ -47,7 +47,7 @@ test('the Home Manager flake exposes the cloud-agent configuration for the node 
   assert.match(flake, /programs\.toolbelt-rules\.enable = true;/);
   assert.match(flake, /programs\.toolbelt-instructions = \{\n\s+enable = true;\n\s+setup = "cloud";/);
   assert.match(flake, /programs\.toolbelt-ruler\.targetDir = "\/data\/pi";/);
-  assert.match(flake, /programs\.toolbelt-pi = \{\n\s+enable = true;\n\s+setup = "cloud";\n\s+piDir = "\/data\/pi";\n\s+managePlugins = true;\n\s+\};/);
+  assert.match(flake, /programs\.toolbelt-pi = \{\n\s+enable = true;\n\s+setup = "cloud";\n\s+piDir = "\/data\/pi";\n\s+managePlugins = true;\n\s+modelDelegationInstructions = true;\n\s+\};/);
 });
 
 test('the toolbelt-pi module links plugins only inside the home directory and refuses to replace a non-symlink outside it', () => {
