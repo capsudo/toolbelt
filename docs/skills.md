@@ -16,6 +16,15 @@
 - Impeccable – Design skill for coding agents: https://github.com/pbakaus/impeccable similar but also adds very nice feedback tools in browser to ask agent to change this or that, and even live changes webflow like
 - Interface Design Skills – Design **review skills** for agents: https://github.com/jakubkrehel/skills, improve a11y etc...
 
+## write README
+
+- **[crafting-effective-readmes](https://skills.sh/softaworks/agent-toolkit/crafting-effective-readmes)** — Draft a README based on audience, template for different types of project, also includes a lot of prose/anti-AI rules. Not tried but it seems useless<sup>[1]</sup>.
+- **[readme-optimization](https://skills.sh/samber/developer-relations-skills/readme-optimization)** — Audit an existing README and prioritize what to fix. Not tried but some good bits<sup>[1]</sup>.
+- **[readme-standard](https://skills.sh/openclaw/agent-skills/readme-standard)** — defines a README structure: short description, badges,quickstart up front, detailed reference in linked docs. Also runs checks before publishing.  Not tried but seems good<sup>[1]</sup>. Took few things from it for [write-readme skill](skills/write-readme/SKILL.md).
+- **[docs-guard](https://skills.sh/amelnagdy/guard-skills/docs-guard)** — Verify that commands, examples, and claims match the code.
+
+[1] from reading code
+
 ## Other skills
 
 - office skills, generated PDF/word/etc... or extract data from it [github.com/anthropics/ski…](https://github.com/anthropics/skills)
