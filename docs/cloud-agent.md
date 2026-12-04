@@ -66,41 +66,30 @@ The same alternative server is used after an explicitly requested application sh
 
 ### `toolbelt` nix module
 
-The image installs the `nix` and `home-manager` CLIs. Startup copies the flake to `/data` but does not activate it.
-
 #### HM configuration
 
-[HM configuration](../cloud-agent/hm/flake.nix) imports:
-- [toolbelt pi module](../pi/module.nix) (`toolbelt-pi`) with:
+The HM configuration [hm/flake.nix](../cloud-agent/hm/flake.nix) imports:
+- [`toolbelt-pi` module](../pi/module.nix) with:
 	- `setup = "cloud"`,
 	- `piDir = "/data/pi"`,
 	- `managePlugins = true`,
 	- `modelDelegationInstructions = true`.
-- [syntax rules](rules.md#enable-syntax-rules)
-- [instructions](instructions.md#enable-instructions) for `/data/pi/AGENTS.md`.
+- [`toolbelt-rules` module](../rules/module.nix)
+- [`toolbelt-instructions` module](../instructions/module.nix) for `/data/pi/AGENTS.md`.
 
-> [hm/flake.nix](../cloud-agent/hm/flake.nix) is copied to `/data/home/.config/home-manager/` on startup.
+> [hm/flake.nix](../cloud-agent/hm/flake.nix) is copied to `/data/home/.config/home-manager/` on startup but it is not activated.
 
 #### activate the configuration
 
-to setup `toolbelt` module on a new container or to update it run those 2 commands, both as user `node` (UID 1000):
+The image installs the `nix` and `home-manager` CLIs.<br/>
+`nix` builds the config and `home-manager` activates it.
+
+To **setup** on a new container or to **update** `toolbelt` module, run those 2 commands, both as user `node` (UID 1000):
 
 1. update flake input:  `nix flake update toolbelt --flake ~/.config/home-manager`
 
 	> `flake.lock` file stays on `/data` (permanent volume) so this is not needed on container *replacement*.
 
-2. build and activate the config:
-
-	```bash
-	# create a temp folder
-	build_dir=$(mktemp -d /tmp/nix-build.XXXXXXXX) &&
-		# remove the group-inheritance setting from that folder
-		chmod g-s "$build_dir" &&
-		# activate config using this temp folder
-		home-manager switch --flake ~/.config/home-manager#cloud-agent \
-			--option build-dir "$build_dir"
-	```
-
-	> the explicit temp dir is required because nix (that HM uses to build the config) refuses to use its usual temp dir because it has the wrong permissions.
+2. build and activate the config: `home-manager switch --flake ~/.config/home-manager#cloud-agent`
 
 	> `/nix` is not on the persistent volume so this is needed on container *replacement* too.

@@ -55,7 +55,13 @@ RUN mkdir -p /opt/tailscale \
 # install single-user nix CLI and home-manager CLI for UID 1000 under /nix so they remain available when /data is mounted.
 RUN usermod -d /data/home node \
  && install -d -m 0755 -o 1000 -g 1000 /nix /etc/nix /tmp/nix-unpack /tmp/nix-install-home \
- && printf '%s\n' 'experimental-features = nix-command flakes' 'sandbox = false' 'build-users-group =' > /etc/nix/nix.conf \
+ && install -d -m 0700 -o 1000 -g 1000 /nix/build-tmp \
+ && chmod g-s /nix/build-tmp \
+ && printf '%s\n' \
+    'experimental-features = nix-command flakes' \
+    'sandbox = false' \
+    'build-users-group =' \
+    'build-dir = /nix/build-tmp' > /etc/nix/nix.conf \
  && curl --fail --location --retry 2 "https://releases.nixos.org/nix/nix-${NIX_VERSION}/nix-${NIX_VERSION}-x86_64-linux.tar.xz" -o /tmp/nix.tar.xz \
  && echo "${NIX_SHA256}  /tmp/nix.tar.xz" | sha256sum --check --strict \
  && tar -xJf /tmp/nix.tar.xz -C /tmp/nix-unpack \
