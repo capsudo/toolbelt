@@ -14,7 +14,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 export function defaultSettings() {
   return {
     continueThreadsAfterServerUpdate: false,
-    providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: '/usr/local/bin/pi' } } },
+    providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: '/data/home/.local/bin/t3-pi-ai-memory' } } },
   };
 }
 

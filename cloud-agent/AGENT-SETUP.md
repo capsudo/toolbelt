@@ -72,6 +72,14 @@ Keep `/data` and its native sign-in files across replacements. A Git clone does 
 
 Back up SQLite state with an application-aware procedure, not an uncoordinated copy of live files.
 
+### T3 pi provider migration
+
+On an existing installation, use an image with the updated `hm/flake.nix` and [activate the Home Manager config](../docs/cloud-agent.md#activate-the-configuration). T3 does not reseed saved settings. In the cloud T3 provider settings, change only `providerInstances.pi.config.binaryPath` to `/data/home/.local/bin/t3-pi-ai-memory`.
+
+Before switching launchers, copy the existing pi client credential to `/data/pi/ai-memory/client-token` with mode `0600`, owned by `node`. Keep the old launcher and its token file until T3 has been switched over. Do not copy the ai-memory server credential.
+
+For a file-based update, follow the [shutdown procedure](#stopping-and-restarting-applications) and back up `/data/t3/userdata/settings.json` before editing the field.
+
 ## Shared application state
 
 The normal image entrypoint must acquire `/data/cloud-agent.owner` before any application preparation. A second container must not start application processes while that directory exists. Do not bypass the image entrypoint or share these databases with another application.

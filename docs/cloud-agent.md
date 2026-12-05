@@ -74,10 +74,17 @@ The HM configuration [hm/flake.nix](../cloud-agent/hm/flake.nix) imports:
 	- `piDir = "/data/pi"`,
 	- `managePlugins = true`,
 	- `modelDelegationInstructions = true`.
+- [`toolbelt-t3-pi-ai-memory` module](t3-server.md) for the T3 pi launcher.
 - [`toolbelt-rules` module](../rules/module.nix)
 - [`toolbelt-instructions` module](../instructions/module.nix) for `/data/pi/AGENTS.md`.
 
 > [hm/flake.nix](../cloud-agent/hm/flake.nix) is copied to `/data/home/.config/home-manager/` on startup but it is not activated.
+
+#### ai-memory client setup
+
+Place the pi ai-memory client token at `/data/pi/ai-memory/client-token` (with mode `0600`, owned by `node`).
+
+> This file stays on `/data` after container replacement.
 
 #### activate the configuration
 

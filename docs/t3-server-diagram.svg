@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 788 346" width="788" height="346" role="img" aria-labelledby="title description">
+  <title id="title">T3 processes and pi configuration</title>
+  <desc id="description">T3 Code Desktop connects to the embedded T3 server on the local machine and to the T3 server on cloud-agent. Each server starts a pi agent with its own configuration. Both config boxes receive the shared Toolbelt pi setup.</desc>
+  <style>
+    svg {
+      color-scheme: light dark;
+      --text: #203440;
+      --machine: #f7f8fa;
+      --process: #fff;
+      --border: #647c8b;
+      --config: #eaf2f8;
+      --connection: #374851;
+      --launch: #087c67;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --text: #e2ebf0;
+        --machine: #1d272e;
+        --process: #2a3841;
+        --border: #8ca2af;
+        --config: #233d4d;
+        --connection: #c1d0d9;
+        --launch: #4fd1b0;
+      }
+    }
+    text { fill: var(--text); font: 16px system-ui, sans-serif; text-anchor: middle; }
+    .machine { fill: var(--machine); stroke: var(--border); }
+    .process { fill: var(--process); stroke: var(--border); }
+    .config { fill: var(--config); stroke: var(--border); stroke-dasharray: 4 3; }
+    .config-label { font-size: 12px; }
+    .connection, .launch, .setup { fill: none; stroke-width: 1.5; }
+    .connection { stroke: var(--connection); marker-end: url(#connection-tip); }
+    .launch { stroke: var(--launch); marker-end: url(#launch-tip); }
+    .setup { stroke: var(--border); stroke-dasharray: 4 3; marker-end: url(#setup-tip); }
+  </style>
+  <defs>
+    <path id="tip" d="M0 0L8 4 0 8Z"/>
+    <marker id="connection-tip" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto">
+      <use href="#tip" fill="var(--connection)"/>
+    </marker>
+    <marker id="launch-tip" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto">
+      <use href="#tip" fill="var(--launch)"/>
+    </marker>
+    <marker id="setup-tip" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto">
+      <use href="#tip" fill="var(--border)"/>
+    </marker>
+  </defs>
+  <rect class="machine" x="16" y="8" width="248" height="330" rx="6"/>
+  <rect class="machine" x="524" y="8" width="248" height="330" rx="6"/>
+  <text x="140" y="33">local machine</text>
+  <text x="648" y="33">cloud-agent</text>
+
+  <path class="connection" d="M140 94V146"/>
+  <path class="connection" d="M140 120H648V146"/>
+  <circle cx="140" cy="120" r="3" fill="var(--connection)"/>
+  <text x="394" y="110">Linked environment</text>
+
+  <path class="launch" d="M140 190V242"/>
+  <path class="launch" d="M648 190V242"/>
+  <path class="setup" d="M288 302H246"/>
+  <path class="setup" d="M500 302H542"/>
+
+  <rect class="process" x="34" y="50" width="212" height="44" rx="4"/>
+  <text x="140" y="78">T3 Code Desktop</text>
+  <rect class="process" x="34" y="146" width="212" height="44" rx="4"/>
+  <text x="140" y="174">T3 server (embedded)</text>
+  <rect class="process" x="542" y="146" width="212" height="44" rx="4"/>
+  <text x="648" y="174">T3 server</text>
+
+  <path class="process" d="M34 288V246Q34 242 38 242H242Q246 242 246 246V288"/>
+  <rect class="config" x="34" y="288" width="212" height="28"/>
+  <text x="140" y="271">pi agent</text>
+  <text class="config-label" x="140" y="306">local config</text>
+  <path class="process" d="M542 288V246Q542 242 546 242H750Q754 242 754 246V288"/>
+  <rect class="config" x="542" y="288" width="212" height="28"/>
+  <text x="648" y="271">pi agent</text>
+  <text class="config-label" x="648" y="306">cloud config</text>
+
+  <rect class="config" x="288" y="280" width="212" height="44" rx="4"/>
+  <text x="394" y="308">shared toolbelt pi setup</text>
+</svg>

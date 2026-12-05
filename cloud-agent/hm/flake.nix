@@ -22,6 +22,7 @@
           toolbelt.pi
           toolbelt.rules
           toolbelt.instructions
+          toolbelt.t3-pi-ai-memory
           {
             home.username = "node";
             home.homeDirectory = "/data/home";
@@ -35,6 +36,12 @@
               setup = "cloud";
             };
             programs.toolbelt-ruler.targetDir = "/data/pi";
+
+            programs.toolbelt-t3-pi-ai-memory = {
+              enable = true;
+              clientTokenFile = "/data/pi/ai-memory/client-token";
+              piPath = "/usr/local/bin/pi";
+            };
 
             programs.toolbelt-pi = {
               enable = true;

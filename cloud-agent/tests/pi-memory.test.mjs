@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { defaultSettings } from '../runtime.mjs';
 
 const source = readFileSync(new URL('../runtime.mjs', import.meta.url), 'utf8');
 
@@ -24,4 +25,13 @@ test('ai-memory startup enables its API and web interface on container loopback'
   assert.match(command, /'--bind', '127\.0\.0\.1:49374'/);
   assert.match(command, /'--enable-api'/);
   assert.match(command, /'--enable-web'/);
+});
+
+test('new T3 settings select the stable Home Manager launcher for pi only', () => {
+  assert.deepEqual(defaultSettings(), {
+    continueThreadsAfterServerUpdate: false,
+    providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: '/data/home/.local/bin/t3-pi-ai-memory' } } },
+  });
+  assert.match(source, /if \(!existsSync\(settingsPath\)\)\s*\{\s*writeFileSync\(settingsPath, JSON\.stringify\(defaultSettings\(\)\)/);
+  assert.match(source, /spawn\('pi', \['--mode', 'rpc', '--no-session'\]/);
 });

@@ -1,0 +1,59 @@
+# T3 server
+
+T3 Code server makes a machine available to T3 Code Desktop as a linked environment.
+
+## Summary
+
+T3 Code Desktop runs on local machines, it connects to its embedded local T3 server for local threads, and can also connect to other T3 servers.<br/>
+Each T3 server manages the threads and the agents running on the connected machine.<br/>
+Each connected machine is called *linked environment*.
+
+The agents running on each machine have their own configuration, each machine has its own providers, T3 Code Desktop does not control that.<br/>
+Toolbelt provides a shared [pi setup](pi-setup.md)<sup>&#42;</sup> that machines "import" but each have their local copy.
+
+![T3 processes and pi configuration on the local machine and cloud-agent](t3-server-diagram.svg)
+
+*<sup>&#42;</sup> [cloud-agent](cloud-agent.md) uses the [cloud server configuration](../cloud-agent/hm/flake.nix); local machines use the [local Home Manager configuration](pi-setup.md#on-nix).*
+
+
+## pi launcher wrapper
+
+[`toolbelt.t3-pi-ai-memory` HM module](../t3-pi-ai-memory/module.nix) provides a pi launcher at `$HOME/.local/bin/t3-pi-ai-memory` that does 2 things before starting pi:
+
+1. read `ai-memory` client token, exports it as `AI_MEMORY_AUTH_TOKEN`.
+2. get the project name from T3 and creates the `ai-memory` marker with this as the ai-memory *project*.
+
+### `ai-memory` token loader
+
+If `clientTokenFile` is provided, [`load-ai-memory-token.sh`](../t3-pi-ai-memory/load-ai-memory-token.sh) checks if `AI_MEMORY_AUTH_TOKEN` is unset or empty. If it is, it reads the file at `clientTokenFile` path and exports `AI_MEMORY_AUTH_TOKEN` env var with its value.
+
+> If `AI_MEMORY_AUTH_TOKEN` is unset/empty and `clientTokenFile` is provided but no credential is available, pi isn’t started.
+
+### `ai-memory` marker creator 
+
+If no ai-memory *marker* (`.ai-memory.toml`) exists<sup>&#42;</sup>, [t3-pi-ai-memory-marker-creator.py](../t3-pi-ai-memory/t3-pi-ai-memory-marker-creator.py) creates one using T3 project title as ai-memory *project*.<br/>
+This prevents using  the default which is git remote URL (username-repo) or folder name if not a git repo. 
+
+> For **No project**, an unscoped launch or a setup error, pi starts without automatic ai-memory capture or handoff.
+
+*<sup>&#42;</sup> in current directory or its ancestors, up to ~/.*
+
+## Enable
+
+Import and enable `toolbelt.t3-pi-ai-memory` in HM configuration:
+
+```nix
+imports = [ inputs.toolbelt.pi inputs.toolbelt.t3-pi-ai-memory ];
+
+programs.toolbelt-t3-pi-ai-memory = {
+  enable = true;
+  # `clientTokenFile` = the path where ai-memory client token is located
+  clientTokenFile = "${config.xdg.dataHome}/ai-memory/client-token";
+  # `piPath` = path of pi agent binary
+  piPath = "${config.home.profileDirectory}/bin/pi";
+};
+```
+
+### Additional instructions for local machines (T3 code desktop app)
+
+In nix-config, set `providerInstances.pi.config.binaryPath` to `config.programs.toolbelt-t3-pi-ai-memory.launcherPath` in the local T3 settings config.

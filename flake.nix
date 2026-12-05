@@ -3,6 +3,7 @@
 
   outputs = _: {
     pi = import ./pi/module.nix;
+    t3-pi-ai-memory = import ./t3-pi-ai-memory/module.nix;
     ruler = ./ruler/module.nix;
     rules = ./rules/module.nix;
     instructions = ./instructions/module.nix;
