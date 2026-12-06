@@ -50,9 +50,15 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       --server-url ${lib.escapeShellArg serverUrl} \
       --config-file "$PWD/generated/index.ts"
 
-    # skip hook registration and MCP discovery before the extension can try fallback credentials
+    # register only the status hook before returning, so no fallback credentials are tried
     entry='export default function AiMemoryExtension(pi: any): void {'
-    substituteInPlace generated/index.ts --replace-fail "$entry" "$entry"$'\n  if (process.env.TOOLBELT_AI_MEMORY_DISABLED === "1") return;'
+    substituteInPlace generated/index.ts --replace-fail "$entry" "$entry"'
+      if (process.env.TOOLBELT_AI_MEMORY_DISABLED === "1") {
+        pi.on("session_start", (_event: unknown, ctx: any) => {
+          ctx.ui.setStatus("ai-memory", "ai-memory off");
+        });
+        return;
+      }'
 
     runHook postBuild
   '';

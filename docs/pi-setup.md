@@ -45,9 +45,10 @@ Set `programs.toolbelt-pi.aiMemoryServerUrl = "https://memory.example.com";` to 
 
 > Only the server URL is stored in Nix. The token is read at runtime.
 
-This module also adds a *guard* to this extension, it checks if `TOOLBELT_AI_MEMORY_DISABLED=1`<sup>&#42;</sup>, is set so no ai-memory hooks or tools are started for that session.
+This module also adds a *guard* to this extension, it checks if `TOOLBELT_AI_MEMORY_DISABLED=1`<sup>[1]</sup> is set, in which case  **ai-memory off** is shown in pi footer / T3 status strip<sup>[2]</sup>  and no ai-memory capture hooks or tools are started for that session.
 
-*<sup>&#42;</sup> set by [T3 pi launcher wrapper](t3-server.md#ai-memory-token-loader).*
+[1] set by [T3 pi launcher wrapper](t3-server.md#ai-memory-token-loader).<br/>
+[2] the thing above the message box.
 
 ### Model definitions
 

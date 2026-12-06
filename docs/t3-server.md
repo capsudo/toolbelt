@@ -31,7 +31,8 @@ If `clientTokenFile` is provided, [`load-ai-memory-token.sh`](../t3-pi-ai-memory
 
 [1] This is a signal to ai-memory extension which by default tries a different credential on its own.<br/>
 &ensp;&ensp;&ensp;[ai-memory-extension from `toolbelt.pi`](pi-setup.md#ai-memory-extension) checks this flag before trying any credential.<br/>
-[2] warning written to standard error.(`stderr`)
+[2] warning written to standard error.(`stderr`)<br/>
+&ensp;&ensp;&ensp;[ai-memory-extension from `toolbelt.pi`](pi-setup.md#ai-memory-extension) adds a message **ai-memory off** in pi footer / T3 status strip.
 
 ### `ai-memory` marker creator 
 
