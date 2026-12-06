@@ -12,7 +12,9 @@ printf '# Toolbelt skill build\n' > "$project/.ruler/AGENTS.md"
 
 for skill in "$@"; do
   test -f "$skill/SKILL.md"
-  cp -R -- "$skill" "$project/.ruler/skills/"
+  # add owner write permission before extraction so read-only Nix store directories can be cleaned up without dropping executable bits
+  tar -cf - --mode=u+w -C "$(dirname -- "$skill")" -- "${skill##*/}" |
+    tar -xf - -C "$project/.ruler/skills"
 done
 
 node "$ruler_cli" apply --project-root "$project" \
