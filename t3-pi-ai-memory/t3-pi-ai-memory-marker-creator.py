@@ -82,7 +82,12 @@ async def prepare_project_marker(url, token):
 def main(pi_launcher, *args):
     # 1. run marker setup (steps 2–6) only when T3 supplies an MCP URL and token
     project_session = False
-    if (url := os.getenv("T3_MCP_URL")) and (token := os.getenv("T3_MCP_BEARER_TOKEN")):
+    # skip marker setup after a token-loading failure (indicated by TOOLBELT_AI_MEMORY_DISABLED flag)
+    if (
+        os.getenv("TOOLBELT_AI_MEMORY_DISABLED") != "1"
+        and (url := os.getenv("T3_MCP_URL"))
+        and (token := os.getenv("T3_MCP_BEARER_TOKEN"))
+    ):
         try:
             # report failed preparation without printing MCP responses or credentials
             logging.disable(logging.CRITICAL)

@@ -11,6 +11,7 @@ print(json.dumps({
     'pid': os.getpid(),
     'capture_owner': os.getenv('AI_MEMORY_CAPTURE_OWNER'),
     'auto_handoff': os.getenv('AI_MEMORY_AUTO_HANDOFF'),
+    'ai_memory_disabled': os.getenv('TOOLBELT_AI_MEMORY_DISABLED'),
     'fixture_environment': os.getenv('PI_LAUNCHER_FIXTURE'),
     'python_no_user_site': os.getenv('PYTHONNOUSERSITE'),
     'nix_python_prefix': os.getenv('NIX_PYTHONPREFIX'),

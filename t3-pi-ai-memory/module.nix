@@ -5,21 +5,23 @@ let
   python = pkgs.python3;
   pythonEnv = python.withPackages (ps: [ ps.httpx ps.mcp ]);
   tokenLoader = pkgs.writeShellScript "load-ai-memory-token" (builtins.readFile ./load-ai-memory-token.sh);
-  launchCommand =
-    if cfg.clientTokenFile == null then
-      [ cfg.piPath ]
-    else
-      [ (toString tokenLoader) cfg.clientTokenFile cfg.piPath ];
   # load only the packaged dependencies without passing Python wrapper variables on to pi
-  launcher = pkgs.writeScript "t3-pi-ai-memory" ''
+  markerLauncher = pkgs.writeScript "t3-pi-ai-memory-with-marker" ''
     #!${python.interpreter} -I
     import runpy
     import sys
 
     sys.path.append("${pythonEnv}/${python.sitePackages}")
     launcher = runpy.run_path("${./t3-pi-ai-memory-marker-creator.py}")
-    launcher["main"](*${builtins.toJSON launchCommand}, *sys.argv[1:])
+    launcher["main"](${builtins.toJSON cfg.piPath}, *sys.argv[1:])
   '';
+  launcher =
+    if cfg.clientTokenFile == null then
+      markerLauncher
+    else
+      pkgs.writeShellScript "t3-pi-ai-memory" ''
+        exec ${tokenLoader} ${lib.escapeShellArg cfg.clientTokenFile} ${markerLauncher} "$@"
+      '';
 in
 {
   options.programs.toolbelt-t3-pi-ai-memory = {
@@ -29,7 +31,7 @@ in
       type = lib.types.nullOr (lib.types.strMatching "/.+");
       default = null;
       example = "/data/pi/ai-memory/client-token";
-      description = "Absolute path to the client token file read at launch if AI_MEMORY_AUTH_TOKEN is unset or empty. Null leaves credential loading to the existing pi setup.";
+      description = "Absolute path to the client token file read at launch if AI_MEMORY_AUTH_TOKEN is unset or empty. Null skips the token loader.";
     };
 
     piPath = lib.mkOption {
