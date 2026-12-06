@@ -12,6 +12,10 @@ let
   };
   virtualModelArg = role: id: lib.optionalString (id != null) " --${role}-model-id ${lib.escapeShellArg id}";
   piDirInHome = lib.hasPrefix "${config.home.homeDirectory}/" cfg.piDir;
+  aiMemoryExtensionPath = "${cfg.piDir}/extensions/ai-memory-pi.ts";
+  aiMemoryExtension = pkgs.callPackage ./plugins-source/ai-memory-extension.nix {
+    serverUrl = cfg.aiMemoryServerUrl;
+  };
 in
 {
   imports = [ ../ruler/module.nix ];
@@ -47,6 +51,13 @@ in
       haiku = virtualModelId "Claude Haiku 5.5";
     };
 
+    aiMemoryServerUrl = lib.mkOption {
+      type = lib.types.nullOr (lib.types.strMatching "https?://[^/@?#[:space:]]+(/[^?#[:space:]]*)?");
+      default = null;
+      example = "http://127.0.0.1:49374";
+      description = "Server URL embedded in the generated ai-memory extension. Null leaves ai-memory unmanaged. Do not include credentials; this URL is stored in the Nix store.";
+    };
+
     managePlugins = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -78,11 +89,29 @@ in
       message = "programs.toolbelt-pi.piDir must be an absolute path";
     }];
 
-    # if piDir is inside home.homeDirectory => add symlink at ~/.pi/plugins => module's plugins-source/
     # Note: home.file can only target paths inside $HOME
-    home.file = lib.mkIf (cfg.managePlugins && piDirInHome) {
-      "${cfg.piDir}/plugins".source = plugins;
-    };
+    home.file = lib.mkMerge [
+      # if piDir is inside home.homeDirectory => add symlink at ~/.pi/plugins => module's plugins-source/
+      (lib.mkIf (cfg.managePlugins && piDirInHome) {
+        "${cfg.piDir}/plugins".source = plugins;
+      })
+      (lib.mkIf (cfg.aiMemoryServerUrl != null && piDirInHome) {
+        "${aiMemoryExtensionPath}".source = "${aiMemoryExtension}/index.ts";
+      })
+    ];
+
+    home.activation.toolbeltPiAiMemory = lib.mkIf (cfg.aiMemoryServerUrl != null && !piDirInHome) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      ai_memory_extension=${lib.escapeShellArg aiMemoryExtensionPath}
+      # require explicit migration so an existing extension and its configuration are not overwritten
+      if [ -e "$ai_memory_extension" ] || [ -L "$ai_memory_extension" ]; then
+        case "$(readlink -- "$ai_memory_extension")" in
+          ${builtins.storeDir}/*-pi-ai-memory-extension-*/index.ts) ;;
+          *) echo "programs.toolbelt-pi: refusing to replace unmanaged extension $ai_memory_extension" >&2; exit 1 ;;
+        esac
+      fi
+      run mkdir -p -- "$(dirname -- "$ai_memory_extension")"
+      run ln -sfnT -- ${aiMemoryExtension}/index.ts "$ai_memory_extension"
+    '');
 
     # if piDir is outside home.homeDirectory => link plugins during activation
     home.activation.toolbeltPiPlugins = lib.mkIf (cfg.managePlugins && !piDirInHome) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''

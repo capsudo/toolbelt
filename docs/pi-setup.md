@@ -39,6 +39,16 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
 > package: a bundle that can contain extensions, skills, prompts, themes and dependencies.<br/>
 > extension: extension code distributed without that package wrapper. 
 
+### ai-memory extension
+
+Set `programs.toolbelt-pi.aiMemoryServerUrl = "https://memory.example.com";` to generate and install the ai-memory extension at `<pi-dir>/extensions/ai-memory-pi.ts`. With the option unset, the extension is not managed by Toolbelt.
+
+> Only the server URL is stored in Nix. The token is read at runtime.
+
+This module also adds a *guard* to this extension, it checks if `TOOLBELT_AI_MEMORY_DISABLED=1`<sup>&#42;</sup>, is set so no ai-memory hooks or tools are started for that session.
+
+*<sup>&#42;</sup> set by [T3 pi launcher wrapper](t3-server.md#ai-memory-token-loader).*
+
 ### Model definitions
 
 [Model definitions](../pi/models-definitions.json) add extra model definitions to pi so Neon + Haiku on Vercel AI Gateway can be used, cf. [Models setup](models.md).

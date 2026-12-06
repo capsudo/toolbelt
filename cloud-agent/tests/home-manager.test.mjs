@@ -62,7 +62,7 @@ test('the Home Manager flake exposes the cloud-agent configuration for the node 
 test('the toolbelt-pi module links plugins only inside the home directory and refuses to replace a non-symlink outside it', () => {
   const module = read('../../pi/module.nix');
   assert.match(module, /piDirInHome = lib\.hasPrefix "\$\{config\.home\.homeDirectory\}\/" cfg\.piDir;/);
-  assert.match(module, /home\.file = lib\.mkIf \(cfg\.managePlugins && piDirInHome\) \{/);
+  assert.match(module, /lib\.mkIf \(cfg\.managePlugins && piDirInHome\) \{/);
   assert.match(module, /home\.activation\.toolbeltPiPlugins = lib\.mkIf \(cfg\.managePlugins && !piDirInHome\)/);
   assert.match(module, /if \[ -e "\$plugins_target" \] && \[ ! -L "\$plugins_target" \]; then echo "programs\.toolbelt-pi: refusing to replace non-symlink \$plugins_target" >&2; exit 1; fi/);
   assert.match(module, /home\.activation\.toolbeltPi = lib\.mkIf cfg\.applyOnActivation \(lib\.hm\.dag\.entryAfter \(\[ "linkGeneration" \] \+\+ lib\.optional \(cfg\.managePlugins && !piDirInHome\) "toolbeltPiPlugins"\)/);

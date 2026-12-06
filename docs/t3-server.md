@@ -29,8 +29,9 @@ If `clientTokenFile` is provided, [`load-ai-memory-token.sh`](../t3-pi-ai-memory
 
 > If no token is inherited and none can be read from the configured file, pi is still started but with `TOOLBELT_AI_MEMORY_DISABLED=1`<sup>[1]</sup> and a warning is shown<sup>[2]</sup>. The marker setup is skipped.
 
-*<sup>[1]</sup>This is a signal to ai-memory extension which by default tries a different credential on its own. It therefore needs to be modified to implement a check for this flag, so it does not.*<br/>
-*<sup>[2]</sup>warning written to standard error.(`stderr`)*
+[1] This is a signal to ai-memory extension which by default tries a different credential on its own.<br/>
+&ensp;&ensp;&ensp;[ai-memory-extension from `toolbelt.pi`](pi-setup.md#ai-memory-extension) checks this flag before trying any credential.<br/>
+[2] warning written to standard error.(`stderr`)
 
 ### `ai-memory` marker creator 
 
