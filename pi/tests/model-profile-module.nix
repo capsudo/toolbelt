@@ -79,6 +79,9 @@ let
   hasRulerApply = contains "${rulerRoot}/dist/cli/index.js apply";
 in
 assert enabled.options.programs.toolbelt-pi.modelDelegationInstructions.default == false;
+assert !(builtins.elem ../../skills/module.nix enabled.imports);
+assert !(enabled.config.programs ? toolbelt-skills);
+assert !(cloud.config.programs ? toolbelt-skills);
 assert enabledHook.after == [ "linkGeneration" ];
 assert hasModelDefinitions enabledHook.data;
 assert hasModelDefinitions disabledHook.data;

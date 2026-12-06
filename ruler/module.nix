@@ -4,11 +4,7 @@ let
   cfg = config.programs.toolbelt-ruler;
   fileName = file: baseNameOf (toString file);
   fileNames = map fileName cfg.inputFiles;
-  ruler = pkgs.callPackage ../pi/plugins-source/npm-package.nix {
-    packageName = "@intellectronica/ruler";
-    version = "0.3.46";
-    lockFile = ./ruler-lock.json;
-  };
+  ruler = import ./package.nix { inherit pkgs; };
   # copy rules into a store directory without symlinks because ruler skips symlinks pointing outside its config root.
   rulerConfig = pkgs.runCommand "toolbelt-ruler-config" { } ''
     mkdir -p "$out/ruler"

@@ -85,10 +85,12 @@ test('ruler lockfile matches the offline npm-package.nix runtime contract', () =
   }
 });
 
-test('Ruler is the only module that generates AGENTS.md', () => {
+test('the rules activation installs AGENTS.md without propagating skills', () => {
   const module = readFileSync(join(repoRoot, 'ruler/module.nix'), 'utf8');
-  assert.match(module, /packageName = "@intellectronica\/ruler";/);
-  assert.match(module, /lockFile = \.\/ruler-lock\.json;/);
+  const rulerPackage = readFileSync(join(repoRoot, 'ruler/package.nix'), 'utf8');
+  assert.match(rulerPackage, /packageName = "@intellectronica\/ruler";/);
+  assert.match(rulerPackage, /lockFile = \.\/ruler-lock\.json;/);
+  assert.match(module, /import \.\/package\.nix/);
   assert.match(module, /cfg\.inputFiles/);
   assert.match(module, /home\.activation\.toolbeltRuler/);
   assert.match(module, /XDG_CONFIG_HOME=/);
@@ -132,7 +134,7 @@ test('Pi supplies only its delegation file, and only when opted in', () => {
 
 test('the flake exports Ruler and independent contributor modules', () => {
   const flake = readFileSync(join(repoRoot, 'flake.nix'), 'utf8');
-  for (const module of ['ruler', 'rules', 'instructions']) {
+  for (const module of ['ruler', 'rules', 'instructions', 'skills']) {
     assert.ok(flake.includes(`${module} = ./${module}/module.nix;`));
   }
 });

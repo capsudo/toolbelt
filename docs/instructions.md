@@ -16,7 +16,7 @@ Instructions tell the agent what to do. [Syntax rules](rules.md) tell it how to 
 
 ## Enable
 
-Import and enable `toolbelt.instructions` in your Home Manager configuration:
+Import and enable `toolbelt.instructions` in HM configuration:
 
 ```nix
 imports = [ inputs.toolbelt.instructions ];

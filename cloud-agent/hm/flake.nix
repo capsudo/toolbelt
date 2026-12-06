@@ -22,6 +22,7 @@
           toolbelt.pi
           toolbelt.rules
           toolbelt.instructions
+          toolbelt.skills
           toolbelt.t3-pi-ai-memory
           {
             home.username = "node";
@@ -34,6 +35,11 @@
             programs.toolbelt-instructions = {
               enable = true;
               setup = "cloud";
+            };
+            programs.toolbelt-skills = {
+              enable = true;
+              setup = "cloud";
+              agentDir = "/data/pi";
             };
             programs.toolbelt-ruler.targetDir = "/data/pi";
 

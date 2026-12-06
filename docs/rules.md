@@ -14,7 +14,7 @@ During activation, the module points `XDG_CONFIG_HOME` at the store directory co
 
 ## Enable
 
-Import and enable `toolbelt.rules` in your Home Manager configuration. It enables Ruler and supplies only the syntax rules. It doesn’t configure Pi or include the shared or setup-specific instructions.
+Import and enable `toolbelt.rules` in HM configuration:
 
 ```nix
 imports = [ inputs.toolbelt.rules ];

@@ -8,14 +8,14 @@ Toolbelt describes and provides all resources used for software development: too
 
 | Type | Choice | Doc | Module | Purpose |
 | --- | --- | --- | --- | --- |
-| coding&nbsp;agent | [pi](https://github.com/earendil-works/pi) | [pi setup](docs/pi-setup.md#enable) | [toolbelt.pi](flake.nix) | defines pi-agent plugins, skills, settings (codemode), etc |
+| coding&nbsp;agent | [pi](https://github.com/earendil-works/pi) | [pi setup](docs/pi-setup.md#enable) | [toolbelt.pi](flake.nix) | defines pi-agent plugins, settings (codemode), etc |
 | models |  Neon 4 + Haiku 5.5 subagents | [models.md](docs/models.md) | in  [toolbelt.pi](flake.nix)<sup>[1]</sup> | Note |
 | ADE | [T3 code](https://github.com/pingdotgg/t3code) | t3 code + [T3-server.md](docs/t3-server.md) | nix-config + [toolbelt.t3-pi-ai-memory](t3-pi-ai-memory/module.nix)  | communicate and manage coding agents |
 | IDE | VS Codium | / | nix-config | manual code review |
 | rules | hand-made Markdown files in [rules/](rules/) | [rules.md](docs/rules.md#enable) | [toolbelt.rules](flake.nix)<sup>[1]</sup> | guide/enforce the LLM output <sup>[2]</sup> and chat |
 | linter | none yet | [linter.md](docs/linter.md) | -- | guide/enforce LLM output <sup>[2]</sup> deterministically <sup>[3]</sup> |
 | instructions | hand-made Markdown files in [instructions](instructions/) | [instructions.md](docs/instructions.md#enable) | [toolbelt.instructions](flake.nix)<sup>[1]</sup> | guide model behavior<sup>[3]</sup> |
-| skills | Choice | [skills.md](docs/skills.md#enable) | -- | Note |
+| skills | Choice | [skills.md](docs/skills.md#enable) | [toolbelt.skills](skills/module.nix)<sup>[4]</sup> | Note |
 | memory | [ai-memory](https://github.com/akitaonrails/ai-memory) | [memory.md](docs/memory.md#enable) | -- | shared memory across agents & self-improvement |
 | VM/Sandbox | Codespaces<sup>[5]</sup> | [virtual-machines.md](docs/virtual-machines.md) | -- | isolate the agent and reproducible build |
 | tests | -- | [test.md](docs/tests.md) | -- |  |
@@ -27,8 +27,10 @@ Toolbelt describes and provides all resources used for software development: too
 [1] applied by [ruler](https://github.com/intellectronica/ruler) to pi's `AGENTS.md`.<br/>
 [2] for code, comments, and documentation. it does not enforce design or architectural paradigms.<br/>
 [3] each check either passes or fails.<br/>
-[4] rules/linter => how to write, instructions => what to do.<br/>
+[4] packaged by [ruler](https://github.com/intellectronica/ruler) during the Nix build.<br/>
 [5] for projects on cloud machine only.<br/>
+
+rules/linter => how to write, instructions => what to do.
 
 ## Machines
 

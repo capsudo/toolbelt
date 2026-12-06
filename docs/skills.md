@@ -1,31 +1,64 @@
 # Skills
 
-## Location
+## Summary
 
-- shared skills (ie. not project specific) are saved into ai-memory.
-- projects specific (gitignored) skills codesync/pi/skills/<name>/SKILL.md which is symlinked at .pi/skills/<name>/SKILL.md
+| Skill | Setup |
+| --- | --- |
+| [write-readme](../skills/write-readme/SKILL.md) | local and cloud |
+| [cloud-project](../skills/cloud-project/SKILL.md) | cloud only |
 
-## Skill sets
+> `setup = "cloud";` includes [cloud-project skill](../skills/cloud-project/SKILL.md).
+
+## Delivery
+
+Ruler packages the skills at build time; Home Manager installs them.
+
+1. on nix build, [skills module](../skills/module.nix) does:<br/>
+1.A. uses `ruler` copies skills<sup>&#42;</sup> (and their supporting files) to `TEMP_PROJECT/.pi/skills/` .<br/>
+1.B. saves those directories under `/nix/store/…-toolbelt-agent-skills/`.<br/>
+2. on HM activation, they are symlinked to `<agentDir>/skills/`,
+
+*<sup>&#42;</sup>  skills in [skills/](../skills/), not manually installed skills and skills bundled with plugins like `agent-browser` are not managed by the skills module.*
+
+## Enable
+
+Import and enable `toolbelt.skills` in HM configuration:
+
+```nix
+imports = [ inputs.toolbelt.skills ];
+programs.toolbelt-skills = {
+  enable = true;
+  setup = "cloud";
+  # `agentDir` = directory where `skills/` will be installed. defaults to `~/.pi/agent`
+  agentDir = "/data/pi";
+};
+```
+
+> This uses the [ruler module](../ruler/module.nix) to copy the skills to selected agents (cf. [Delivery](#delivery)).
+
+## Investigations
+
+### Skill sets
 
 - [Superpowers](https://github.com/obra/superpowers): Working method for coding agents: 
 - ponytail: set ok skill to avoid over engineering
 
-## UI skills
+### UI skills
 
 -  Hallmark – https://github.com/Nutlope/hallmark propose themes when starting building app
 - Impeccable – Design skill for coding agents: https://github.com/pbakaus/impeccable similar but also adds very nice feedback tools in browser to ask agent to change this or that, and even live changes webflow like
 - Interface Design Skills – Design **review skills** for agents: https://github.com/jakubkrehel/skills, improve a11y etc...
 
-## write README
+### write README
 
 - [crafting-effective-readmes](https://skills.sh/softaworks/agent-toolkit/crafting-effective-readmes) — Draft a README based on audience, template for different types of project, also includes a lot of prose/anti-AI rules. Not tried but it seems useless<sup>[1]</sup>.
 - [readme-optimization](https://skills.sh/samber/developer-relations-skills/readme-optimization) — Audit an existing README and prioritize what to fix. Not tried but some good bits<sup>[1]</sup>.
-- [readme-standard](https://skills.sh/openclaw/agent-skills/readme-standard) — defines a README structure: short description, badges,quickstart up front, detailed reference in linked docs. Also runs checks before publishing.  Not tried but seems good<sup>[1]</sup>. Took few things from it for [write-readme skill](skills/write-readme/SKILL.md).
+- [readme-standard](https://skills.sh/openclaw/agent-skills/readme-standard) — defines a README structure: short description, badges,quickstart up front, detailed reference in linked docs. Also runs checks before publishing.  Not tried but seems good<sup>[1]</sup>. Took few things from it for [write-readme skill](../skills/write-readme/SKILL.md).
 - [docs-guard](https://skills.sh/amelnagdy/guard-skills/docs-guard) — Verify that commands, examples, and claims match the code.
 
 [1] from reading code
 
-## human readable text
+### human readable text
 
 - [humanizer](https://github.com/blader/humanizer) built on Wikipedia's Signs of AI writing. Not tried.
 - [ste-writing](https://github.com/1fc0nfig/ste-writing) rewrites text into ASD-STE100 Simplified Technical English. Not tried but seems horrible, examples are worse after<sup>[1]</sup>
@@ -33,7 +66,7 @@
 
 [1] according to before/after examples https://youtu.be/uJblcC4lKYw?si=8-vGcUtyiMzmXhd6&t=432
 
-## Other skills
+### Other skills
 
 - office skills, generated PDF/word/etc... or extract data from it [github.com/anthropics/ski…](https://github.com/anthropics/skills)
 - [Adi Osmani agent tkills](https://github.com/addyosmani/agent-skills)

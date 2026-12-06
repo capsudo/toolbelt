@@ -61,6 +61,12 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    home.activation.toolbeltPiCodespaces = lib.mkIf (cfg.setup == "cloud" && cfg.applyOnActivation) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run ${pkgs.nodejs_24}/bin/node ${./scripts/install-codespace.mjs} \
+        ${lib.escapeShellArg cfg.piDir} \
+        ${./extensions/codespace-bridge.ts}
+    '');
+
     programs.toolbelt-ruler = lib.mkIf (cfg.applyOnActivation && cfg.modelDelegationInstructions) {
       enable = true;
       targetDir = cfg.piDir;

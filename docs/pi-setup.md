@@ -49,6 +49,12 @@ Home Manager activation merges these definitions into `<pi-dir>/models.json` (`~
 
 Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [delegation instructions](../pi/models-delegation-instructions.md) in the generated `AGENTS.md`. This defaults to `false`. When enabled, Pi enables Ruler and supplies the delegation file to `<piDir>/AGENTS.md`. It does not enable the syntax rules or the shared and setup-specific instructions.
 
+### Codespace bridge for cloud projects
+
+Cloud projects use codespaces, cf. [skills/cloud-project](../skills/cloud-project/README.md). This setup includes a [codespace-bridge.ts pi extension](../pi/extensions/codespace-bridge.ts), automatically loaded by pi at startup, that makes pi run source file operations / shell commands on the codespace over SSH.
+
+It is installed by [`install-codespace.mjs`](../pi/scripts/install-codespace.mjs) at `/data/pi/extensions/codespace-bridge.ts` during HM activation.
+
 ## Enable
 
 ### on Nix

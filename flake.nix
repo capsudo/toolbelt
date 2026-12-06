@@ -6,6 +6,7 @@
     t3-pi-ai-memory = import ./t3-pi-ai-memory/module.nix;
     ruler = ./ruler/module.nix;
     rules = ./rules/module.nix;
+    skills = ./skills/module.nix;
     instructions = ./instructions/module.nix;
   };
 }
