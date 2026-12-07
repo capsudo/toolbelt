@@ -7,6 +7,7 @@
     ruler = ./ruler/module.nix;
     rules = ./rules/module.nix;
     skills = ./skills/module.nix;
+    git = ./git/module.nix;
     instructions = ./instructions/module.nix;
   };
 }

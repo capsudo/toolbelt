@@ -8,10 +8,11 @@ Toolbelt describes and provides all resources used for software development: too
 
 | Type | Choice | Doc | Module | Purpose |
 | --- | --- | --- | --- | --- |
-| coding&nbsp;agent | [pi](https://github.com/earendil-works/pi) | [pi setup](docs/pi-setup.md#enable) | [toolbelt.pi](flake.nix) | defines pi-agent plugins, settings (codemode), etc |
+| coding&nbsp;agent | [pi](https://github.com/earendil-works/pi) | [pi-setup.md](docs/pi-setup.md#enable) | [toolbelt.pi](flake.nix) | defines pi-agent plugins, settings (codemode), etc |
 | models |  Neon 4 + Haiku 5.5 subagents | [models.md](docs/models.md) | in  [toolbelt.pi](flake.nix)<sup>[1]</sup> | Note |
 | ADE | [T3 code](https://github.com/pingdotgg/t3code) | t3 code + [T3-server.md](docs/t3-server.md) | nix-config + [toolbelt.t3-pi-ai-memory](t3-pi-ai-memory/module.nix)  | communicate and manage coding agents |
 | IDE | VS Codium | / | nix-config | manual code review |
+| version&nbsp;control | git + worktrees | [git.md](docs/git.md) | [toolbelt.git](git/module.nix) | global gitignore and worktree setup |
 | rules | hand-made Markdown files in [rules/](rules/) | [rules.md](docs/rules.md#enable) | [toolbelt.rules](flake.nix)<sup>[1]</sup> | guide/enforce the LLM output <sup>[2]</sup> and chat |
 | linter | none yet | [linter.md](docs/linter.md) | -- | guide/enforce LLM output <sup>[2]</sup> deterministically <sup>[3]</sup> |
 | instructions | hand-made Markdown files in [instructions](instructions/) | [instructions.md](docs/instructions.md#enable) | [toolbelt.instructions](flake.nix)<sup>[1]</sup> | guide model behavior<sup>[3]</sup> |
