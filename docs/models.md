@@ -2,6 +2,27 @@
 
 Model setup with sub-agent delegation.
 
+## "Subscription" config
+
+=> GPT-6.2 Sol (on ChatGPT subscription)
+
+The [shared pi setup](pi-setup.md#settings) defaults to GPT-6.2 Sol.
+
+Main reasons for this models choice:
+
+GPT-6.2 Sol/Astra are the best models that can be used on subscription with pi.
+
+> Neon 4 is available on Google AI Ultra plan but it requires `agy`, can't be run through pi.<sup>[1]</sup> <br/>
+> Opus 5.5 can be used with pi with things such as [pi-claude-code](https://github.com/earendil-works/pi-claude-code)<sup>[2]</sup> or [pi-claude-bridge](https://github.com/elidickinson/pi-claude-bridge)<sup>[3]</sup> but both run proprietary code.
+
+[1] An [official integration](https://github.com/earendil-works/pi/pull/12614) exists but the quota is separate from AntiGravity, it's a more limited "usage pool".<br/>
+[2] it uses Clauce Code CLI.<br/>
+[3] it uses [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-typescript) which uses Claude Code under the hood.
+
+## "API" config 
+
+=> Neon + Haiku (on Vercel AI gateway)
+
 - **Main thread:** Gemini 4 Neon (`low` default; `high` when needed).
 - **Worker subagents:** Claude Haiku 5.5 (`medium`), using `pi-subagents` for delegation.
 - **Provider:** [Vercel AI Gateway](https://vercel.com/docs/ai-gateway).
@@ -45,9 +66,9 @@ Use **Provider Only** (not Provider Order), leave **Model Fallbacks** empty, **F
 
 ## Use this setup on pi
 
-The toolbelt Pi module merges [models-definitions.json](../pi/models-definitions.json) into `<pi-dir>/models.json` during Home Manager activation. This makes Neon and Haiku available without changing your default model or worker settings. To use custom virtual model slugs, set `programs.toolbelt-pi.modelProfileVirtualModels.neon` and `.haiku` to the corresponding `vmc/<slug>` IDs.
+The toolbelt Pi module merges [models-definitions.json](../pi/models-definitions.json) into `<pi-dir>/models.json` during Home Manager activation. This makes Neon and Haiku available without selecting either as the main or worker model. To use custom virtual model slugs, set `programs.toolbelt-pi.modelProfileVirtualModels.neon` and `.haiku` to the corresponding `vmc/<slug>` IDs.
 
-The [delegation instructions](pi-setup.md#delegation-instructions) are enabled separately. If you also want to select Neon as the default and configure Haiku as the worker, stop Pi and run `node pi/scripts/apply-config.mjs --model-profile neon-haiku --pi-dir /data/pi`. Substitute your Pi directory and pass `--neon-model-id` or `--haiku-model-id` if you use custom IDs. This command does not write `AGENTS.md`.
+The [delegation instructions](pi-setup.md#delegation-instructions) are enabled separately. If you also want to select Neon as the default and configure Haiku as the worker, stop Pi and run `node pi/scripts/apply-config.mjs --model-profile neon-haiku --pi-dir /data/pi`. Substitute your Pi directory and pass `--neon-model-id` or `--haiku-model-id` if you use custom IDs. This command does not write `AGENTS.md`. To keep Neon as the pi default across subsequent Home Manager activations, set `defaultProvider` and `defaultModel` in `programs.toolbelt-pi.overrides."settings.json"`.
 
 ### Login
 

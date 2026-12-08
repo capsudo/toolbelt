@@ -22,21 +22,25 @@ function run(args, script = applyScript) {
   return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
 }
 
-test('ordinary cloud and local provisioning do not opt in', () => {
+test('ordinary cloud and local provisioning do not opt into Neon–Haiku delegation', () => {
   for (const setup of ['cloud', 'local']) {
     const profile = loadProfile(setup);
     assert.equal(profile['AGENTS.md'], undefined);
     assert.equal(profile['models.json'], undefined);
-    assert.equal(profile['settings.json'].defaultProvider, undefined);
     assert.equal(profile['settings.json'].subagents, undefined);
   }
 });
 
-test('model definitions merge with the base setup without changing model selection or delegation', t => {
+test('both setups apply the shared GPT default and preserve existing worker and thinking settings', t => {
   for (const setup of ['local', 'cloud']) {
     const dir = fixture(t);
     const settingsPath = join(dir, 'settings.json');
-    const original = { defaultProvider: 'personal', defaultModel: 'previous', subagents: { defaultModel: 'personal/worker' } };
+    const original = {
+      defaultProvider: 'personal',
+      defaultModel: 'previous',
+      defaultThinkingLevel: 'high',
+      subagents: { defaultModel: 'personal/worker' },
+    };
     writeFileSync(settingsPath, JSON.stringify(original));
     writeFileSync(join(dir, 'AGENTS.md'), 'existing guidance');
     const applied = run(['--setup', setup, '--model-definitions', '--pi-dir', dir]);
@@ -44,18 +48,20 @@ test('model definitions merge with the base setup without changing model selecti
     const models = JSON.parse(readFileSync(join(dir, 'models.json')));
     assert.deepEqual(models.providers[gateway].models.map(model => model.id), [neon, haiku]);
     const settings = JSON.parse(readFileSync(settingsPath));
-    for (const [key, value] of Object.entries(original)) {
-      assert.deepEqual(settings[key], value);
-    }
+    assert.equal(settings.defaultProvider, 'openai');
+    assert.equal(settings.defaultModel, 'gpt-6.2-sol');
+    assert.equal(settings.defaultThinkingLevel, original.defaultThinkingLevel);
+    assert.deepEqual(settings.subagents, original.subagents);
     assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), 'existing guidance');
   }
 });
 
-test('the base setup loads the Vertex tool-schema fix without selecting any models', () => {
+test('explicit Pi overrides take precedence over the shared default', () => {
   for (const setup of ['local', 'cloud']) {
-    const settings = loadProfile(setup)['settings.json'];
-    assert.ok(settings.extensions.includes('./plugins/vertex-ai-tool-schema-fix/index.js'));
-    assert.equal(settings.defaultModel, undefined);
+    const profile = loadProfile(setup, { 'settings.json': { defaultProvider: gateway, defaultModel: neon } });
+    assert.equal(profile['settings.json'].defaultProvider, gateway);
+    assert.equal(profile['settings.json'].defaultModel, neon);
+    assert.ok(profile['settings.json'].extensions.includes('./plugins/vertex-ai-tool-schema-fix/index.js'));
   }
 });
 

@@ -2,6 +2,8 @@
   "shared": {
     // main model/provider choices, credentials, MCP servers, ai-memory and project extensions remain machine-local.
     "settings.json": {
+      "defaultProvider": "openai",
+      "defaultModel": "gpt-6.2-sol",
       // ask before trusting a project unless a saved trust decision applies.
       "defaultProjectTrust": "ask",
       // enable codemode alongside the existing tools; keep direct tool calls available.

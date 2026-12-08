@@ -10,11 +10,12 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
 
 | Setting | Configuration |
 |---|---|
+| Default&nbsp;model | GPT-6.2 Sol via OpenAI. |
 | Codemode | Enabled alongside existing tools. |
 | MCP&nbsp;adapter | Use `pi-mcp-adapter`, not built-in MCP; no automatic sign-in or approval of model calls requested by servers. |
 | Permission&nbsp;system | Default policy is `ask`, using the `auto-review` authorizer. |
 | Automatic&nbsp;review | Review `ask` requests first; ask the user when the reviewer cannot decide. |
-| Reviewer&nbsp;defaults | Preset `codex`, provider `openai`, model `gpt-6.1-sol`. The main coding model is unchanged. |
+| Reviewer&nbsp;defaults | Preset `codex`, provider `openai`, model `gpt-6.1-sol`, independent of the main model. |
 | Project&nbsp;trust | Local: no trust paths, project need to be trusted manually. Cloud: Trust projects under `/data/home/code`. |
 
 ### Plugins
@@ -54,7 +55,7 @@ This module also adds a *guard* to this extension, it checks if `TOOLBELT_AI_MEM
 
 [Model definitions](../pi/models-definitions.json) add extra model definitions to pi so Neon + Haiku on Vercel AI Gateway can be used, cf. [Models setup](models.md).
 
-Home Manager activation merges these definitions into `<pi-dir>/models.json` (`~/.pi/agent/models.json` locally, `/data/pi/models.json` on cloud-agent) without changing the selected model or the worker settings.
+Home Manager activation merges these definitions into `<pi-dir>/models.json` (`~/.pi/agent/models.json` locally, `/data/pi/models.json` on cloud-agent). Adding these definitions does not set the main or worker model.
 
 ### Delegation instructions
 
@@ -107,7 +108,7 @@ It is installed by [`install-codespace.mjs`](../pi/scripts/install-codespace.mjs
 
 3. [apply-config.mjs](../pi/scripts/apply-config.mjs) applies config (including plugins declaration) to settings files (main `settings.json` and extensions settings files) in supplied `--pi-dir`.<br/>
   ex: `node pi/scripts/apply-config.mjs --setup cloud --pi-dir /data/pi`
-    > Use `--dry-mode` to preview changes without applying. Add `--model-definitions` to also merge the Neon and Haiku definitions without changing model selection.
+    > Use `--dry-mode` to preview changes without applying. Add `--model-definitions` to also register the Neon and Haiku virtual models.
 
 > [!WARNING]
 > pi should be stopped throughout this process.
