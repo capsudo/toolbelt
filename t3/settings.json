@@ -1,0 +1,21 @@
+{
+  "models": {
+    "defaultModelSelection": { "instanceId": "pi", "model": "default" },
+    "favorites": [
+      { "provider": "pi", "model": "openai/gpt-6.2-sol" },
+      { "provider": "pi", "model": "vercel-ai-gateway/deepseek/deepseek-v4.1-flash-1017" },
+      { "provider": "pi", "model": "vercel-ai-gateway/vmc/toolbelt-neon" },
+      { "provider": "pi", "model": "vercel-ai-gateway/vmc/toolbelt-haiku" }
+    ],
+    "providerModelPreferences": {
+      "pi": {
+        "modelOrder": [
+          "openai/gpt-6.2-sol",
+          "vercel-ai-gateway/deepseek/deepseek-v4.1-flash-1017",
+          "vercel-ai-gateway/vmc/toolbelt-neon",
+          "vercel-ai-gateway/vmc/toolbelt-haiku"
+        ]
+      }
+    }
+  }
+}

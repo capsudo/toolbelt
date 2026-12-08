@@ -16,7 +16,17 @@ Toolbelt provides a shared [pi setup](pi-setup.md)<sup>&#42;</sup> that machines
 *<sup>&#42;</sup> [cloud-agent](cloud-agent.md) uses the [cloud server configuration](../cloud-agent/hm/flake.nix); local machines use the [local Home Manager configuration](pi-setup.md#on-nix).*
 
 
-## pi launcher wrapper
+## Shared T3 settings
+
+[`toolbelt.t3` HM module](../t3/module.nix) provides shared settings for T3 (on cloud-agent or local machines):
+
+- Models:
+  - Default model = **Pi default**
+  - Favorites models: GPT-6.2 Sol, DeepSeek V4.1 Flash 1017 (Vercel AI Gateway), Gemini 4 Neon and Claude Haiku 5.5 (Toolbelt virtual models).
+
+> The module does not write T3 settings. cf. [Enable](#enable) for how ot use it.
+
+## Pi launcher wrapper
 
 [`toolbelt.t3-pi-ai-memory` HM module](../t3-pi-ai-memory/module.nix) provides a pi launcher at `$HOME/.local/bin/t3-pi-ai-memory` that does 2 things before starting pi:
 
@@ -45,7 +55,23 @@ This prevents using  the default which is git remote URL (username-repo) or fold
 
 ## Enable
 
-Import and enable `toolbelt.t3-pi-ai-memory` in HM configuration:
+### Shared T3 settings
+
+import `toolbelt.t3` in HM config merge its model preset into `userSettings`:
+
+```nix
+imports = [ inputs.toolbelt.t3 ];
+
+programs.t3code.userSettings = lib.recursiveUpdate {
+  # keep existing userSettings here
+} config.programs.toolbelt-t3.settings.models;
+```
+
+Activate Home Manager to apply the settings.
+
+### Pi launcher wrapper
+
+Import and enable `toolbelt.t3-pi-ai-memory` in HM config:
 
 ```nix
 imports = [ inputs.toolbelt.pi inputs.toolbelt.t3-pi-ai-memory ];
