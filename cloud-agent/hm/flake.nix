@@ -55,6 +55,7 @@
               piDir = "/data/pi";
               managePlugins = true;
               modelDelegationInstructions = true;
+              aiMemoryServerUrl = "http://127.0.0.1:49374";
             };
           }
         ];
