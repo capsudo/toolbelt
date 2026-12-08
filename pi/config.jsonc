@@ -4,6 +4,12 @@
     "settings.json": {
       "defaultProvider": "openai",
       "defaultModel": "gpt-6.2-sol",
+      "modelThinkingLevels": {
+        "openai/gpt-6.2-sol": "high",
+        "vercel-ai-gateway/deepseek/deepseek-v4.1-flash-1017": "high",
+        "vercel-ai-gateway/vmc/toolbelt-neon": "low",
+        "vercel-ai-gateway/vmc/toolbelt-haiku": "high"
+      },
       // ask before trusting a project unless a saved trust decision applies.
       "defaultProjectTrust": "ask",
       // enable codemode alongside the existing tools; keep direct tool calls available.

@@ -37,6 +37,26 @@ test('cloud and local setups share settings but retain separate trust', () => {
   }
 });
 
+test('both setups apply the four per-model thinking defaults and retain unrelated levels', t => {
+  for (const setup of ['local', 'cloud']) {
+    const dir = fixture(t);
+    writeJSON(dir, 'settings.json', {
+      defaultThinkingLevel: 'medium',
+      modelThinkingLevels: { 'openai/gpt-6.2-sol': 'low', 'personal/other': 'minimal' },
+    });
+    applyChanges(dir, planChanges(dir, loadProfile(setup)));
+    const settings = JSON.parse(readFileSync(join(dir, 'settings.json')));
+    assert.equal(settings.defaultThinkingLevel, 'medium');
+    assert.deepEqual(settings.modelThinkingLevels, {
+      'openai/gpt-6.2-sol': 'high',
+      'vercel-ai-gateway/deepseek/deepseek-v4.1-flash-1017': 'high',
+      'vercel-ai-gateway/vmc/toolbelt-neon': 'low',
+      'vercel-ai-gateway/vmc/toolbelt-haiku': 'high',
+      'personal/other': 'minimal',
+    });
+  }
+});
+
 test('plugin profiles merge shared definitions with the selected setup', t => {
   const dir = fixture(t);
   const shared = {
