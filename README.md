@@ -6,23 +6,23 @@ Toolbelt describes and provides **config** for tools and machines used during so
 
 ## Tools
 
-| Type | Choice | Doc | Config module | Purpose |
+| Type | Setup | Doc | Config module | Description |
 | --- | --- | --- | --- | --- |
-| coding&nbsp;agent | [pi](https://github.com/earendil-works/pi) | [pi-setup.md](docs/pi-setup.md#enable) | [toolbelt.pi](flake.nix) | defines pi-agent plugins, settings (codemode), etc |
-| models |  Neon 4 + Haiku 5.5 subagents | [models.md](docs/models.md) | in  [toolbelt.pi](flake.nix)<sup>[1]</sup> | Note |
-| ADE | [T3 code](https://github.com/pingdotgg/t3code) | t3 code / [T3-server.md](docs/t3-server.md#enable) | nix-config /  [toolbelt.t3](t3/module.nix) + [toolbelt.t3-pi-ai-memory](t3-pi-ai-memory/module.nix)  | communicate and manage coding agents |
-| IDE | VS Codium | [IDE.md](docs/IDE.md) | nix-config | manual code review |
-| version&nbsp;control | git + worktrees | [git.md](docs/git.md) | [toolbelt.git](git/module.nix) | global gitignore and worktree setup |
-| rules | hand-made Markdown files in [rules/](rules/) | [rules.md](docs/rules.md#enable) | [toolbelt.rules](flake.nix)<sup>[1]</sup> | guide/enforce the LLM output <sup>[2]</sup> and chat |
-| linter | none yet | [linter.md](docs/linter.md) | -- | guide/enforce LLM output <sup>[2]</sup> deterministically <sup>[3]</sup> |
-| instructions | hand-made Markdown files in [instructions/](instructions/) | [instructions.md](docs/instructions.md#enable) | [toolbelt.instructions](flake.nix)<sup>[1]</sup> | guide model behavior<sup>[3]</sup> |
-| skills | Choice | [skills.md](docs/skills.md#enable) | [toolbelt.skills](skills/module.nix)<sup>[4]</sup> | Note |
-| memory | [ai-memory](https://github.com/akitaonrails/ai-memory) | [memory.md](docs/memory.md#enable) | -- | shared memory across agents & self-improvement |
-| VM/Sandbox | Codespaces<sup>[5]</sup> | [virtual-machines.md](docs/virtual-machines.md) | -- | isolate the agent and reproducible build |
-| tests | -- | [test.md](docs/tests.md) | -- |  |
-| review | -- | [review.md](docs/review.md) | -- |  |
-| feature&nbsp;flagging | -- | [feature-flagging.md](docs/feature-flagging.md) | -- |  |
-| token&nbsp;optimizers | -- | [token-optimizers.md](docs/token-optimizers.md) | -- |  |
+| 🤖&nbsp;coding&nbsp;agent | [pi](https://github.com/earendil-works/pi) | [pi-setup.md](docs/pi-setup.md#enable) | [toolbelt.pi](flake.nix) | defines pi-agent plugins, settings (codemode), etc |
+| 🧠&nbsp;models |  Neon 4 + Haiku 5.5 subagents | [models.md](docs/models.md) | in  [toolbelt.pi](flake.nix)<sup>[1]</sup> | planning and code generation |
+| 🔀&nbsp;ADE | [T3 code](https://github.com/pingdotgg/t3code) | t3 code / [T3-server.md](docs/t3-server.md#enable) | nix-config /  [toolbelt.t3](t3/module.nix) + [toolbelt.t3-pi-ai-memory](t3-pi-ai-memory/module.nix)  | communicate and manage coding agents |
+| 📄&nbsp;IDE | VS Codium | [IDE.md](docs/IDE.md) | nix-config | manual code review |
+| 🏷️&nbsp;version&nbsp;control | git + worktrees | [git.md](docs/git.md) | [toolbelt.git](git/module.nix) | global gitignore and worktree setup |
+| 📕&nbsp;rules | hand-made Markdown files in [rules/](rules/) | [rules.md](docs/rules.md#enable) | [toolbelt.rules](flake.nix)<sup>[1]</sup> | guide/enforce the LLM output <sup>[2]</sup> and chat |
+| ✔️&nbsp;linter | none yet | [linter.md](docs/linter.md) | -- | guide/enforce LLM output <sup>[2]</sup> deterministically <sup>[3]</sup> |
+| 📋&nbsp;instructions | hand-made Markdown files in [instructions/](instructions/) | [instructions.md](docs/instructions.md#enable) | [toolbelt.instructions](flake.nix)<sup>[1]</sup> | guide model behavior<sup>[3]</sup> |
+| 📜&nbsp;skills | Choice | [skills.md](docs/skills.md#enable) | [toolbelt.skills](skills/module.nix)<sup>[4]</sup> | Note |
+| 💾&nbsp;memory | [ai-memory](https://github.com/akitaonrails/ai-memory) | [memory.md](docs/memory.md#enable) | -- | shared memory across agents & self-improvement |
+| 🧱&nbsp;VM/Sandbox | Codespaces<sup>[5]</sup> | [virtual-machines.md](docs/virtual-machines.md) | -- | isolate the agent and reproducible build |
+| 🧪&nbsp;tests | -- | [test.md](docs/tests.md) | -- |  |
+| 👀&nbsp;review | -- | [review.md](docs/review.md) | -- |  |
+| 🕹️&nbsp;feature&nbsp;flagging | -- | [feature-flagging.md](docs/feature-flagging.md) | -- |  |
+| 🪙&nbsp;token&nbsp;optimizers | -- | [token-optimizers.md](docs/token-optimizers.md) | -- |  |
 
 > rules/linter => how to write, instructions => what to do.
 
@@ -34,11 +34,11 @@ Toolbelt describes and provides **config** for tools and machines used during so
 
 ## Machines
 
-| Type | Choice | Doc | Config module | Purpose |
+| Type | Setup | Doc | Config module | Description |
 | --- | --- | --- | --- | --- |
-| workstation(s) | nixos | --- | --- | agents management, code review |
-| loud‑agent | docker container | [cloud-agent.md](docs/cloud-agent.md) | [Dockerfile](/cloud-agent/Dockerfile) + [flake.nix](/cloud-agent/hm/flake.nix) | coding-agent |
-| containers | codespaces<sup>[1]</sup> | - | [dotfiles](https://github.com/capsudo/dotfiles)| development, testing, building |
+| 💻&nbsp;workstation(s) | nixos/GNOME | --- | --- | agents management, code review |
+| ☁️&nbsp;cloud‑agent | docker container | [cloud-agent.md](docs/cloud-agent.md) | [Dockerfile](/cloud-agent/Dockerfile) + [flake.nix](/cloud-agent/hm/flake.nix) | coding-agent |
+| 📦&nbsp;containers | codespaces<sup>[1]</sup> | - | [dotfiles](https://github.com/capsudo/dotfiles)| development, testing, building |
 
 [1] GitHub.<br/>
 
