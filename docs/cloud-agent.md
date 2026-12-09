@@ -64,11 +64,20 @@ To use it instead of the default `/usr/bin/tini -g -- /opt/cloud-agent/entrypoin
 
 The same alternative server is used after an explicitly requested application shutdown, while the image or settings are changed. HTTP 503 is returned while the ownership directory exists, and HTTP 200 when it is absent. Neither response means the applications are running. Restoring normal startup requires clearing the command override and, if a shutdown was requested, removing the restart-block directory after confirming the old processes have stopped.
 
-### `toolbelt` nix module
+### Home manager
 
-#### HM configuration
+The image installs the `nix` and `home-manager` CLIs.<br/>
+`nix` builds the config and `home-manager` activates it.
 
-Home Manager installs the [T3 server from Numtide](../cloud-agent/hm/flake.nix) without the desktop app or extra agent CLIs. If T3 is missing at startup, the container reports **setup pending** and starts the services once T3 is installed.
+On first startup and after replacement, the container activates Home Manager. If activation fails, check `/data/logs/home-manager.log`, fix the error and restart to retry.
+
+### T3 server
+
+Home Manager installs the [T3 server](../cloud-agent/hm/flake.nix)<sup>[1]</sup> from [Numtide/llm-agent](https://github.com/numtide/llm-agents.nix).
+
+> T3 is launched after HM activation.
+
+### `toolbelt` nix module in HM config
 
 The HM configuration [hm/flake.nix](../cloud-agent/hm/flake.nix) imports:
 - [`toolbelt-pi` module](../pi/module.nix) with:
@@ -80,20 +89,19 @@ The HM configuration [hm/flake.nix](../cloud-agent/hm/flake.nix) imports:
 - [`toolbelt-rules` module](../rules/module.nix)
 - [`toolbelt-instructions` module](../instructions/module.nix) for `/data/pi/AGENTS.md`.
 
-> The flake is copied to `/data/home/.config/home-manager/` on startup, but the configuration is not activated.
+> The flake is copied to `/data/home/.config/home-manager/` on startup.
 
-#### ai-memory client setup
+[1] it's t3 code server, not the desktop app and without extra agent CLIs.
+
+### ai-memory client setup
 
 Place the pi ai-memory client token at `/data/pi/ai-memory/client-token` (with mode `0600`, owned by `node`).
 
 > This file stays on `/data` after container replacement.
 
-#### activate the configuration
+### update the configuration
 
-The image installs the `nix` and `home-manager` CLIs.<br/>
-`nix` builds the config and `home-manager` activates it.
-
-To **setup** on a new container or to **update** `toolbelt` module, run those 2 commands, both as user `node` (UID 1000):
+To update the Toolbelt configuration manually, run both commands as `node` (UID 1000):
 
 1. update flake input:  `nix flake update toolbelt --flake ~/.config/home-manager`
 
@@ -101,4 +109,4 @@ To **setup** on a new container or to **update** `toolbelt` module, run those 2 
 
 2. build and activate the config: `home-manager switch --flake ~/.config/home-manager#cloud-agent`. Accept the Numtide cache settings if prompted.
 
-	> `/nix` is not on the persistent volume. Run activation again after container replacement, not after a restart of the same container.
+	> Manual activation is not needed after a container replacement; it runs automatically.

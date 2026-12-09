@@ -79,7 +79,13 @@ test('the hosting health check stays up while Home Manager activation is pending
     assert.deepEqual(await health.json(), { ready: false, setupPending: true });
     const page = await fetch(origin);
     assert.equal(page.status, 503);
-    assert.match(await page.text(), /home-manager switch/);
+    assert.match(await page.text(), /Home Manager is activating/);
+
+    summary = { ...summary, setupFailed: true };
+    const failed = await fetch(origin);
+    assert.equal(failed.status, 503);
+    assert.match(await failed.text(), /activation failed.*home-manager\.log/);
+    assert.equal((await fetch(`${origin}/healthz`)).status, 200);
 
     summary = { ready: true };
     const ready = await fetch(`${origin}/healthz`);

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn, execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, request as proxyRequest } from 'node:http';
 import { connect } from 'node:net';
 import { join } from 'node:path';
@@ -123,7 +123,8 @@ async function inspectPi(logDirectory) {
 }
 
 const execute = promisify(execFile);
-const activationCommand = 'home-manager switch --flake ~/.config/home-manager#cloud-agent';
+const activationCommand = ['home-manager', 'switch', '--flake', '/data/home/.config/home-manager#cloud-agent', '--option', 'accept-flake-config', 'true'];
+const activationMarker = '/nix/var/nix/profiles/.cloud-agent-home-manager-activated';
 
 async function readT3Version() {
   try {
@@ -144,12 +145,16 @@ export function createProxy(getSummary) {
   const proxy = createServer((request, response) => {
     const summary = getSummary();
     if (request.url === '/healthz') {
-      // keep the hosting health check satisfied while the container waits for manual activation.
+      // keep the hosting health check satisfied while the worker is being set up.
       response.writeHead(summary.ready || summary.setupPending ? 200 : 503, { 'Content-Type': 'application/json' });
       response.end(JSON.stringify(summary));
     } else if (!summary.ready) {
       response.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
-      response.end(summary.setupPending ? `T3 is not installed. Run as node: ${activationCommand}\n` : 'Applications are starting.\n');
+      if (summary.setupPending) {
+        response.end(summary.setupFailed ? 'Home Manager activation failed. Check /data/logs/home-manager.log; fix the error and restart to retry.\n' : 'Home Manager is activating the worker configuration.\n');
+      } else {
+        response.end('Applications are starting.\n');
+      }
     } else {
       const upstream = proxyRequest({ hostname: '127.0.0.1', port: 3773, method: request.method, path: request.url, headers: request.headers }, reply => {
         response.writeHead(reply.statusCode ?? 502, reply.headers);
@@ -204,19 +209,31 @@ async function main() {
 
   // 2. keep the container reachable while waiting for T3 to become available.
   try {
-    let t3Version = await readT3Version();
-    if (t3Version === null) {
-      summary.setupPending = true;
-      emit('setup-pending', { message: `T3 is not installed. Run as node: ${activationCommand}` });
-    }
+    let t3Version = existsSync(activationMarker) ? await readT3Version() : null;
+    if (stopping) { return; }
+    summary.setupPending = t3Version === null;
     proxy = createProxy(() => summary).listen(8080, '0.0.0.0');
 
-    // wait in the same container so a provider restart cannot discard the new /nix store.
-    while (t3Version === null && !stopping) {
-      await delay(2000);
-      t3Version = await readT3Version();
+    if (t3Version === null) {
+      rmSync(activationMarker, { force: true });
+      emit('home-manager-activation-started');
+      const activation = startService('home-manager', activationCommand, logDirectory);
+      services.push(activation);
+      const result = await activation.closed.catch(error => ({ code: null, errorCode: error.code }));
+      services.pop();
+      if (stopping) { return; }
+      if (result.code === 0) { t3Version = await readT3Version(); }
+      if (stopping) { return; }
+      if (t3Version === null) {
+        summary.setupFailed = true;
+        emit('home-manager-activation-failed', { exitCode: result.code, errorCode: result.errorCode, logPath: activation.logPath });
+        return;
+      }
+
+      // keep the marker under /nix so a replacement with an empty store activates again.
+      writeFileSync(activationMarker, '', { mode: 0o600 });
+      emit('home-manager-activation-finished');
     }
-    if (stopping) { return; }
     summary.setupPending = false;
 
     // 3. prepare application state and install the pi memory extension before starting services.
