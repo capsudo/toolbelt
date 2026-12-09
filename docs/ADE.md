@@ -1,8 +1,10 @@
-# T3 server
+# Agentic Development Environment
 
-T3 Code server makes a machine available to T3 Code Desktop as a linked environment.
+ADE config shared by worstations and cloud-agent.
 
 ## Summary
+
+T3 Code server makes a machine available to T3 Code Desktop as a linked environment.
 
 T3 Code Desktop runs on local machines, it connects to its embedded local T3 server for local threads, and can also connect to other T3 servers.<br/>
 Each T3 server manages the threads and the agents running on the connected machine.<br/>

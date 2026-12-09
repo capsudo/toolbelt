@@ -1,4 +1,4 @@
-# Git setup
+# Version control
 
 Gitignore commonly ignored files and extra paths to gitignore + symlink on worktree creation (from main to auxiliary).
 

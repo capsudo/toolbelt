@@ -1,4 +1,4 @@
-### VM/Sandbox
+# Sandbox
 
 ## Terminology
 
