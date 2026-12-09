@@ -1,5 +1,7 @@
 # Syntax rules
 
+Guiderail agent chat and code output (comments and documentation) to make it human-readable.
+
 ## Location and organization
 
 [rules/](../rules/) contains syntax rules: how to write code, comments, documentation and chat replies. Use [rule-template.md](../rules/rule-template.md) for new rules. Keep active rules directly in `rules/`. The template and subfolders such as `rules/WIP/` are not included in `AGENTS.md`.
