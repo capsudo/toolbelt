@@ -10,18 +10,18 @@ Editor features for reviewing code and working across Git worktrees.
 
 | Feature | VS&nbsp;Code +<br>[Worktree Switcher](https://marketplace.visualstudio.com/items?itemName=SumontaSahaMridul.worktree-switcher)<br>(SumontaSahaMridul) | VSCodium +<br>[Worktree Switcher](https://open-vsx.org/extension/el3ssar/worktree-switcher)<br>(el3ssar) | VSCodium +<br>[Easy Worktree Switcher](https://open-vsx.org/extension/rakshit087/easy-worktree-switcher) | VSCodium +<br>[Git Worktree Manager](https://open-vsx.org/extension/jackiotyu/git-worktree-manager) | [Zed](https://zed.dev/docs/git#git-worktrees)<br>(built-in) |
 | --- | --- | --- | --- | --- | --- |
-| **Switch worktrees** | | | | | |
+| **Switch&nbsp;worktrees** | | | | | |
 | `Ctrl+R` style picker | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Fast switch<sup>[1]</sup> | ❌ reloads | ❌ adds folders | ❌ new window | ❌ reloads | ✅ |
 | Show changed files in the picker | ✔️ count only | — | ❌ | ❌ | — |
-| **Worktree creation** | | | | | |
+| **Worktree&nbsp;creation** | | | | | |
 | Create worktree + branch<sup>[2]</sup> | ✅ | ✅ | ❌ detached HEAD | ✅ | ❌ detached HEAD |
 | Auto switch to worktree | ✔️ prompt option | — | ❌ new window | ❌ switch separately | — |
 | Auto hyphened branch name | ❌ | — | ❌ folder name only | ✅ | ❌ branch created separately |
-| **Worktree name** | | | | | |
+| **Worktree&nbsp;name** | | | | | |
 | Rename worktree | ❌ | — | ✅<sup>[3]</sup> | ✅ **Move Worktree**<sup>[3]</sup> | — |
 | Display name<sup>[4]</sup> | ❌ | — | ❌ | ✔️ label template, not per-worktree aliases | — |
-| **Worktree deletion** | | | | | |
+| **Worktree&nbsp;deletion** | | | | | |
 | Delete branch with worktree | ❌ | — | ❌ |  ✔️<sup>[5]</sup> | ❌ separate action |
 
 
