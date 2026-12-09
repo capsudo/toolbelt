@@ -52,8 +52,8 @@
   "workstation": {
     // no additional trust paths; keep the workstation's existing trust decisions.
   },
-  "cloud": {
-    // trust projects below this directory; change the path to match the cloud machine's project parent.
+  "worker": {
+    // trust projects below this directory; change the path to match the worker's project parent.
     "trust.json": {
       "/data/home/code": true
     }

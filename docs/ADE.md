@@ -1,6 +1,6 @@
 # Agentic Development Environment
 
-ADE config for cloud-agent/workstation.
+ADE config for workers/workstation.
 
 ## Summary
 
@@ -13,14 +13,14 @@ Each connected machine is called *linked environment*.
 The agents running on each machine have their own configuration, each machine has its own providers, T3 Code Desktop does not control that.<br/>
 Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines can "import".
 
-![T3 processes and pi configuration on the workstation and cloud-agent](t3-server-diagram.svg)
+![T3 processes and pi configuration on the workstation and worker](t3-server-diagram.svg)
 
-*<sup>&#42;</sup> [cloud-agent](cloud-agent.md) uses the [cloud server configuration](../cloud-agent/hm/flake.nix); workstations use the [Home Manager configuration](harness.md#on-nix).*
+*<sup>&#42;</sup> [cloud-agent](cloud-agent.md) uses the [worker server configuration](../cloud-agent/hm/flake.nix); workstations use the [Home Manager configuration](harness.md#on-nix).*
 
 
 ## Shared T3 settings
 
-[`toolbelt.t3` HM module](../t3/module.nix) provides shared settings for T3 (on cloud-agent/workstation):
+[`toolbelt.t3` HM module](../t3/module.nix) provides shared settings for T3 (on workers/workstation):
 
 - Models:
   - Default model = **Pi default**

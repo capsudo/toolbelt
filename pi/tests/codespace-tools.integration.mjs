@@ -13,7 +13,8 @@ test('registered tools require a trusted project and use the selected Codespace'
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const projects = join(temp, 'code');
   const anchor = join(projects, 'demo');
-  const mapping = join(anchor, '.pi', 'cloud-project.json');
+  const mapping = join(anchor, '.pi', 'worker-project.json');
+  const legacyMapping = join(anchor, '.pi', 'cloud-project.json');
   const gh = join(temp, 'gh');
   mkdirSync(dirname(mapping), { recursive: true });
   writeFileSync(gh, '#!/bin/sh\n[ "$3" = "-c" ] && [ "$4" = "demo-abc" ] || exit 255\nprintf "%s\\n" "$@"\n', { mode: 0o700 });
@@ -44,9 +45,19 @@ test('registered tools require a trusted project and use the selected Codespace'
   start(true);
   await assert.rejects(operation, /missing or invalid/i);
 
-  writeFileSync(mapping, JSON.stringify({
+  const data = JSON.stringify({
     project: 'demo', repository: 'owner/demo', codespace: 'demo-abc', remoteCwd: '/workspaces/demo', gh,
-  }));
+  });
+  writeFileSync(legacyMapping, data);
+  start(true);
+  assert.equal((await operation()).exitCode, 0);
+
+  writeFileSync(mapping, '{}');
+  start(true);
+  await assert.rejects(operation, /missing or invalid/i);
+
+  writeFileSync(mapping, data);
+  writeFileSync(legacyMapping, '{}');
   start(true);
   const success = await operation();
   assert.equal(success.exitCode, 0);

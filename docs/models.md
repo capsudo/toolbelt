@@ -24,7 +24,7 @@ GPT-6.2 Sol/Astra are the best models that can be used on subscription with pi.
 => Neon + Haiku (on Vercel AI gateway)
 
 - **Main thread:** Gemini 4 Neon (`low` default; `high` when needed).
-- **Worker subagents:** Claude Haiku 5.5 (`medium`), using `pi-subagents` for delegation.
+- **Worker<sup>[1]</sup> subagents:** Claude Haiku 5.5 (`medium`), using `pi-subagents` for delegation.
 - **Provider:** [Vercel AI Gateway](https://vercel.com/docs/ai-gateway).
 
 > The main model is responsible for documentation and comments, even when code is written by sub-agents.
@@ -37,7 +37,10 @@ Main reasons for this setup and models choice:
 
 **Quality/cost compromise:** Clearly defined tasks are delegated to cheaper Haiku 5.5 via `pi-subagents` while the more expensive model (Neon) is used on the main thread, cf. [Pricing](#pricing).
 
-> GPT-6.1 Terra can be added later as a middle worker if the gap between Neon `low` and `high` matters (`medium` on Neon is not a good trade-off).
+> GPT-6.1 Terra can be added later as a middle worker<sup>[1]</sup> if the gap between Neon `low` and `high` matters (`medium` on Neon is not a good trade-off).
+
+[1] *worker* means a delegated subagent. This is different then the "worker" machine type or `setup = "worker"`.
+
 
 ## Vercel setup
 
@@ -64,11 +67,15 @@ Use **Provider Only** (not Provider Order), leave **Model Fallbacks** empty, **F
 
 > With `eu` region pinned, Vertex AI is required because EU inference is not served on direct `google` or `anthropic` routes.
 
-## Use this setup on pi
+## Enable
 
-The toolbelt Pi module merges [models-definitions.json](../pi/models-definitions.json) into `<pi-dir>/models.json` during Home Manager activation. This makes Neon and Haiku available without selecting either as the main or worker model. To use custom virtual model slugs, set `programs.toolbelt-pi.modelProfileVirtualModels.neon` and `.haiku` to the corresponding `vmc/<slug>` IDs.
+Use this setup on pi
 
-The [delegation instructions](pi-setup.md#delegation-instructions) are enabled separately. If you also want to select Neon as the default and configure Haiku as the worker, stop Pi and run `node pi/scripts/apply-config.mjs --model-profile neon-haiku --pi-dir /data/pi`. Substitute your Pi directory and pass `--neon-model-id` or `--haiku-model-id` if you use custom IDs. This command does not write `AGENTS.md`. To keep Neon as the pi default across subsequent Home Manager activations, set `defaultProvider` and `defaultModel` in `programs.toolbelt-pi.overrides."settings.json"`.
+The toolbelt Pi module merges [models-definitions.json](../pi/models-definitions.json) into `<pi-dir>/models.json` during Home Manager activation. This makes Neon and Haiku available without selecting either as the main or worker<sup>[1]</sup> model. To use custom virtual model slugs, set `programs.toolbelt-pi.modelProfileVirtualModels.neon` and `.haiku` to the corresponding `vmc/<slug>` IDs.
+
+The [delegation instructions](pi-setup.md#delegation-instructions) are enabled separately. If you also want to select Neon as the default and configure Haiku as the worker<sup>[1]</sup>, stop Pi and run `node pi/scripts/apply-config.mjs --model-profile neon-haiku --pi-dir /data/pi`. Substitute your Pi directory and pass `--neon-model-id` or `--haiku-model-id` if you use custom IDs. This command does not write `AGENTS.md`. To keep Neon as the pi default across subsequent Home Manager activations, set `defaultProvider` and `defaultModel` in `programs.toolbelt-pi.overrides."settings.json"`.
+
+[1] *worker* means a delegated subagent. This is different then the "worker" machine type or `setup = "worker"`.
 
 ### Login
 

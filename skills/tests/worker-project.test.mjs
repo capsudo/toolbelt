@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { anchor, readMapping } from '../cloud-project/scripts/project.mjs';
+import { anchor, readMapping } from '../worker-project/scripts/project.mjs';
 
 test('a neutral mapping path does not require pi settings', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-mapping-'));
@@ -40,8 +40,9 @@ test('the CLI works through a Home Manager skill symlink', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-skill-link-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const mapping = join(temp, 'mapping.json');
-  const installed = join(temp, 'cloud-project');
-  symlinkSync(fileURLToPath(new URL('../cloud-project', import.meta.url)), installed);
+  const installed = join(temp, 'worker-project');
+  symlinkSync(fileURLToPath(new URL('../worker-project', import.meta.url)), installed);
+  assert.match(readFileSync(join(installed, 'SKILL.md'), 'utf8'), /^name: worker-project$/m);
 
   execFileSync(process.execPath, [join(installed, 'scripts', 'project.mjs'), 'anchor', 'owner/demo', 'demo', mapping]);
   assert.equal(readMapping(mapping).project, 'demo');

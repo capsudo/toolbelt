@@ -22,26 +22,26 @@ let
     ];
   }).config;
   workstationPiDir = "/home/fixture/.pi/agent";
-  cloudPiDir = "/data/pi";
+  workerPiDir = "/data/pi";
   extension = "extensions/ai-memory-pi.ts";
   enabled = evaluate { piDir = workstationPiDir; settings.aiMemoryServerUrl = url; };
   disabled = evaluate { piDir = workstationPiDir; };
-  outside = evaluate { piDir = cloudPiDir; settings.aiMemoryServerUrl = url; };
-  outsideDisabled = evaluate { piDir = cloudPiDir; };
+  outside = evaluate { piDir = workerPiDir; settings.aiMemoryServerUrl = url; };
+  outsideDisabled = evaluate { piDir = workerPiDir; };
   generated = enabled.home.file."${workstationPiDir}/${extension}".source;
   outsideHook = outside.home.activation.toolbeltPiAiMemory.data;
   # exercise the real activation code without writing to /data/pi
   activateOutside = pkgs.writeShellScript "activate-pi-ai-memory-fixture" ''
     set -eu
     run() { "$@"; }
-    ${builtins.replaceStrings [ (pkgs.lib.escapeShellArg "${cloudPiDir}/${extension}") ] [ "\"$PWD/outside-pi/${extension}\"" ] outsideHook}
+    ${builtins.replaceStrings [ (pkgs.lib.escapeShellArg "${workerPiDir}/${extension}") ] [ "\"$PWD/outside-pi/${extension}\"" ] outsideHook}
   '';
 in
 assert disabled.programs.toolbelt-pi.aiMemoryServerUrl == null;
 assert !(disabled.home.file ? "${workstationPiDir}/${extension}");
-assert !(outside.home.file ? "${cloudPiDir}/${extension}");
+assert !(outside.home.file ? "${workerPiDir}/${extension}");
 assert !(outsideDisabled.home.activation ? toolbeltPiAiMemory);
-assert pkgs.lib.hasInfix "${cloudPiDir}/${extension}" outsideHook;
+assert pkgs.lib.hasInfix "${workerPiDir}/${extension}" outsideHook;
 assert pkgs.lib.hasInfix (builtins.unsafeDiscardStringContext "${generated}") outsideHook;
 {
   inherit generated;

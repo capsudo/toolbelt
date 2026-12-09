@@ -35,5 +35,5 @@
     }
   },
   "workstation": {},
-  "cloud": {}
+  "worker": {}
 }

@@ -32,18 +32,18 @@ Generic repeated names such as `shared.json`, `default.nix`, or `README.md` are 
 **Bad**
 ```text
 pi/config/shared.json
-pi/config/cloud.json
-pi/config/local.json
+pi/config/worker.json
+pi/config/workstation.json
 pi/plugins/shared.json
-pi/plugins/cloud.json
-pi/plugins/local.json
+pi/plugins/worker.json
+pi/plugins/workstation.json
 ```
 An open `shared.json` tab doesn't show whether it belongs to `config` or `plugins`, and the extra directories add depth for very small files.
 
 **Good**
 ```text
-pi/config.json    # nested shared, cloud, and local sections
-pi/plugins.json   # nested shared, cloud, and local sections
+pi/config.json    # nested shared, worker, and workstation sections
+pi/plugins.json   # nested shared, worker, and workstation sections
 ```
 Each tab name is unambiguous, the tree is shallower, and both files remain small enough to read easily.
 

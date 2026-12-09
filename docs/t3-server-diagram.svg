@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 788 346" width="788" height="346" role="img" aria-labelledby="title description">
   <title id="title">T3 processes and pi configuration</title>
-  <desc id="description">T3 Code Desktop connects to the embedded T3 server on the workstation and to the T3 server on cloud-agent. Each server starts a pi agent with its own configuration. Both config boxes receive the shared Toolbelt pi setup.</desc>
+  <desc id="description">T3 Code Desktop connects to the embedded T3 server on the workstation and to the T3 server on worker. Each server starts a pi agent with its own configuration. Both config boxes receive the shared Toolbelt pi setup.</desc>
   <style>
     svg {
       color-scheme: light dark;
@@ -48,7 +48,7 @@
   <rect class="machine" x="16" y="8" width="248" height="330" rx="6"/>
   <rect class="machine" x="524" y="8" width="248" height="330" rx="6"/>
   <text x="140" y="33">workstation</text>
-  <text x="648" y="33">cloud-agent</text>
+  <text x="648" y="33">worker</text>
 
   <path class="connection" d="M140 94V146"/>
   <path class="connection" d="M140 120H648V146"/>
@@ -74,7 +74,7 @@
   <path class="process" d="M542 288V246Q542 242 546 242H750Q754 242 754 246V288"/>
   <rect class="config" x="542" y="288" width="212" height="28"/>
   <text x="648" y="271">pi agent</text>
-  <text class="config-label" x="648" y="306">cloud config</text>
+  <text class="config-label" x="648" y="306">worker config</text>
 
   <rect class="config" x="288" y="280" width="212" height="44" rx="4"/>
   <text x="394" y="308">shared toolbelt pi setup</text>

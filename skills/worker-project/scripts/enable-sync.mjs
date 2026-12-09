@@ -20,14 +20,18 @@ const ssh = (command, input) => execFileSync(cli, ['codespace', 'ssh', '-c', cs,
 try {
   // Refresh the idempotent worker before initialization; never overwrite existing user rclone configs.
   ssh(`python3 - ${quote(config.repository)} ${quote(project)}`, readFileSync(join(here, 'prepare-codespace.py')));
-  const receive = "import os,pathlib,sys; os.umask(0o077); p=pathlib.Path.home()/'.config/rclone/cloud-projects.conf'; p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(sys.stdin.buffer.read()); p.chmod(0o600)";
+  const receive = "import os,pathlib,sys; os.umask(0o077); d=pathlib.Path.home()/'.config/rclone'; p=d/'worker-projects.conf'; legacy=d/'cloud-projects.conf'; p=legacy if not p.exists() and legacy.exists() else p; d.mkdir(parents=True,exist_ok=True); p.write_bytes(sys.stdin.buffer.read()); p.chmod(0o600)";
   ssh(`python3 -c ${quote(receive)}`, readFileSync(credentialFile));
   const state = `/workspaces/.codesync/${project}`;
   const root = config.remoteCwd;
   const remote = `pcloud:codesync/${project}`;
   const script = `set -euo pipefail
 RCLONE="$HOME/.local/bin/rclone"
-CONFIG="$HOME/.config/rclone/cloud-projects.conf"
+CONFIG="$HOME/.config/rclone/worker-projects.conf"
+LEGACY_CONFIG="$HOME/.config/rclone/cloud-projects.conf"
+if [[ ! -e "$CONFIG" && -e "$LEGACY_CONFIG" ]]; then
+  CONFIG="$LEGACY_CONFIG"
+fi
 WORKER="$HOME/.local/bin/codesync-${project}"
 "$RCLONE" mkdir ${quote(remote)} --config "$CONFIG"
 if [[ ! -f ${quote(state + '/initialized')} ]]; then

@@ -20,7 +20,7 @@ Container for Pi agent + T3 Code server + ai-memory server (reachable through Ta
 
 All services run in one container to keep hosting costs down (most managed container hosting providers charge per container).<br/>One persistent volume is mounted at `/data` for application state, credentials and private logs.
 
-[![Connections between the T3 Code app, T3 Connect, and the cloud container; Pi connects to ai-memory through its extension, while approved ai-memory clients connect through Tailscale.](../cloud-agent/docs/stack.png)](../cloud-agent/docs/stack.svg)
+[![Connections between the T3 Code app, T3 Connect, and the worker container; Pi connects to ai-memory through its extension, while approved ai-memory clients connect through Tailscale.](../cloud-agent/docs/stack.png)](../cloud-agent/docs/stack.svg)
 
 | Listener / endpoint | Access and purpose |
 | --- | --- |
@@ -70,7 +70,7 @@ The same alternative server is used after an explicitly requested application sh
 
 The HM configuration [hm/flake.nix](../cloud-agent/hm/flake.nix) imports:
 - [`toolbelt-pi` module](../pi/module.nix) with:
-	- `setup = "cloud"`,
+	- `setup = "worker"`,
 	- `piDir = "/data/pi"`,
 	- `managePlugins = true`,
 	- `modelDelegationInstructions = true`.

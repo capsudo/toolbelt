@@ -16,10 +16,10 @@
 
 Each project's source code live in a github codespace, "attached" to corresponding repo.<br/>
 on cloud-agent machine itself the project/workspace folder (/data/home/code/PROJECT_NAME) only contains codespace connection files or temp files.<br/>
-It's described in a [cloud-project skill](../skills/cloud-project/SKILL.md)<br/>
+It's described in a [worker-project skill](../skills/worker-project/SKILL.md)<br/>
 building happens in codespace.<br/>
 
-the cloud-agent runs on host, not in codespace, but the shells commands it sends ar exectued in the codespace<br/>
+> The agent runs on worker, not in codespace, but the shells commands it sends are exectued in the codespace<br/>
 it "starts" and communicate with the codespaces using GH CLI
 
 ## Investigations

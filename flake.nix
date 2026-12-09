@@ -1,5 +1,5 @@
 {
-  description = "pi setup for cloud-agent/workstation";
+  description = "pi setup for workers/workstation";
 
   outputs = _: {
     pi = import ./pi/module.nix;

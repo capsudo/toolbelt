@@ -32,7 +32,7 @@ let
       };
     };
   };
-  # The JSON manifest also supplies cloud provisioning with the same repository-relative patches.
+  # The JSON manifest also supplies worker provisioning with the same repository-relative patches.
   # npm-fixes.nix preserves the original fix explanations and commands for reference only.
   patchPaths = name: map (path: ../.. + "/${path}") (pluginSpecs.patches.${name} or [ ]);
   extraDependencies = lib.optionalAttrs (npmSpecs ? "@mzwing/pi-permission-auto-review") {
@@ -88,7 +88,7 @@ let
     path = package;
   }) (packages // extensions);
 in
-assert lib.assertMsg (builtins.elem setup [ "cloud" "workstation" ]) "Choose setup cloud or workstation.";
+assert lib.assertMsg (builtins.elem setup [ "worker" "workstation" ]) "Choose setup worker or workstation.";
 
 assert lib.assertMsg (
   !(npmSpecs ? "@mzwing/pi-permission-auto-review") || npmSpecs ? "@gotgenes/pi-permission-system"

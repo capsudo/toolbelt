@@ -73,14 +73,16 @@ test('export includes scripts, locks and patches without installing anything', t
 
   const missingPiDir = join(dir, 'missing-pi');
   mkdirSync(join(missingPiDir, 'plugins'), { recursive: true });
-  writeFileSync(join(missingPiDir, 'plugins/.toolbelt-plugins.json'), JSON.stringify({ setup: 'cloud' }));
-  const check = spawnSync(process.execPath, [join(exported, 'pi/scripts/check-plugins.mjs'), missingPiDir], { encoding: 'utf8' });
-  assert.equal(check.status, 1);
-  // an empty target fails on its first package, not on locating the verifier's shared manifest.
-  assert.ok(check.stderr.includes(join(missingPiDir, 'plugins', Object.keys(specs.packages)[0], 'package.json')), check.stderr);
-  assert.equal(existsSync(join(missingPiDir, 'settings.json')), false);
+  for (const setup of ['worker', 'cloud']) {
+    writeFileSync(join(missingPiDir, 'plugins/.toolbelt-plugins.json'), JSON.stringify({ setup }));
+    const check = spawnSync(process.execPath, [join(exported, 'pi/scripts/check-plugins.mjs'), missingPiDir], { encoding: 'utf8' });
+    assert.equal(check.status, 1);
+    // an empty target fails on its first package, not on locating the verifier's shared manifest.
+    assert.ok(check.stderr.includes(join(missingPiDir, 'plugins', Object.keys(specs.packages)[0], 'package.json')), check.stderr);
+    assert.equal(existsSync(join(missingPiDir, 'settings.json')), false);
+  }
 
-  for (const setup of ['cloud', 'workstation']) {
+  for (const setup of ['worker', 'workstation']) {
     assert.ok(profile[setup]);
     assert.deepEqual(profiles[setup], {});
     const piDir = join(dir, `preview-${setup}`);
@@ -89,18 +91,18 @@ test('export includes scripts, locks and patches without installing anything', t
     assert.equal(existsSync(piDir), false);
   }
 
-  profiles.cloud = { packages: { 'cloud-only-fixture': '1.0.0' } };
+  profiles.worker = { packages: { 'worker-only-fixture': '1.0.0' } };
   writeFileSync(join(exported, 'pi/plugins.json'), JSON.stringify(profiles));
-  profile.cloud['settings.json'] = { fixtureSetup: 'cloud' };
+  profile.worker['settings.json'] = { fixtureSetup: 'worker' };
   writeFileSync(join(exported, 'pi/config.jsonc'), JSON.stringify(profile));
 
-  for (const setup of ['cloud', 'workstation']) {
+  for (const setup of ['worker', 'workstation']) {
     const output = join(dir, `${setup}-profile.json`);
     const result = spawnSync(process.execPath, [join(exported, 'pi/scripts/apply-config.mjs'), '--setup', setup, '--output', output], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     const settings = JSON.parse(readFileSync(output))['settings.json'];
-    assert.equal(settings.packages.includes('./plugins/cloud-only-fixture'), setup === 'cloud');
-    assert.equal(settings.fixtureSetup, setup === 'cloud' ? 'cloud' : undefined);
+    assert.equal(settings.packages.includes('./plugins/worker-only-fixture'), setup === 'worker');
+    assert.equal(settings.fixtureSetup, setup === 'worker' ? 'worker' : undefined);
     assert.equal(settings.codemode.mode, 'on');
   }
 
@@ -113,16 +115,16 @@ test('exported runtime generates standalone registration from the selected plugi
   exportRuntime(exported);
   const path = join(exported, 'pi/plugins.json');
   const profiles = JSON.parse(readFileSync(path));
-  profiles.cloud.findSkills = profiles.shared.findSkills;
+  profiles.worker.findSkills = profiles.shared.findSkills;
   delete profiles.shared.findSkills;
   writeFileSync(path, JSON.stringify(profiles));
 
-  for (const setup of ['cloud', 'workstation']) {
+  for (const setup of ['worker', 'workstation']) {
     const output = join(dir, `${setup}.json`);
     const result = spawnSync(process.execPath, [join(exported, 'pi/scripts/apply-config.mjs'), '--setup', setup, '--output', output], { cwd: dir, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     const settings = JSON.parse(readFileSync(output))['settings.json'];
-    assert.equal(settings.extensions.includes('./plugins/pi-find-skills'), setup === 'cloud');
+    assert.equal(settings.extensions.includes('./plugins/pi-find-skills'), setup === 'worker');
     assert.equal(settings.packages.length, Object.keys(profiles.shared.packages).length);
     assert.ok(settings.extensions.includes('-builtin:mcp'));
     assert.ok(settings.extensions.includes('+builtin:codemode'));
@@ -131,7 +133,7 @@ test('exported runtime generates standalone registration from the selected plugi
 
 test('staging refuses an occupied destination without starting installation', async t => {
   const dir = fixture(t);
-  await assert.rejects(preparePlugins(dir, 'cloud'), /must not already exist/);
+  await assert.rejects(preparePlugins(dir, 'worker'), /must not already exist/);
 });
 
 

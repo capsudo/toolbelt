@@ -8,7 +8,8 @@ import { loadPlugins } from './apply-config.mjs';
 const root = resolve(process.argv[2] ?? '');
 assert.ok(process.argv[2], 'Usage: node pi/scripts/check-plugins.mjs PI_DIRECTORY');
 const installed = JSON.parse(readFileSync(join(root, 'plugins/.toolbelt-plugins.json')));
-const specs = loadPlugins(installed.setup);
+// existing worker receipts may still use the old setup name.
+const specs = loadPlugins(installed.setup === 'cloud' ? 'worker' : installed.setup);
 
 for (const [name, version] of Object.entries(specs.packages)) {
   const dir = join(root, 'plugins', name);

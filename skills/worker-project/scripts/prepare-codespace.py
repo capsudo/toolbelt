@@ -57,7 +57,6 @@ state.mkdir(parents=True, exist_ok=True)
 state.chmod(0o700)
 config_dir = Path.home() / '.config/rclone'
 config_dir.mkdir(parents=True, exist_ok=True)
-config = config_dir / 'cloud-projects.conf'
 worker = bin_dir / f'codesync-{project}'
 script = r'''#!/usr/bin/env bash
 set -euo pipefail
@@ -65,7 +64,11 @@ umask 077
 ROOT=__ROOT__
 STATE=__STATE__
 RCLONE="$HOME/.local/bin/rclone"
-CONFIG="$HOME/.config/rclone/cloud-projects.conf"
+CONFIG="$HOME/.config/rclone/worker-projects.conf"
+LEGACY_CONFIG="$HOME/.config/rclone/cloud-projects.conf"
+if [[ ! -e "$CONFIG" && -e "$LEGACY_CONFIG" ]]; then
+  CONFIG="$LEGACY_CONFIG"
+fi
 REMOTE=__REMOTE__
 mkdir -p "$STATE"
 case "${1:-run}" in
@@ -120,9 +123,10 @@ worker.chmod(0o700)
 # Start/restart on agent SSH access and on terminal login, without altering source.
 for hook in [Path.home() / '.ssh/rc', Path.home() / '.bashrc']:
     hook.parent.mkdir(parents=True, exist_ok=True)
-    marker = f'# cloud-project codesync {project}'
+    marker = f'# worker-project codesync {project}'
+    legacy_marker = f'# cloud-project codesync {project}'
     previous = hook.read_text() if hook.exists() else ('#!/bin/sh\n' if hook.name == 'rc' else '')
-    if marker not in previous:
+    if marker not in previous and legacy_marker not in previous:
         with hook.open('a') as out:
             out.write('\n' + marker + '\n' + shlex.quote(str(worker)) + ' start >/dev/null 2>&1 || true\n')
 print(json.dumps({'project': project, 'repository': repo, 'root': str(root), 'codesyncIgnored': True, 'piGloballyIgnored': True, 'rclone': str(rclone), 'worker': str(worker), 'sync': 'ready' if (state / 'initialized').exists() else 'needs-pcloud-auth-and-initialization'}))

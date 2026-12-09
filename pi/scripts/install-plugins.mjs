@@ -341,7 +341,7 @@ async function main(args) {
   } });
 
   if (Boolean(values['pi-dir']) === Boolean(values.export)) {
-    throw new Error('Use --setup cloud|workstation --pi-dir ABSOLUTE_PI_DIRECTORY or --export NEW_RUNTIME_DIR');
+    throw new Error('Use --setup worker|workstation --pi-dir ABSOLUTE_PI_DIRECTORY or --export NEW_RUNTIME_DIR');
   }
 
   if (values.export) {

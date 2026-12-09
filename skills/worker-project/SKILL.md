@@ -1,10 +1,10 @@
 ---
-name: cloud-project
+name: worker-project
 description: Use when setting up or repairing a project whose source checkout is in a github Codespace and whose codesync folder is synced with pCloud.
 compatibility: github CLI with Codespace access, Node.js on the controller, and Python 3 and Bash in the Codespace.
 ---
 
-# Cloud project
+# Worker project
 
 Keep the source checkout in the Codespace. The controller runs the agent and stores the project mapping; it does not need a local checkout.
 

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720" role="img" aria-labelledby="title description">
-  <title id="title">Cloud agent connections</title>
+  <title id="title">cloud-agent connections</title>
   <desc id="description">The T3 Code app connects through T3 Connect to T3 Code server, which controls Pi inside one Docker container. Pi's ai-memory extension connects to ai-memory server. Approved ai-memory clients reach the same memory server and its web dashboard through Tailscale. All application state is stored on one Docker volume mounted at /data. The health check is served in normal mode and by the alternative HTTP server when applications are stopped.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -18,7 +18,7 @@
 
   <rect width="1120" height="720" rx="14" fill="#fff"/>
   <rect x="460" y="20" width="630" height="680" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
-  <text x="775" y="51" class="name">Docker container</text>
+  <text x="775" y="51" class="name">Worker</text>
 
   <rect x="20" y="90" width="190" height="80" class="box"/>
   <text x="115" y="137" class="name">T3 Code app</text>
@@ -30,7 +30,7 @@
   <text x="595" y="137" class="name">T3 Code server</text>
 
   <rect x="750" y="80" width="310" height="150" class="agent"/>
-  <text x="905" y="137" class="name">Cloud Pi agent</text>
+  <text x="905" y="137" class="name">Pi agent</text>
   <rect x="775" y="155" width="260" height="50" class="box"/>
   <text x="905" y="186" class="name">ai-memory extension</text>
 

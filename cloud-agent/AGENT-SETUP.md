@@ -74,7 +74,7 @@ Back up SQLite state with an application-aware procedure, not an uncoordinated c
 
 ### T3 pi provider migration
 
-On an existing installation, use an image with the updated `hm/flake.nix` and [activate the Home Manager config](../docs/cloud-agent.md#activate-the-configuration). T3 does not reseed saved settings. In the cloud T3 provider settings, change only `providerInstances.pi.config.binaryPath` to `/data/home/.local/bin/t3-pi-ai-memory`.
+On an existing installation, use an image with the updated `hm/flake.nix` and [activate the Home Manager config](../docs/cloud-agent.md#activate-the-configuration). T3 does not reseed saved settings. In the worker T3 provider settings, change only `providerInstances.pi.config.binaryPath` to `/data/home/.local/bin/t3-pi-ai-memory`.
 
 Before switching launchers, copy the existing pi client credential to `/data/pi/ai-memory/client-token` with mode `0600`, owned by `node`. Keep the old launcher and its token file until T3 has been switched over. Do not copy the ai-memory server credential.
 

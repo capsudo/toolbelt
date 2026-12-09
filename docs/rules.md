@@ -25,7 +25,7 @@ programs.toolbelt-rules.enable = true;
 
 > This uses the [ruler module](../ruler/module.nix) to add rules to `AGENTS.md`. Set `programs.toolbelt-ruler.targetDir` to pi directory if it's not the default `~/.pi/agent`.
 
-For shared and workstation/cloud instructions, also enable [the instructions module](instructions.md#enable-instructions). To use only your own Markdown files, import `inputs.toolbelt.ruler`, set `programs.toolbelt-ruler.enable = true;`, and list the files in `programs.toolbelt-ruler.inputFiles`. Input filenames must be unique.
+For shared and workstation/worker instructions, also enable [the instructions module](instructions.md#enable). To use only your own Markdown files, import `inputs.toolbelt.ruler`, set `programs.toolbelt-ruler.enable = true;`, and list the files in `programs.toolbelt-ruler.inputFiles`. Input filenames must be unique.
 
 ## Format
 

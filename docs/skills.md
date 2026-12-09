@@ -4,10 +4,10 @@
 
 | Skill | Setup |
 | --- | --- |
-| [write-readme](../skills/write-readme/SKILL.md) | workstations and cloud-agent |
-| [cloud-project](../skills/cloud-project/SKILL.md) | cloud only |
+| [write-readme](../skills/write-readme/SKILL.md) | workstations and workers |
+| [worker-project](../skills/worker-project/SKILL.md) | workers only |
 
-> `setup = "cloud";` includes [cloud-project skill](../skills/cloud-project/SKILL.md).
+> `setup = "worker";` includes [worker-project skill](../skills/worker-project/SKILL.md).
 
 ## Delivery
 
@@ -28,7 +28,7 @@ Import and enable `toolbelt.skills` in HM configuration:
 imports = [ inputs.toolbelt.skills ];
 programs.toolbelt-skills = {
   enable = true;
-  setup = "cloud";
+  setup = "worker";
   # `agentDir` = directory where `skills/` will be installed. defaults to `~/.pi/agent`
   agentDir = "/data/pi";
 };

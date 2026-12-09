@@ -2,6 +2,7 @@
 let
   lib = {
     hasPrefix = prefix: value: builtins.substring 0 (builtins.stringLength prefix) value == prefix;
+    optionalString = enabled: value: if enabled then value else "";
     optional = enabled: value: if enabled then [ value ] else [ ];
     mkIf = enabled: value: if enabled then value else null;
     mkEnableOption = _: { default = false; };
@@ -31,19 +32,20 @@ let
     programs = baseConfig.programs // { toolbelt-skills = { inherit enable setup agentDir; }; };
   })).config;
   workstation = evaluate defaultSetup defaultAgentDir true;
-  cloud = evaluate "cloud" "/data/pi" true;
-  disabled = evaluate "cloud" "/data/pi" false;
-  activation = cloud.home.activation.toolbeltSkills;
+  worker = evaluate "worker" "/data/pi" true;
+  disabled = evaluate "worker" "/data/pi" false;
+  activation = worker.home.activation.toolbeltSkills;
   contains = needle: text: builtins.replaceStrings [ needle ] [ "" ] text != text;
 in
 assert defaultSetup == "workstation";
 assert defaultAgentDir == "/data/home/.pi/agent";
 assert disabled == null;
 assert workstation.home.file."/data/home/.pi/agent/skills/write-readme".source == "/nix/store/mock-toolbelt-agent-skills/write-readme";
-assert !(workstation.home.file ? "/data/home/.pi/agent/skills/cloud-project");
+assert !(workstation.home.file ? "/data/home/.pi/agent/skills/worker-project");
 assert workstation.home.activation.toolbeltSkills == null;
-assert cloud.home.file == null;
+assert worker.home.file == null;
 assert activation.after == [ "writeBoundary" ];
 assert contains "/data/pi/skills/write-readme" activation.data;
-assert contains "/data/pi/skills/cloud-project" activation.data;
+assert contains "/data/pi/skills/worker-project" activation.data;
+assert contains "-toolbelt-agent-skills/cloud-project" activation.data;
 true

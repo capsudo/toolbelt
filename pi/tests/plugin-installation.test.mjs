@@ -36,7 +36,7 @@ test('install accepts an existing Pi directory and preserves its settings and un
   put(join(dir, 'sessions/history.jsonl'), 'session data');
   put(join(dir, 'extensions/personal.ts'), 'existing extension');
   put(join(dir, 'plugins/personal/index.ts'), 'unrelated plugin');
-  const backup = await installPlugins(dir, 'cloud', async prepared => prepareFixture(prepared, ['@example/tool', 'example']));
+  const backup = await installPlugins(dir, 'worker', async prepared => prepareFixture(prepared, ['@example/tool', 'example']));
   assert.equal(readFileSync(join(dir, 'settings.json'), 'utf8'), settings);
   assert.equal(readFileSync(join(dir, 'auth.json'), 'utf8'), 'test-only-private-data');
   assert.equal(readFileSync(join(dir, 'sessions/history.jsonl'), 'utf8'), 'session data');
@@ -55,7 +55,7 @@ test('install accepts an existing Pi directory and preserves its settings and un
 });
 
 test('installer forwards the selected setup to preparation', async t => {
-  for (const setup of ['cloud', 'workstation']) {
+  for (const setup of ['worker', 'workstation']) {
     const dir = fixture(t);
     let selected;
     await installPlugins(dir, setup, async (prepared, actualSetup) => {
@@ -70,7 +70,7 @@ test('installer rejects missing or invalid setups before creating the Pi directo
   const dir = fixture(t);
   const piDir = join(dir, 'missing-pi');
 
-  for (const setup of [undefined, 'server', '../cloud']) {
+  for (const setup of [undefined, 'server', '../worker']) {
     let prepared = false;
     await assert.rejects(installPlugins(piDir, setup, async () => { prepared = true; }), /Choose --setup/);
     assert.equal(prepared, false);
@@ -86,9 +86,9 @@ test('installer rejects missing or invalid setups before creating the Pi directo
 
 test('a repeated install backs up old plugin files and leaves unselected entries alone', async t => {
   const dir = fixture(t);
-  await installPlugins(dir, 'cloud', async prepared => prepareFixture(prepared));
+  await installPlugins(dir, 'worker', async prepared => prepareFixture(prepared));
   put(join(dir, 'plugins/unselected/custom.ts'), 'keep');
-  const backup = await installPlugins(dir, 'cloud', async prepared => prepareFixture(prepared, ['example'], '2.0.0'));
+  const backup = await installPlugins(dir, 'worker', async prepared => prepareFixture(prepared, ['example'], '2.0.0'));
   assert.equal(readFileSync(join(dir, 'plugins/example/version'), 'utf8'), '2.0.0');
   assert.equal(readFileSync(join(backup, 'plugins/example/version'), 'utf8'), '1.0.0');
   assert.equal(readFileSync(join(backup, 'plugins/pi-find-skills/version'), 'utf8'), '1.0.0');
@@ -99,7 +99,7 @@ test('a repeated install backs up old plugin files and leaves unselected entries
 test('a failed preparation leaves installed plugins unchanged and releases its own lock', async t => {
   const dir = fixture(t);
   put(join(dir, 'plugins/example/version'), 'old');
-  await assert.rejects(installPlugins(dir, 'cloud', async prepared => {
+  await assert.rejects(installPlugins(dir, 'worker', async prepared => {
     prepareFixture(prepared);
     throw new Error('preparation failed');
   }), /preparation failed/);
@@ -158,7 +158,7 @@ test('symlinked plugin roots, scopes, selected entries and backup roots stop bef
     mkdirSync(dirname(link), { recursive: true });
     symlinkSync(outside, link);
     let prepared = false;
-    await assert.rejects(installPlugins(agent, 'cloud', async () => { prepared = true; }), /symlink/);
+    await assert.rejects(installPlugins(agent, 'worker', async () => { prepared = true; }), /symlink/);
     assert.equal(prepared, false);
     assert.equal(readFileSync(join(outside, 'witness'), 'utf8'), 'untouched');
     assert.equal(existsSync(join(agent, '.toolbelt-plugin-install.lock')), false);
@@ -183,7 +183,7 @@ test('an existing installation lock is preserved rather than bypassed', async t 
   const lock = join(dir, '.toolbelt-plugin-install.lock');
   mkdirSync(lock, { recursive: true });
   let prepared = false;
-  await assert.rejects(installPlugins(dir, 'cloud', async () => { prepared = true; }), /holds this lock/);
+  await assert.rejects(installPlugins(dir, 'worker', async () => { prepared = true; }), /holds this lock/);
   assert.equal(prepared, false);
   assert.ok(existsSync(lock));
 });
@@ -201,7 +201,7 @@ test('unsafe or conflicting staged plugin names cannot escape the plugin directo
 });
 
 test('installer requires --pi-dir with an absolute path and rejects the old destination flag', async t => {
-  await assert.rejects(installPlugins('relative', 'cloud'), /absolute --pi-dir/);
+  await assert.rejects(installPlugins('relative', 'worker'), /absolute --pi-dir/);
   const script = fileURLToPath(new URL('../scripts/install-plugins.mjs', import.meta.url));
 
   for (const args of [[], ['--dir', '/unused'], ['--destination', '/unused'], ['--agent-dir', '/unused'], ['--pi-dir', 'relative']]) {

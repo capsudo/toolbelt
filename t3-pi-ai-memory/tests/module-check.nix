@@ -1,7 +1,7 @@
 { nixpkgs, home-manager }:
 let
   toolbelt = (import ../../flake.nix).outputs { };
-  cloud = ((import ../../cloud-agent/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt; }).homeConfigurations.cloud-agent.config;
+  worker = ((import ../../cloud-agent/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt; }).homeConfigurations.cloud-agent.config;
   pkgs = nixpkgs.legacyPackages.x86_64-linux;
   fixturePi = pkgs.writeShellScriptBin "pi" ''
     exec ${pkgs.python3.interpreter} ${./fake-pi.py} "$@"
@@ -30,17 +30,17 @@ let
   workstationDisabled = evaluateWorkstation false null;
   launcherFile = ".local/bin/t3-pi-ai-memory";
 in
-assert cloud.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == "/data/pi/ai-memory/client-token";
+assert worker.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == "/data/pi/ai-memory/client-token";
 assert workstationWithoutLoader.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == null;
-assert cloud.programs.toolbelt-t3-pi-ai-memory.piPath == "/usr/local/bin/pi";
-assert cloud.programs.toolbelt-t3-pi-ai-memory.launcherPath == "/data/home/${launcherFile}";
+assert worker.programs.toolbelt-t3-pi-ai-memory.piPath == "/usr/local/bin/pi";
+assert worker.programs.toolbelt-t3-pi-ai-memory.launcherPath == "/data/home/${launcherFile}";
 assert workstationEnabled.programs.toolbelt-t3-pi-ai-memory.launcherPath == "/home/fixture/${launcherFile}";
 assert workstationEnabled.programs.toolbelt-t3-pi-ai-memory.piPath == "/home/fixture/.nix-profile/bin/pi";
 assert workstationDisabled.programs.toolbelt-t3-pi-ai-memory.launcherPath == null;
 assert !(workstationDisabled.home.file ? ${launcherFile});
 assert workstationEnabled.home.packages == workstationDisabled.home.packages;
 {
-  cloudLauncher = cloud.home.file.${launcherFile}.source;
+  workerLauncher = worker.home.file.${launcherFile}.source;
   workstationLauncher = workstationEnabled.home.file.${launcherFile}.source;
   markerOnlyLauncher = workstationWithoutLoader.home.file.${launcherFile}.source;
   directPi = fixturePi;

@@ -34,11 +34,11 @@
             programs.toolbelt-rules.enable = true;
             programs.toolbelt-instructions = {
               enable = true;
-              setup = "cloud";
+              setup = "worker";
             };
             programs.toolbelt-skills = {
               enable = true;
-              setup = "cloud";
+              setup = "worker";
               agentDir = "/data/pi";
             };
             programs.toolbelt-ruler.targetDir = "/data/pi";
@@ -51,7 +51,7 @@
 
             programs.toolbelt-pi = {
               enable = true;
-              setup = "cloud";
+              setup = "worker";
               piDir = "/data/pi";
               managePlugins = true;
               modelDelegationInstructions = true;

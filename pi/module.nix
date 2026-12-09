@@ -24,8 +24,8 @@ in
     enable = lib.mkEnableOption "the shared toolbelt Pi configuration";
 
     setup = lib.mkOption {
-      type = lib.types.enum [ "cloud" "workstation" ];
-      description = "Cloud or workstation setup layered over the shared settings.";
+      type = lib.types.enum [ "worker" "workstation" ];
+      description = "Worker or workstation setup layered over the shared settings.";
     };
 
     piDir = lib.mkOption {
@@ -72,7 +72,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    home.activation.toolbeltPiCodespaces = lib.mkIf (cfg.setup == "cloud" && cfg.applyOnActivation) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    home.activation.toolbeltPiCodespaces = lib.mkIf (cfg.setup == "worker" && cfg.applyOnActivation) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       run ${pkgs.nodejs_24}/bin/node ${./scripts/install-codespace.mjs} \
         ${lib.escapeShellArg cfg.piDir} \
         ${./extensions/codespace-bridge.ts}

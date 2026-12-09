@@ -1,12 +1,12 @@
 # Harness
 
-Pi setup (config + plugins), shared by workstations and cloud-agent.
+Pi setup (config + plugins), shared by workstations and workers.
 
 ## Configuration
 
 ### Settings
 
-[config.jsonc](../pi/config.jsonc) contains `shared`, `workstation` and `cloud` settings.
+[config.jsonc](../pi/config.jsonc) contains `shared`, `workstation` and `worker` settings.
 
 | Setting | Configuration |
 |---|---|
@@ -17,11 +17,11 @@ Pi setup (config + plugins), shared by workstations and cloud-agent.
 | Permission&nbsp;system | Default policy is `ask`, using the `auto-review` authorizer. |
 | Automatic&nbsp;review | Review `ask` requests first; ask the user when the reviewer cannot decide. |
 | Reviewer&nbsp;defaults | Preset `codex`, provider `openai`, model `gpt-6.1-sol`, independent of the main model. |
-| Project&nbsp;trust | Workstations: trust projects manually. Cloud: projects under `/data/home/code` are trusted. |
+| Project&nbsp;trust | Workstations: trust projects manually. Workers: projects under `/data/home/code` are trusted. |
 
 ### Plugins
 
-[plugins.json](../pi/plugins.json) contains `shared`, `workstation` and `cloud` plugin definitions (fixed versions and source).<br/>
+[plugins.json](../pi/plugins.json) contains `shared`, `workstation` and `worker` plugin definitions (fixed versions and source).<br/>
 [plugins-source/](../pi/plugins-source/) contains build recipes, dependency locks and patches.
 
 | Plugin | Version / revision | Resources |
@@ -56,15 +56,15 @@ This module also adds a *guard* to this extension, it checks if `TOOLBELT_AI_MEM
 
 [Model definitions](../pi/models-definitions.json) add extra model definitions to pi so Neon + Haiku on Vercel AI Gateway can be used, cf. [Models setup](models.md).
 
-Home Manager activation merges these definitions into `<pi-dir>/models.json` (`~/.pi/agent/models.json` on workstations, `/data/pi/models.json` on cloud-agent). Adding these definitions does not set the main or worker model.
+Home Manager activation merges these definitions into `<pi-dir>/models.json` (`~/.pi/agent/models.json` on workstations, `/data/pi/models.json` on workers). Adding these definitions does not set the main or worker subagent model.
 
 ### Delegation instructions
 
 Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [delegation instructions](../pi/models-delegation-instructions.md) in the generated `AGENTS.md`. This defaults to `false`. When enabled, Pi enables Ruler and supplies the delegation file to `<piDir>/AGENTS.md`. It does not enable the syntax rules or the shared and setup-specific instructions.
 
-### Codespace bridge for cloud projects
+### Codespace bridge for worker projects
 
-Cloud projects use codespaces, cf. [skills/cloud-project](../skills/cloud-project/README.md). This setup includes a [codespace-bridge.ts pi extension](../pi/extensions/codespace-bridge.ts), automatically loaded by pi at startup, that makes pi run source file operations / shell commands on the codespace over SSH.
+Worker projects use codespaces, cf. [skills/worker-project](../skills/worker-project/README.md). This setup includes a [codespace-bridge.ts pi extension](../pi/extensions/codespace-bridge.ts), automatically loaded by pi at startup, that makes pi run source file operations / shell commands on the codespace over SSH.
 
 It is installed by [`install-codespace.mjs`](../pi/scripts/install-codespace.mjs) at `/data/pi/extensions/codespace-bridge.ts` during HM activation.
 
@@ -102,13 +102,13 @@ It is installed by [`install-codespace.mjs`](../pi/scripts/install-codespace.mjs
 ### without Nix
 
 1. [install-plugins.mjs](../pi/scripts/install-plugins.mjs) installs plugins in the `plugins/` subfolder of supplied `--pi-dir`.<br/>
-  ex: `node pi/scripts/install-plugins.mjs --setup cloud --pi-dir /data/pi`
+  ex: `node pi/scripts/install-plugins.mjs --setup worker --pi-dir /data/pi`
 
 2. [check-plugins.mjs](../pi/scripts/check-plugins.mjs) checks plugins after install (if their versions match and the fixes were applied).<br/>
   ex: `node pi/scripts/check-plugins.mjs /data/pi`
 
 3. [apply-config.mjs](../pi/scripts/apply-config.mjs) applies config (including plugins declaration) to settings files (main `settings.json` and extensions settings files) in supplied `--pi-dir`.<br/>
-  ex: `node pi/scripts/apply-config.mjs --setup cloud --pi-dir /data/pi`
+  ex: `node pi/scripts/apply-config.mjs --setup worker --pi-dir /data/pi`
     > Use `--dry-mode` to preview changes without applying. Add `--model-definitions` to also register the Neon and Haiku virtual models.
 
 > [!WARNING]
@@ -124,7 +124,7 @@ It is installed by [`install-codespace.mjs`](../pi/scripts/install-codespace.mjs
 
 [apply-config.mjs](../pi/scripts/apply-config.mjs) is used to both with or without nix so the same merge behavior is used:
 
-Settings are merged in this order: shared > cloud or workstation > overrides, then applied to existing config.<br/>
+Settings are merged in this order: shared > worker or workstation > overrides, then applied to existing config.<br/>
 Existing config is not replaced, only settings which are also defined in this config will be. Incidentaly, removing a setting in this config does not remove it locally.<br/>
 
 > Previous versions of config files (settings.json, mcp-adapter.json...) are backed up in `<pi-dir>/backups/` if they are modified.

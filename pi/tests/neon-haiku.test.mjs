@@ -22,8 +22,8 @@ function run(args, script = applyScript) {
   return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
 }
 
-test('ordinary cloud and workstation provisioning do not opt into Neon–Haiku delegation', () => {
-  for (const setup of ['cloud', 'workstation']) {
+test('ordinary worker and workstation provisioning do not opt into Neon–Haiku delegation', () => {
+  for (const setup of ['worker', 'workstation']) {
     const profile = loadProfile(setup);
     assert.equal(profile['AGENTS.md'], undefined);
     assert.equal(profile['models.json'], undefined);
@@ -32,7 +32,7 @@ test('ordinary cloud and workstation provisioning do not opt into Neon–Haiku d
 });
 
 test('both setups apply the shared GPT default and preserve existing worker and thinking settings', t => {
-  for (const setup of ['workstation', 'cloud']) {
+  for (const setup of ['workstation', 'worker']) {
     const dir = fixture(t);
     const settingsPath = join(dir, 'settings.json');
     const original = {
@@ -57,7 +57,7 @@ test('both setups apply the shared GPT default and preserve existing worker and 
 });
 
 test('explicit Pi overrides take precedence over the shared default', () => {
-  for (const setup of ['workstation', 'cloud']) {
+  for (const setup of ['workstation', 'worker']) {
     const profile = loadProfile(setup, { 'settings.json': { defaultProvider: gateway, defaultModel: neon } });
     assert.equal(profile['settings.json'].defaultProvider, gateway);
     assert.equal(profile['settings.json'].defaultModel, neon);
@@ -177,7 +177,7 @@ test('symlinked config files block writes during model profile apply', t => {
 test('model profile selection is explicit and cannot be combined with base provisioning', t => {
   const dir = fixture(t);
 
-  for (const selection of [['--model-profile', '../other'], ['--model-profile', 'neon-haiku', '--setup', 'cloud']]) {
+  for (const selection of [['--model-profile', '../other'], ['--model-profile', 'neon-haiku', '--setup', 'worker']]) {
     const result = run([...selection, '--pi-dir', dir]);
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, /model-profile/);
@@ -209,7 +209,7 @@ test('unlocked, ambiguous, or misplaced model ID overrides are refused', t => {
     ['--model-profile', 'neon-haiku', '--neon-model-id', 'google/gemini-4-neon'],
     ['--model-profile', 'neon-haiku', '--neon-model-id', haiku],
     ['--model-profile', 'neon-haiku', '--haiku-model-id', 'vmc/../other'],
-    ['--setup', 'cloud', '--haiku-model-id', haiku],
+    ['--setup', 'worker', '--haiku-model-id', haiku],
   ]) {
     const result = run([...args, '--pi-dir', dir]);
     assert.equal(result.status, 1, result.stderr);

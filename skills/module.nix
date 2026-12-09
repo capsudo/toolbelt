@@ -2,7 +2,7 @@
 let
   cfg = config.programs.toolbelt-skills;
   ruler = import ../ruler/package.nix { inherit pkgs; };
-  skillNames = [ "write-readme" ] ++ lib.optional (cfg.setup == "cloud") "cloud-project";
+  skillNames = [ "write-readme" ] ++ lib.optional (cfg.setup == "worker") "worker-project";
   skillSources = map (name: "${./.}/${name}") skillNames;
   builtSkills = pkgs.runCommand "toolbelt-agent-skills" { nativeBuildInputs = [ pkgs.nodejs_24 ]; } ''
     bash ${../ruler/build-skills.sh} ${ruler}/dist/cli/index.js "$out" \
@@ -17,9 +17,9 @@ in
     enable = lib.mkEnableOption "Toolbelt skills packaged by Ruler";
 
     setup = lib.mkOption {
-      type = lib.types.enum [ "cloud" "workstation" ];
+      type = lib.types.enum [ "worker" "workstation" ];
       default = "workstation";
-      description = "Install the cloud-project skill only in the cloud setup.";
+      description = "Install the worker-project skill only in the worker setup.";
     };
 
     agentDir = lib.mkOption {
@@ -54,6 +54,14 @@ in
         fi
         run ln -sfnT ${lib.escapeShellArg (buildSkill name)} "$target"
       '') skillNames}
+      ${lib.optionalString (cfg.setup == "worker") ''
+        legacy=${lib.escapeShellArg (skillLink "cloud-project")}
+        if [ -L "$legacy" ]; then
+          case "$(readlink -- "$legacy")" in
+            /nix/store/*-toolbelt-agent-skills/cloud-project) run rm -- "$legacy" ;;
+          esac
+        fi
+      ''}
     '');
   };
 }

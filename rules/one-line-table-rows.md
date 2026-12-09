@@ -33,7 +33,7 @@ Browsers break table cells at both spaces and regular hyphens. Using `&nbsp;` an
 | Permission system | Default policy is `ask`, using the `auto-review` authorizer. |
 | Automatic review | Review `ask` requests first; ask the user when the reviewer cannot decide. |
 | Reviewer defaults | Preset `codex`, provider `openai`, model `gpt-6.1-sol`. The main coding model is unchanged. |
-| Project trust | Local: no trust paths, project need to be trusted manually. Cloud: Trust projects under `/data/home/code`. |
+| Project trust | Workstation: no trust paths, project need to be trusted manually. Worker: Trust projects under `/data/home/code`. |
 
 ##### Good
 
@@ -44,7 +44,7 @@ Browsers break table cells at both spaces and regular hyphens. Using `&nbsp;` an
 | Permission&nbsp;system | Default policy is `ask`, using the `auto-review` authorizer. |
 | Automatic&nbsp;review | Review `ask` requests first; ask the user when the reviewer cannot decide. |
 | Reviewer&nbsp;defaults | Preset `codex`, provider `openai`, model `gpt-6.1-sol`. The main coding model is unchanged. |
-| Project&nbsp;trust | Local: no trust paths, project need to be trusted manually. Cloud: Trust projects under `/data/home/code`. |
+| Project&nbsp;trust | Workstation: no trust paths, project need to be trusted manually. Worker: Trust projects under `/data/home/code`. |
 
 #### Hyphenated labels
 

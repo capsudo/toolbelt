@@ -1,4 +1,4 @@
-// Load on cloud-agent and replace tools only inside a managed project folder.
+// Load on worker and replace tools only inside a managed project folder.
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
@@ -20,7 +20,7 @@ export function parseMapping(data: string, project: string): Mapping {
     || typeof config.repository !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(config.repository)
     || typeof config.codespace !== 'string' || !/^[\w][\w-]*$/.test(config.codespace)
     || (config.gh !== undefined && (typeof config.gh !== 'string' || !config.gh))) {
-    throw new Error('Invalid cloud project mapping');
+    throw new Error('Invalid worker project mapping');
   } else {
     return config;
   }
@@ -42,7 +42,19 @@ export function registerCodespaceTools(pi: ExtensionAPI, local: string, projects
   const remote = '/workspaces/' + project;
   let trusted = false;
   let config: Mapping | null = null;
-  let diagnostic = 'No valid Codespace mapping. Use /skill:cloud-project; do not work locally.';
+  let diagnostic = 'No valid Codespace mapping. Use /skill:worker-project; do not work locally.';
+
+  function readWorkerMapping(): string {
+    try {
+      return readFileSync(join(anchor, '.pi/worker-project.json'), 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        return readFileSync(join(anchor, '.pi/cloud-project.json'), 'utf8');
+      } else {
+        throw error;
+      }
+    }
+  }
 
   function requireMapping(): Mapping {
     if (!trusted) {
@@ -134,9 +146,9 @@ export function registerCodespaceTools(pi: ExtensionAPI, local: string, projects
     config = null;
     if (trusted) {
       try {
-        config = parseMapping(readFileSync(join(anchor, '.pi/cloud-project.json'), 'utf8'), project);
+        config = parseMapping(readWorkerMapping(), project);
       } catch {
-        diagnostic = 'Missing or invalid .pi/cloud-project.json. Use /skill:cloud-project; do not work locally.';
+        diagnostic = 'Missing or invalid .pi/worker-project.json. Use /skill:worker-project; do not work locally.';
       }
     }
     ctx.ui.setStatus('codespace', config ? 'Codespace: ' + config.codespace : 'Codespace unavailable');

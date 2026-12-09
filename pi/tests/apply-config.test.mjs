@@ -25,20 +25,20 @@ const profile = {
   'trust.json': { '/data/home/code': true },
 };
 
-test('cloud and workstation setups share settings but retain separate trust', () => {
-  const cloud = loadProfile('cloud');
+test('worker and workstation setups share settings but retain separate trust', () => {
+  const worker = loadProfile('worker');
   const workstation = loadProfile('workstation');
-  assert.deepEqual(cloud['settings.json'], workstation['settings.json']);
-  assert.equal(cloud['trust.json']['/data/home/code'], true);
+  assert.deepEqual(worker['settings.json'], workstation['settings.json']);
+  assert.equal(worker['trust.json']['/data/home/code'], true);
   assert.equal(workstation['trust.json']?.['/data/home/code'], undefined);
 
-  for (const invalid of [undefined, 'server', '../cloud', 'local']) {
+  for (const invalid of [undefined, 'server', '../worker', 'local', 'cloud']) {
     assert.throws(() => loadProfile(invalid), /Choose --setup/);
   }
 });
 
 test('both setups apply the four per-model thinking defaults and retain unrelated levels', t => {
-  for (const setup of ['workstation', 'cloud']) {
+  for (const setup of ['workstation', 'worker']) {
     const dir = fixture(t);
     writeJSON(dir, 'settings.json', {
       defaultThinkingLevel: 'medium',
@@ -68,21 +68,21 @@ test('plugin profiles merge shared definitions with the selected setup', t => {
   writeJSON(dir, 'plugins.json', {
     shared,
     workstation: {},
-    cloud: {
-      packages: { overridden: '2.0.0', cloud: '3.0.0' },
-      findSkills: { rev: 'cloud' },
-      patches: { overridden: ['after.patch'], extensions: ['cloud-only.patch'] },
+    worker: {
+      packages: { overridden: '2.0.0', worker: '3.0.0' },
+      findSkills: { rev: 'worker' },
+      patches: { overridden: ['after.patch'], extensions: ['worker-only.patch'] },
     },
   });
   assert.deepEqual(loadPlugins('workstation', path), shared);
-  assert.deepEqual(loadPlugins('cloud', path), {
-    packages: { common: '1.0.0', overridden: '2.0.0', cloud: '3.0.0' },
-    findSkills: { rev: 'cloud', url: 'https://example.invalid/archive', hash: 'fixed' },
-    patches: { common: ['shared.patch'], overridden: ['after.patch'], extensions: ['cloud-only.patch'] },
+  assert.deepEqual(loadPlugins('worker', path), {
+    packages: { common: '1.0.0', overridden: '2.0.0', worker: '3.0.0' },
+    findSkills: { rev: 'worker', url: 'https://example.invalid/archive', hash: 'fixed' },
+    patches: { common: ['shared.patch'], overridden: ['after.patch'], extensions: ['worker-only.patch'] },
   });
   assert.deepEqual(JSON.parse(readFileSync(path)).shared, shared);
 
-  for (const setup of [undefined, 'shared', '../cloud']) {
+  for (const setup of [undefined, 'shared', '../worker']) {
     assert.throws(() => loadPlugins(setup, path), /Choose --setup/);
   }
 });
@@ -91,7 +91,7 @@ test('combined plugin profiles require object-valued shared and selected section
   const dir = fixture(t);
   const path = join(dir, 'plugins.json');
 
-  for (const invalid of [{ workstation: {} }, { shared: {}, cloud: {} }, { shared: [], workstation: {} }, { shared: {}, workstation: null }]) {
+  for (const invalid of [{ workstation: {} }, { shared: {}, worker: {} }, { shared: [], workstation: {} }, { shared: {}, workstation: null }]) {
     writeJSON(dir, 'plugins.json', invalid);
     assert.throws(() => loadPlugins('workstation', path), /expected shared and workstation objects/);
   }
@@ -226,7 +226,7 @@ test('exported profiles can be consumed without a source tree', t => {
   const dir = fixture(t);
   const script = fileURLToPath(new URL('../scripts/apply-config.mjs', import.meta.url));
   const exported = join(dir, 'profile.json');
-  let result = spawnSync(process.execPath, [script, '--setup', 'cloud', '--output', exported], { encoding: 'utf8' });
+  let result = spawnSync(process.execPath, [script, '--setup', 'worker', '--output', exported], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.ok(readFileSync(exported, 'utf8').endsWith('\n'));
   const isolatedScript = join(dir, 'apply-config.mjs');
@@ -322,7 +322,7 @@ test('CLI requires a valid setup or a standalone profile, not both', t => {
   const dir = fixture(t);
   const script = fileURLToPath(new URL('../scripts/apply-config.mjs', import.meta.url));
 
-  for (const args of [[], ['--setup', 'server'], ['--setup', '../cloud']]) {
+  for (const args of [[], ['--setup', 'server'], ['--setup', '../worker'], ['--setup', 'cloud']]) {
     const result = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Choose --setup/);
@@ -336,7 +336,7 @@ test('CLI requires a valid setup or a standalone profile, not both', t => {
 
 test('all selected plugins use the common plugins directory', t => {
   const dir = fixture(t);
-  const profile = loadProfile('cloud');
+  const profile = loadProfile('worker');
   assert.ok(profile['settings.json'].packages.every(source => source.startsWith('./plugins/')));
   assert.ok(profile['settings.json'].extensions.includes('./plugins/pi-find-skills'));
   writeJSON(dir, 'settings.json', {
@@ -361,7 +361,7 @@ test('standalone registration is generated for both setups, not stored in config
     assert.equal(section['settings.json']?.extensions?.includes('./plugins/pi-find-skills') ?? false, false);
   }
 
-  for (const setup of ['cloud', 'workstation']) {
+  for (const setup of ['worker', 'workstation']) {
     const settings = loadProfile(setup)['settings.json'];
     assert.equal(settings.extensions.filter(path => path === './plugins/pi-find-skills').length, 1);
     assert.equal(settings.packages.includes('./plugins/pi-find-skills'), false);
