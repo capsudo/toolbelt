@@ -22,7 +22,7 @@
       pkgs = nixpkgs.legacyPackages.${system};
     in
     {
-      homeConfigurations.cloud-agent = home-manager.lib.homeManagerConfiguration {
+      homeConfigurations.worker = home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
         modules = [
           toolbelt.pi

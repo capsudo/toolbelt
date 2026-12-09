@@ -123,7 +123,7 @@ async function inspectPi(logDirectory) {
 }
 
 const execute = promisify(execFile);
-const activationCommand = ['home-manager', 'switch', '--flake', '/data/home/.config/home-manager#cloud-agent', '--option', 'accept-flake-config', 'true'];
+const activationCommand = ['home-manager', 'switch', '--flake', '/data/home/.config/home-manager#worker', '--option', 'accept-flake-config', 'true'];
 const activationMarker = '/nix/var/nix/profiles/.cloud-agent-home-manager-activated';
 
 async function readT3Version() {

@@ -107,6 +107,6 @@ To update the Toolbelt configuration manually, run both commands as `node` (UID 
 
 	> `flake.lock` file stays on `/data` (permanent volume) so this is not needed on container *replacement*.
 
-2. build and activate the config: `home-manager switch --flake ~/.config/home-manager#cloud-agent`. Accept the Numtide cache settings if prompted.
+2. build and activate the config: `home-manager switch --flake ~/.config/home-manager#worker`. Accept the Numtide cache settings if prompted.
 
 	> Manual activation is not needed after a container replacement; it runs automatically.

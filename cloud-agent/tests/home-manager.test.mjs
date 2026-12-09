@@ -39,11 +39,12 @@ test('startup seeds the Home Manager flake without overwriting its lock file', (
   assert.doesNotMatch(code, /flake\.lock/);
 });
 
-test('the Home Manager flake exposes the cloud-agent configuration for the node user with toolbelt-pi', () => {
+test('the Home Manager flake exposes the worker configuration for the node user with toolbelt-pi', () => {
   const flake = read('../hm/flake.nix');
   assert.match(flake, /github:NixOS\/nixpkgs\/nixos-26\.05/);
   assert.match(flake, /github:nix-community\/home-manager\/release-26\.05/);
-  assert.match(flake, /homeConfigurations\.cloud-agent = home-manager\.lib\.homeManagerConfiguration/);
+  assert.match(flake, /homeConfigurations\.worker = home-manager\.lib\.homeManagerConfiguration/);
+  assert.match(read('../runtime.mjs'), /home-manager#worker/);
   assert.match(flake, /home\.username = "node";/);
   assert.match(flake, /home\.homeDirectory = "\/data\/home";/);
   assert.match(flake, /home\.stateVersion = "26\.05";/);
