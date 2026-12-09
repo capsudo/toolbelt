@@ -23,6 +23,10 @@ from [youtube.com/watch?v=O_zcc…](https://www.youtube.com/watch?v=O_zcc6Xl12g)
 
 ## AutoCraft
 
+## gstack
+
+bunch of skills that effectively different characters that are being played by the models to do specific things (specialists).
+
 ## Ulu AI Software Factory
 
 > My workflow is: PM → Architect → Developers → Architect Review → QA → Security → PM Acceptance
