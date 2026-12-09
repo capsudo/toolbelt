@@ -1,6 +1,11 @@
 {
   description = "Home Manager flake";
 
+  nixConfig = {
+    extra-substituters = [ "https://cache.numtide.com" ];
+    extra-trusted-public-keys = [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     home-manager = {
@@ -8,9 +13,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     toolbelt.url = "github:capsudo/toolbelt/master";
+    llm-agents.url = "github:numtide/llm-agents.nix/a8cdf5ff1698e3491e99c68219d96f15715dc14b";
   };
 
-  outputs = { nixpkgs, home-manager, toolbelt, ... }:
+  outputs = { nixpkgs, home-manager, toolbelt, llm-agents, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -28,6 +34,10 @@
             home.username = "node";
             home.homeDirectory = "/data/home";
             home.stateVersion = "26.05";
+
+            # t3code package from numtide/llm-agents is not the T3 code desktop app, only the server + extra agent CLIs
+            # its "unwrapped.out" is the server only, skipping those extra agent CLIs
+            home.packages = [ llm-agents.packages.${system}.t3code.unwrapped.out ];
 
             programs.home-manager.enable = true;
 

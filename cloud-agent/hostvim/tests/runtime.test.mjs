@@ -67,3 +67,26 @@ test('a child that ignores SIGTERM is killed after the shutdown deadline', async
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('the hosting health check stays up while Home Manager activation is pending', async () => {
+  let summary = { ready: false, setupPending: true };
+  const proxy = runtime.createProxy(() => summary);
+  await new Promise(resolve => proxy.listen(0, '127.0.0.1', resolve));
+  try {
+    const origin = `http://127.0.0.1:${proxy.address().port}`;
+    const health = await fetch(`${origin}/healthz`);
+    assert.equal(health.status, 200);
+    assert.deepEqual(await health.json(), { ready: false, setupPending: true });
+    const page = await fetch(origin);
+    assert.equal(page.status, 503);
+    assert.match(await page.text(), /home-manager switch/);
+
+    summary = { ready: true };
+    const ready = await fetch(`${origin}/healthz`);
+    assert.equal(ready.status, 200);
+    assert.deepEqual(await ready.json(), { ready: true });
+  }
+  finally {
+    await new Promise(resolve => proxy.close(resolve));
+  }
+});

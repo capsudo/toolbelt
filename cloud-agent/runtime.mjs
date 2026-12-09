@@ -122,6 +122,61 @@ async function inspectPi(logDirectory) {
   }
 }
 
+const execute = promisify(execFile);
+const activationCommand = 'home-manager switch --flake ~/.config/home-manager#cloud-agent';
+
+async function readT3Version() {
+  try {
+    const { stdout } = await execute('t3', ['--version'], { timeout: 15000 });
+    return stdout.trim().split('\n')[0];
+  }
+  catch (error) {
+    if (error.code === 'ENOENT') {
+      return null;
+    } else {
+      throw error;
+    }
+  }
+}
+
+// forward HTTP and WebSocket traffic only to t3; ai-memory stays reachable exclusively over container loopback.
+export function createProxy(getSummary) {
+  const proxy = createServer((request, response) => {
+    const summary = getSummary();
+    if (request.url === '/healthz') {
+      // keep the hosting health check satisfied while the container waits for manual activation.
+      response.writeHead(summary.ready || summary.setupPending ? 200 : 503, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify(summary));
+    } else if (!summary.ready) {
+      response.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
+      response.end(summary.setupPending ? `T3 is not installed. Run as node: ${activationCommand}\n` : 'Applications are starting.\n');
+    } else {
+      const upstream = proxyRequest({ hostname: '127.0.0.1', port: 3773, method: request.method, path: request.url, headers: request.headers }, reply => {
+        response.writeHead(reply.statusCode ?? 502, reply.headers);
+        reply.pipe(response);
+      });
+      upstream.on('error', () => { response.writeHead(502); response.end(); });
+      request.pipe(upstream);
+    }
+  });
+  proxy.on('upgrade', (request, socket, head) => {
+    if (!getSummary().ready) {
+      socket.destroy();
+      return;
+    }
+    const upstream = connect(3773, '127.0.0.1', () => {
+      const headers = request.rawHeaders.reduce((lines, value, index, values) => index % 2 === 0 ? [...lines, `${value}: ${values[index + 1]}`] : lines, []);
+      upstream.write(`${request.method} ${request.url} HTTP/1.1\r\n${headers.join('\r\n')}\r\n\r\n`);
+      if (head.length) { upstream.write(head); }
+      socket.pipe(upstream).pipe(socket);
+    });
+    upstream.on('error', () => { socket.destroy(); });
+    socket.on('error', () => { upstream.destroy(); });
+    socket.on('close', () => { upstream.destroy(); });
+  });
+  return proxy;
+}
+
 async function main() {
   const bootId = randomUUID();
   const logDirectory = '/data/logs';
@@ -135,7 +190,7 @@ async function main() {
   async function shutdown(signal, exitCode = 0) {
     if (stopping) { return; }
     stopping = true;
-    summary = { ...summary, ready: false };
+    summary = { ...summary, ready: false, setupPending: false };
     emit('shutdown-started', { signal });
     proxy?.close();
     await Promise.all(services.map(service => stopService(service)));
@@ -143,10 +198,28 @@ async function main() {
     emit('shutdown-finished', { signal });
     process.exit(exitCode);
   }
+  // 1. register shutdown handlers before starting any child processes.
   process.on('SIGTERM', () => { void shutdown('SIGTERM'); });
   process.on('SIGINT', () => { void shutdown('SIGINT'); });
 
+  // 2. keep the container reachable while waiting for T3 to become available.
   try {
+    let t3Version = await readT3Version();
+    if (t3Version === null) {
+      summary.setupPending = true;
+      emit('setup-pending', { message: `T3 is not installed. Run as node: ${activationCommand}` });
+    }
+    proxy = createProxy(() => summary).listen(8080, '0.0.0.0');
+
+    // wait in the same container so a provider restart cannot discard the new /nix store.
+    while (t3Version === null && !stopping) {
+      await delay(2000);
+      t3Version = await readT3Version();
+    }
+    if (stopping) { return; }
+    summary.setupPending = false;
+
+    // 3. prepare application state and install the pi memory extension before starting services.
     for (const directory of ['/data/t3/userdata', '/data/pi/extensions', trialDirectory, logDirectory]) {
       mkdirSync(directory, { recursive: true, mode: 0o700 });
     }
@@ -163,14 +236,14 @@ async function main() {
     }
     assert.ok(existsSync(extensionPath), 'ai-memory must install the generated Pi extension');
 
-    const execute = promisify(execFile);
-    const versions = {};
-    for (const [name, command] of [['t3', 't3'], ['pi', 'pi'], ['aiMemory', 'ai-memory'], ['githubCli', 'gh']]) {
+    const versions = { t3: t3Version };
+    for (const [name, command] of [['pi', 'pi'], ['aiMemory', 'ai-memory'], ['githubCli', 'gh']]) {
       const { stdout } = await execute(command, ['--version'], { timeout: 15000 });
       versions[name] = stdout.trim().split('\n')[0];
     }
     emit('versions', { versions, uid: process.getuid() });
 
+    // 4. start and check ai-memory before starting T3, which launches pi on demand.
     const memory = startService('ai-memory', ['ai-memory', 'serve', '--transport', 'http', '--bind', '127.0.0.1:49374', '--enable-api', '--enable-web'], logDirectory);
     services.push(memory);
     await waitForHttp('http://127.0.0.1:49374/healthz');
@@ -192,45 +265,21 @@ async function main() {
         }
       }).catch(() => { void shutdown('child-spawn-error', 1); });
     }
+    // 5. verify T3 and pi before accepting requests.
     await waitForHttp('http://127.0.0.1:3773/');
     const pi = await inspectPi(logDirectory);
     const settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
     assert.equal(settings.providerInstances.pi.enabled, true, 'T3 must keep the Pi provider enabled');
     assert.ok(existsSync('/data/t3/userdata/statev2.sqlite'), 'T3 must create its persistent database');
 
+    // 6. record this boot and mark T3 ready for proxy traffic.
     const markerPath = join(trialDirectory, 'persistence.json');
     const previous = existsSync(markerPath) ? JSON.parse(readFileSync(markerPath, 'utf8')) : null;
     const persistence = { marker: previous?.marker ?? randomUUID(), bootCount: (previous?.bootCount ?? 0) + 1, bootId };
     writeFileSync(markerPath, JSON.stringify(persistence), { mode: 0o600 });
     summary = { ready: true, bootId, versions, pi, memoryHealthy: true, t3HttpHealthy: true, piEnabledInT3: true, extensionInstalled: true, persistenceBootCount: persistence.bootCount, persistentMarkerPreserved: previous !== null, uid: process.getuid(), credentialsConfigured: false };
 
-    // forward HTTP and WebSocket traffic only to t3; ai-memory stays reachable exclusively over container loopback.
-    proxy = createServer((request, response) => {
-      if (request.url === '/healthz') {
-        response.writeHead(summary.ready ? 200 : 503, { 'Content-Type': 'application/json' });
-        response.end(JSON.stringify(summary));
-      }
-      else {
-        const upstream = proxyRequest({ hostname: '127.0.0.1', port: 3773, method: request.method, path: request.url, headers: request.headers }, reply => {
-          response.writeHead(reply.statusCode ?? 502, reply.headers);
-          reply.pipe(response);
-        });
-        upstream.on('error', () => { response.writeHead(502); response.end(); });
-        request.pipe(upstream);
-      }
-    });
-    proxy.on('upgrade', (request, socket, head) => {
-      const upstream = connect(3773, '127.0.0.1', () => {
-        const headers = request.rawHeaders.reduce((lines, value, index, values) => index % 2 === 0 ? [...lines, `${value}: ${values[index + 1]}`] : lines, []);
-        upstream.write(`${request.method} ${request.url} HTTP/1.1\r\n${headers.join('\r\n')}\r\n\r\n`);
-        if (head.length) { upstream.write(head); }
-        socket.pipe(upstream).pipe(socket);
-      });
-      upstream.on('error', () => { socket.destroy(); });
-      socket.on('error', () => { upstream.destroy(); });
-      socket.on('close', () => { upstream.destroy(); });
-    });
-    proxy.listen(8080, '0.0.0.0', () => { emit('ready', summary); });
+    emit('ready', summary);
   }
   catch (error) {
     emit('startup-failed', { error: error.message });

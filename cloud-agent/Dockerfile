@@ -7,8 +7,6 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # select application versions and verify the downloaded release archives against their SHA-256 checksums.
-ARG T3_VERSION=0.1.8
-ARG T3_SHA256=b9c49dc00c23fbbc5961bdaff2d88e556d96c8dbd638c4501e2937c70650a9e5
 ARG MEMORY_VERSION=3.4.5
 ARG MEMORY_SHA256=43af583f2c1c22949cecc89ad99027a076bd2510d7ba3dabff04e735e03eab76
 ARG PI_VERSION=1.5.2
@@ -18,15 +16,8 @@ ARG NIX_VERSION=2.36.0
 ARG NIX_SHA256=c4d1aed088f62aa729823cffa3269e880de6ce6102fecb8909f2821eedb2f2eb
 ARG HOME_MANAGER_REF=release-26.05
 
-# install t3-server, ai-memory and Pi without compiling application source.
-RUN mkdir -p /opt/t3 /opt/ai-memory \
- && curl --fail --location --retry 2 "https://github.com/pingdotgg/t3code/releases/download/v${T3_VERSION}/t3-${T3_VERSION}-linux-x64.tar.gz" -o /tmp/t3.tar.gz \
- && echo "${T3_SHA256}  /tmp/t3.tar.gz" | sha256sum --check --strict \
- && tar -xzf /tmp/t3.tar.gz -C /opt/t3 \
- && t3_binary="$(find /opt/t3 -type f -name t3 | head -n 1)" \
- && test -n "$t3_binary" \
- && chmod 0755 "$t3_binary" \
- && ln -s "$t3_binary" /usr/local/bin/t3 \
+# install ai-memory and Pi without compiling application source.
+RUN mkdir -p /opt/ai-memory \
  && curl --fail --location --retry 2 "https://github.com/akitaonrails/ai-memory/releases/download/v${MEMORY_VERSION}/ai-memory-linux-x86_64.tar.gz" -o /tmp/ai-memory.tar.gz \
  && echo "${MEMORY_SHA256}  /tmp/ai-memory.tar.gz" | sha256sum --check --strict \
  && tar -xzf /tmp/ai-memory.tar.gz -C /opt/ai-memory \
@@ -34,10 +25,9 @@ RUN mkdir -p /opt/t3 /opt/ai-memory \
  && test -n "$memory_binary" \
  && chmod 0755 "$memory_binary" \
  && ln -s "$memory_binary" /usr/local/bin/ai-memory \
- && rm /tmp/t3.tar.gz /tmp/ai-memory.tar.gz \
+ && rm /tmp/ai-memory.tar.gz \
  && npm install --global --ignore-scripts --omit=dev "@earendil-works/pi-coding-agent@${PI_VERSION}" \
  && npm cache clean --force \
- && t3 --version \
  && ai-memory --version \
  && pi --version \
  && gh --version
@@ -106,6 +96,8 @@ COPY scripts/request-maintenance.mjs scripts/request-maintenance.mjs
 
 # include the optional provider check without selecting it for other providers.
 COPY hostvim/check-volume.sh hostvim/check-volume.sh
+
+# make scripts executable
 RUN chmod 0755 /opt/cloud-agent/entrypoint.sh /opt/cloud-agent/start-services.sh /opt/cloud-agent/hostvim/check-volume.sh
 
 # expose the health check and t3 proxy, not the internal application listeners.

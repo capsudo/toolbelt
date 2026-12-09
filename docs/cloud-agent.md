@@ -26,7 +26,7 @@ All services run in one container to keep hosting costs down (most managed conta
 | --- | --- |
 | **External** | |
 | Hosting port `0.0.0.0:8080` | In normal mode, HTTP and WebSocket requests are forwarded to the internal T3 Code server, except `/healthz`. |
-| Health check `:8080/healthz` | Reports startup readiness in normal mode; also served by the alternative HTTP server when applications are stopped. |
+| Health check `:8080/healthz` | Reports readiness or setup pending in normal mode; also served by the alternative HTTP server when applications are stopped. |
 | Alternative HTTP server `0.0.0.0:8080` | Uses the same hosting port instead of the normal proxy, without starting applications. `/healthz` returns 503 while ownership exists and 200 when it is absent; neither response means applications are running. |
 | ai-memory MCP `http://cloud-agent.EXAMPLE-tailnet.ts.net:49374/mcp` | For approved ai-memory clients over Tailscale with dedicated ai-memory client credentials. |
 | ai-memory web dashboard `http://cloud-agent.EXAMPLE-tailnet.ts.net:49374/web/login` | For approved ai-memory clients over Tailscale; sign in with an ai-memory user account, not an API credential. Uses the same port 49374 as MCP. |
@@ -68,6 +68,8 @@ The same alternative server is used after an explicitly requested application sh
 
 #### HM configuration
 
+Home Manager installs the [T3 server from Numtide](../cloud-agent/hm/flake.nix) without the desktop app or extra agent CLIs. If T3 is missing at startup, the container reports **setup pending** and starts the services once T3 is installed.
+
 The HM configuration [hm/flake.nix](../cloud-agent/hm/flake.nix) imports:
 - [`toolbelt-pi` module](../pi/module.nix) with:
 	- `setup = "worker"`,
@@ -78,7 +80,7 @@ The HM configuration [hm/flake.nix](../cloud-agent/hm/flake.nix) imports:
 - [`toolbelt-rules` module](../rules/module.nix)
 - [`toolbelt-instructions` module](../instructions/module.nix) for `/data/pi/AGENTS.md`.
 
-> [hm/flake.nix](../cloud-agent/hm/flake.nix) is copied to `/data/home/.config/home-manager/` on startup but it is not activated.
+> The flake is copied to `/data/home/.config/home-manager/` on startup, but the configuration is not activated.
 
 #### ai-memory client setup
 
@@ -97,6 +99,6 @@ To **setup** on a new container or to **update** `toolbelt` module, run those 2 
 
 	> `flake.lock` file stays on `/data` (permanent volume) so this is not needed on container *replacement*.
 
-2. build and activate the config: `home-manager switch --flake ~/.config/home-manager#cloud-agent`
+2. build and activate the config: `home-manager switch --flake ~/.config/home-manager#cloud-agent`. Accept the Numtide cache settings if prompted.
 
-	> `/nix` is not on the persistent volume so this is needed on container *replacement* too.
+	> `/nix` is not on the persistent volume. Run activation again after container replacement, not after a restart of the same container.

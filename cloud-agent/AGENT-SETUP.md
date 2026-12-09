@@ -62,9 +62,9 @@ Application processes run as UID/GID 1000. State and private logs are retained u
 
 Port 8080 provides the health check and T3 proxy. Internal listeners use loopback.
 
-Application versions are specified in [cloud-agent/Dockerfile](Dockerfile). Release archives are checksum-verified.
+T3 is installed by [Home Manager](hm/flake.nix) from the signed Numtide cache. Other application versions are set in the [Dockerfile](Dockerfile). Release archives are checksum-verified.
 
-Single-user `nix` CLI and `home-manager` CLI are installed under `/nix` with `sandbox = false` in `/etc/nix/nix.conf`. Startup copies `hm/flake.nix` to `/data/home/.config/home-manager/` without overwriting `flake.lock`; re-run `home-manager switch --flake ~/.config/home-manager#cloud-agent` after container replacement because `/nix` is not on `/data`.
+Single-user `nix` CLI and `home-manager` CLI are installed under `/nix` with `sandbox = false` in `/etc/nix/nix.conf`. Startup copies `hm/flake.nix` to `/data/home/.config/home-manager/` without overwriting `flake.lock`. While T3 is missing, `/healthz` returns HTTP 200 with `ready: false` and `setupPending: true`; application processes are not started. [Activate Home Manager](../docs/cloud-agent.md#activate-the-configuration) in the running container. Re-activate after replacement because `/nix` is not on `/data`.
 
 Prompts and tool activity are sent from Pi to the local ai-memory listener. Memory tools are registered through the same extension.
 

@@ -8,7 +8,7 @@
 - Health check: port 8080, `/healthz`. The trial expires on 15 November 2026 at 20:31 UTC.
 
 1. Supply the account API token from a private local file. Keep it outside this repository and the container.
-2. Archive `Dockerfile`, `.dockerignore`, `entrypoint.sh`, `start-services.sh`, `state-owner.mjs`, `runtime.mjs`, `tailscale.mjs`, `scripts/setup-t3-connect.sh`, `scripts/request-maintenance.mjs` and `hostvim/check-volume.sh`.
+2. Archive `Dockerfile`, `.dockerignore`, `entrypoint.sh`, `start-services.sh`, `state-owner.mjs`, `runtime.mjs`, `tailscale.mjs`, `scripts/setup-t3-connect.sh`, `scripts/request-maintenance.mjs`, `hostvim/check-volume.sh`, and `hm/flake.nix`.
 3. Compute the archive's SHA-256 and size. Send them as `sha256` and `size` to `POST https://api.hostim.dev/api/projects/hpr-6a7e3103/uploads` with `Authorization: Bearer <token>`.
 4. If the source does not already exist, PUT the archive to the returned signed `uploadUrl` without the account token.
 5. Create the retained volume, then create the private app from `app.example.json` with the uploaded digest. The build is run remotely by Hostim.

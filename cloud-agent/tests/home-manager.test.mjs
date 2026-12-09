@@ -49,7 +49,7 @@ test('the Home Manager flake exposes the cloud-agent configuration for the node 
   assert.match(flake, /home\.stateVersion = "26\.05";/);
   assert.match(flake, /programs\.home-manager\.enable = true;/);
   assert.match(flake, /toolbelt\.url = "github:capsudo\/toolbelt\/master";/);
-  assert.match(flake, /outputs = \{ nixpkgs, home-manager, toolbelt, \.\.\. \}:/);
+  assert.match(flake, /outputs = \{ nixpkgs, home-manager, toolbelt, llm-agents, \.\.\. \}:/);
   assert.match(flake, /modules = \[\n\s+toolbelt\.pi\n\s+toolbelt\.rules\n\s+toolbelt\.instructions\n/);
   assert.match(flake, /programs\.toolbelt-rules\.enable = true;/);
   assert.match(flake, /programs\.toolbelt-instructions = \{\n\s+enable = true;\n\s+setup = "worker";/);
@@ -66,4 +66,17 @@ test('the toolbelt-pi module links plugins only inside the home directory and re
   assert.match(module, /home\.activation\.toolbeltPiPlugins = lib\.mkIf \(cfg\.managePlugins && !piDirInHome\)/);
   assert.match(module, /if \[ -e "\$plugins_target" \] && \[ ! -L "\$plugins_target" \]; then echo "programs\.toolbelt-pi: refusing to replace non-symlink \$plugins_target" >&2; exit 1; fi/);
   assert.match(module, /home\.activation\.toolbeltPi = lib\.mkIf cfg\.applyOnActivation \(lib\.hm\.dag\.entryAfter \(\[ "linkGeneration" \] \+\+ lib\.optional \(cfg\.managePlugins && !piDirInHome\) "toolbeltPiPlugins"\)/);
+});
+
+test('Home Manager installs the Numtide server output without applying T3 settings', () => {
+  const flake = read('../hm/flake.nix');
+  assert.match(flake, /llm-agents\.url = "github:numtide\/llm-agents\.nix\/a8cdf5ff1698e3491e99c68219d96f15715dc14b"/);
+  assert.match(flake, /home\.packages = \[ llm-agents\.packages\.\$\{system\}\.t3code\.unwrapped\.out \];/);
+  assert.doesNotMatch(flake, /programs\.(?:toolbelt-t3|t3code)\./);
+});
+
+test('the image does not install T3 separately', () => {
+  for (const path of ['../Dockerfile', '../start-services.sh', '../.dockerignore']) {
+    assert.doesNotMatch(read(path), /(?:t3-server-package\.nix|profiles\/t3-server|ARG T3_(?:VERSION|SHA256)=|pingdotgg\/t3code\/releases)/);
+  }
 });

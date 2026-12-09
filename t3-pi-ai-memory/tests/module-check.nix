@@ -1,8 +1,9 @@
 { nixpkgs, home-manager }:
 let
   toolbelt = (import ../../flake.nix).outputs { };
-  worker = ((import ../../cloud-agent/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt; }).homeConfigurations.cloud-agent.config;
   pkgs = nixpkgs.legacyPackages.x86_64-linux;
+  llm-agents.packages.x86_64-linux.t3code.unwrapped.out = pkgs.writeShellScriptBin "t3" "exit 0";
+  worker = ((import ../../cloud-agent/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt llm-agents; }).homeConfigurations.cloud-agent.config;
   fixturePi = pkgs.writeShellScriptBin "pi" ''
     exec ${pkgs.python3.interpreter} ${./fake-pi.py} "$@"
   '';
