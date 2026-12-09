@@ -55,7 +55,7 @@ test('install accepts an existing Pi directory and preserves its settings and un
 });
 
 test('installer forwards the selected setup to preparation', async t => {
-  for (const setup of ['cloud', 'local']) {
+  for (const setup of ['cloud', 'workstation']) {
     const dir = fixture(t);
     let selected;
     await installPlugins(dir, setup, async (prepared, actualSetup) => {

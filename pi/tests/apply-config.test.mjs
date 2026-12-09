@@ -25,20 +25,20 @@ const profile = {
   'trust.json': { '/data/home/code': true },
 };
 
-test('cloud and local setups share settings but retain separate trust', () => {
+test('cloud and workstation setups share settings but retain separate trust', () => {
   const cloud = loadProfile('cloud');
-  const local = loadProfile('local');
-  assert.deepEqual(cloud['settings.json'], local['settings.json']);
+  const workstation = loadProfile('workstation');
+  assert.deepEqual(cloud['settings.json'], workstation['settings.json']);
   assert.equal(cloud['trust.json']['/data/home/code'], true);
-  assert.equal(local['trust.json']?.['/data/home/code'], undefined);
+  assert.equal(workstation['trust.json']?.['/data/home/code'], undefined);
 
-  for (const invalid of [undefined, 'server', '../cloud']) {
+  for (const invalid of [undefined, 'server', '../cloud', 'local']) {
     assert.throws(() => loadProfile(invalid), /Choose --setup/);
   }
 });
 
 test('both setups apply the four per-model thinking defaults and retain unrelated levels', t => {
-  for (const setup of ['local', 'cloud']) {
+  for (const setup of ['workstation', 'cloud']) {
     const dir = fixture(t);
     writeJSON(dir, 'settings.json', {
       defaultThinkingLevel: 'medium',
@@ -67,14 +67,14 @@ test('plugin profiles merge shared definitions with the selected setup', t => {
   const path = join(dir, 'plugins.json');
   writeJSON(dir, 'plugins.json', {
     shared,
-    local: {},
+    workstation: {},
     cloud: {
       packages: { overridden: '2.0.0', cloud: '3.0.0' },
       findSkills: { rev: 'cloud' },
       patches: { overridden: ['after.patch'], extensions: ['cloud-only.patch'] },
     },
   });
-  assert.deepEqual(loadPlugins('local', path), shared);
+  assert.deepEqual(loadPlugins('workstation', path), shared);
   assert.deepEqual(loadPlugins('cloud', path), {
     packages: { common: '1.0.0', overridden: '2.0.0', cloud: '3.0.0' },
     findSkills: { rev: 'cloud', url: 'https://example.invalid/archive', hash: 'fixed' },
@@ -91,9 +91,9 @@ test('combined plugin profiles require object-valued shared and selected section
   const dir = fixture(t);
   const path = join(dir, 'plugins.json');
 
-  for (const invalid of [{ local: {} }, { shared: {}, cloud: {} }, { shared: [], local: {} }, { shared: {}, local: null }]) {
+  for (const invalid of [{ workstation: {} }, { shared: {}, cloud: {} }, { shared: [], workstation: {} }, { shared: {}, workstation: null }]) {
     writeJSON(dir, 'plugins.json', invalid);
-    assert.throws(() => loadPlugins('local', path), /expected shared and local objects/);
+    assert.throws(() => loadPlugins('workstation', path), /expected shared and workstation objects/);
   }
 });
 
@@ -122,7 +122,7 @@ test('ordinary arrays and plain tool selections replace the earlier selection', 
 test('codemode is enabled for both setups without removing the saved tool selection', t => {
   const dir = fixture(t);
   writeJSON(dir, 'settings.json', { defaultTools: ['bash', 'tool_search', '-codemode'], extensions: ['-builtin:codemode'], codemode: { inlineBudget: 1500 } });
-  const shared = loadProfile('local');
+  const shared = loadProfile('workstation');
   assert.deepEqual(shared['settings.json'].defaultTools, ['+codemode']);
   assert.equal(shared['settings.json'].codemode.mode, 'on');
   applyChanges(dir, planChanges(dir, shared));
@@ -246,7 +246,7 @@ test('CLI applies by default, backs up originals and is idempotent', t => {
   const script = fileURLToPath(new URL('../scripts/apply-config.mjs', import.meta.url));
   writeJSON(dir, 'settings.json', { deviceId: 'personal' });
   const before = readFileSync(join(dir, 'settings.json'));
-  const args = [script, '--setup', 'local', '--pi-dir', dir];
+  const args = [script, '--setup', 'workstation', '--pi-dir', dir];
   let result = spawnSync(process.execPath, args, { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Applied; backups:/);
@@ -272,7 +272,7 @@ test('CLI uses --pi-dir directly without appending an agent subfolder', t => {
   writeFileSync(join(piDir, 'settings.json'), before);
   writeFileSync(join(piDir, 'agent/settings.json'), unrelated);
   const script = fileURLToPath(new URL('../scripts/apply-config.mjs', import.meta.url));
-  const args = [script, '--setup', 'local', '--pi-dir', piDir];
+  const args = [script, '--setup', 'workstation', '--pi-dir', piDir];
   let result = spawnSync(process.execPath, [...args, '--dry-mode'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(join(piDir, 'settings.json'), 'utf8'), before);
@@ -291,7 +291,7 @@ test('CLI --dry-mode previews existing files without writes, backups or private 
   const script = fileURLToPath(new URL('../scripts/apply-config.mjs', import.meta.url));
   writeJSON(dir, 'settings.json', { deviceId: 'test-only-private-value' });
   const before = readFileSync(join(dir, 'settings.json'));
-  const result = spawnSync(process.execPath, [script, '--setup', 'local', '--pi-dir', dir, '--dry-mode'], { encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [script, '--setup', 'workstation', '--pi-dir', dir, '--dry-mode'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Preview only; no files changed/);
   assert.equal(result.stdout.includes('test-only-private-value'), false);
@@ -312,7 +312,7 @@ test('CLI rejects conflicting export options and the retired --apply flag withou
     ['--agent-dir', dir],
     ['--config', 'local'],
   ]) {
-    const result = spawnSync(process.execPath, [script, '--setup', 'local', ...args], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [script, '--setup', 'workstation', ...args], { encoding: 'utf8' });
     assert.equal(result.status, 1);
     assert.deepEqual(readdirSync(dir), []);
   }
@@ -328,7 +328,7 @@ test('CLI requires a valid setup or a standalone profile, not both', t => {
     assert.match(result.stderr, /Choose --setup/);
   }
 
-  const result = spawnSync(process.execPath, [script, '--setup', 'local', '--profile', join(dir, 'missing.json')], { encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [script, '--setup', 'workstation', '--profile', join(dir, 'missing.json')], { encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /not both/);
   assert.deepEqual(readdirSync(dir), []);
@@ -361,7 +361,7 @@ test('standalone registration is generated for both setups, not stored in config
     assert.equal(section['settings.json']?.extensions?.includes('./plugins/pi-find-skills') ?? false, false);
   }
 
-  for (const setup of ['cloud', 'local']) {
+  for (const setup of ['cloud', 'workstation']) {
     const settings = loadProfile(setup)['settings.json'];
     assert.equal(settings.extensions.filter(path => path === './plugins/pi-find-skills').length, 1);
     assert.equal(settings.packages.includes('./plugins/pi-find-skills'), false);

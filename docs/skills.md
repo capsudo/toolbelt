@@ -4,7 +4,7 @@
 
 | Skill | Setup |
 | --- | --- |
-| [write-readme](../skills/write-readme/SKILL.md) | local and cloud |
+| [write-readme](../skills/write-readme/SKILL.md) | workstations and cloud-agent |
 | [cloud-project](../skills/cloud-project/SKILL.md) | cloud only |
 
 > `setup = "cloud";` includes [cloud-project skill](../skills/cloud-project/SKILL.md).

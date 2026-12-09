@@ -15,20 +15,20 @@ let
         programs.toolbelt-pi = {
           inherit piDir;
           enable = true;
-          setup = "local";
+          setup = "workstation";
           applyOnActivation = false;
         } // settings;
       }
     ];
   }).config;
-  localPiDir = "/home/fixture/.pi/agent";
+  workstationPiDir = "/home/fixture/.pi/agent";
   cloudPiDir = "/data/pi";
   extension = "extensions/ai-memory-pi.ts";
-  enabled = evaluate { piDir = localPiDir; settings.aiMemoryServerUrl = url; };
-  disabled = evaluate { piDir = localPiDir; };
+  enabled = evaluate { piDir = workstationPiDir; settings.aiMemoryServerUrl = url; };
+  disabled = evaluate { piDir = workstationPiDir; };
   outside = evaluate { piDir = cloudPiDir; settings.aiMemoryServerUrl = url; };
   outsideDisabled = evaluate { piDir = cloudPiDir; };
-  generated = enabled.home.file."${localPiDir}/${extension}".source;
+  generated = enabled.home.file."${workstationPiDir}/${extension}".source;
   outsideHook = outside.home.activation.toolbeltPiAiMemory.data;
   # exercise the real activation code without writing to /data/pi
   activateOutside = pkgs.writeShellScript "activate-pi-ai-memory-fixture" ''
@@ -38,7 +38,7 @@ let
   '';
 in
 assert disabled.programs.toolbelt-pi.aiMemoryServerUrl == null;
-assert !(disabled.home.file ? "${localPiDir}/${extension}");
+assert !(disabled.home.file ? "${workstationPiDir}/${extension}");
 assert !(outside.home.file ? "${cloudPiDir}/${extension}");
 assert !(outsideDisabled.home.activation ? toolbeltPiAiMemory);
 assert pkgs.lib.hasInfix "${cloudPiDir}/${extension}" outsideHook;

@@ -1,5 +1,5 @@
 {
-  description = "Shared Pi configuration and rules with cloud and local setups";
+  description = "pi setup for cloud-agent/workstation";
 
   outputs = _: {
     pi = import ./pi/module.nix;

@@ -233,8 +233,8 @@ function mergePluginSpecs(base, override) {
 }
 
 export function loadPlugins(setup, path = join(root, 'plugins.json')) {
-  if (!['cloud', 'local'].includes(setup)) {
-    throw new Error('Choose --setup cloud or --setup local');
+  if (!['cloud', 'workstation'].includes(setup)) {
+    throw new Error('Choose --setup cloud or --setup workstation');
   }
 
   const profiles = readObject(path);
@@ -449,7 +449,7 @@ export function main(args) {
   }
 
   if (modelDefinitions && (!values.setup || values.profile !== undefined || modelProfile !== undefined)) {
-    throw new Error('--model-definitions requires --setup cloud|local and cannot be combined with --profile or --model-profile');
+    throw new Error('--model-definitions requires --setup cloud|workstation and cannot be combined with --profile or --model-profile');
   }
 
   if (modelProfile !== undefined && [values.setup, values.profile, values.overrides].some(value => value !== undefined)) {
@@ -457,7 +457,7 @@ export function main(args) {
   }
 
   if (values.profile && values.setup) {
-    throw new Error('Choose --profile FILE or --setup cloud|local, not both');
+    throw new Error('Choose --profile FILE or --setup cloud|workstation, not both');
   }
 
   const overrides = values.overrides ? readObject(resolve(values.overrides)) : {};

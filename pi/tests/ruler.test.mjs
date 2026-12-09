@@ -114,8 +114,15 @@ test('rules and instructions select separate inputs to Ruler', () => {
   assert.match(rules, /"rule-template\.md"/);
   assert.match(rules, /inputFiles =/);
   assert.doesNotMatch(rules, /instructions\//);
+  assert.match(instructions, /types\.enum \[ "cloud" "workstation" \]/);
   assert.match(instructions, /inputFiles = markdownFiles \.\/shared \+\+ markdownFiles \(\.\/\. \+ "\/\$\{cfg\.setup\}"\)/);
   assert.doesNotMatch(instructions, /rules\/module\.nix/);
+});
+
+test('the skills module defaults to the workstation setup and adds cloud skills only for cloud', () => {
+  const skills = readFileSync(join(repoRoot, 'skills/module.nix'), 'utf8');
+  assert.match(skills, /types\.enum \[ "cloud" "workstation" \];\s*default = "workstation";/);
+  assert.match(skills, /lib\.optional \(cfg\.setup == "cloud"\) "cloud-project"/);
 });
 
 test('shared syntax instructions tell agents when to apply the embedded rules', () => {

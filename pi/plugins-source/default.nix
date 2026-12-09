@@ -8,7 +8,7 @@
   linkFarm,
   runCommand,
   fetchurl,
-  setup ? "local",
+  setup ? "workstation",
   pluginSpecs ? let
     profiles = lib.importJSON ../plugins.json;
   in lib.recursiveUpdate profiles.shared profiles.${setup},
@@ -88,7 +88,7 @@ let
     path = package;
   }) (packages // extensions);
 in
-assert lib.assertMsg (builtins.elem setup [ "cloud" "local" ]) "Choose setup cloud or local.";
+assert lib.assertMsg (builtins.elem setup [ "cloud" "workstation" ]) "Choose setup cloud or workstation.";
 
 assert lib.assertMsg (
   !(npmSpecs ? "@mzwing/pi-permission-auto-review") || npmSpecs ? "@gotgenes/pi-permission-system"

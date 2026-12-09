@@ -17,8 +17,8 @@ in
     enable = lib.mkEnableOption "Toolbelt skills packaged by Ruler";
 
     setup = lib.mkOption {
-      type = lib.types.enum [ "cloud" "local" ];
-      default = "local";
+      type = lib.types.enum [ "cloud" "workstation" ];
+      default = "workstation";
       description = "Install the cloud-project skill only in the cloud setup.";
     };
 

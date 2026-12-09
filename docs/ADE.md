@@ -1,26 +1,26 @@
 # Agentic Development Environment
 
-ADE config shared by worstations and cloud-agent.
+ADE config for cloud-agent/workstation.
 
 ## Summary
 
 T3 Code server makes a machine available to T3 Code Desktop as a linked environment.
 
-T3 Code Desktop runs on local machines, it connects to its embedded local T3 server for local threads, and can also connect to other T3 servers.<br/>
+T3 Code Desktop runs on workstations. It connects to its embedded T3 server for threads on the workstation and can also connect to other T3 servers.<br/>
 Each T3 server manages the threads and the agents running on the connected machine.<br/>
 Each connected machine is called *linked environment*.
 
 The agents running on each machine have their own configuration, each machine has its own providers, T3 Code Desktop does not control that.<br/>
-Toolbelt provides a shared [pi setup](pi-setup.md)<sup>&#42;</sup> that machines "import" but each have their local copy.
+Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines can "import".
 
-![T3 processes and pi configuration on the local machine and cloud-agent](t3-server-diagram.svg)
+![T3 processes and pi configuration on the workstation and cloud-agent](t3-server-diagram.svg)
 
-*<sup>&#42;</sup> [cloud-agent](cloud-agent.md) uses the [cloud server configuration](../cloud-agent/hm/flake.nix); local machines use the [local Home Manager configuration](pi-setup.md#on-nix).*
+*<sup>&#42;</sup> [cloud-agent](cloud-agent.md) uses the [cloud server configuration](../cloud-agent/hm/flake.nix); workstations use the [Home Manager configuration](harness.md#on-nix).*
 
 
 ## Shared T3 settings
 
-[`toolbelt.t3` HM module](../t3/module.nix) provides shared settings for T3 (on cloud-agent or local machines):
+[`toolbelt.t3` HM module](../t3/module.nix) provides shared settings for T3 (on cloud-agent/workstation):
 
 - Models:
   - Default model = **Pi default**
@@ -87,6 +87,6 @@ programs.toolbelt-t3-pi-ai-memory = {
 };
 ```
 
-### Additional instructions for local machines (T3 code desktop app)
+### Additional instructions for workstations (T3 code desktop app)
 
-In nix-config, set `providerInstances.pi.config.binaryPath` to `config.programs.toolbelt-t3-pi-ai-memory.launcherPath` in the local T3 settings config.
+In nix-config, set `providerInstances.pi.config.binaryPath` to `config.programs.toolbelt-t3-pi-ai-memory.launcherPath` in the workstation T3 settings.

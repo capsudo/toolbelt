@@ -6,7 +6,7 @@ let
   fixturePi = pkgs.writeShellScriptBin "pi" ''
     exec ${pkgs.python3.interpreter} ${./fake-pi.py} "$@"
   '';
-  local = enable: clientTokenFile: (home-manager.lib.homeManagerConfiguration {
+  evaluateWorkstation = enable: clientTokenFile: (home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
     modules = [
       toolbelt.t3-pi-ai-memory
@@ -25,24 +25,24 @@ let
       })
     ];
   }).config;
-  localEnabled = local true "/home/fixture/.local/share/ai-memory/client-token";
-  localWithoutLoader = local true null;
-  localDisabled = local false null;
+  workstationEnabled = evaluateWorkstation true "/home/fixture/.local/share/ai-memory/client-token";
+  workstationWithoutLoader = evaluateWorkstation true null;
+  workstationDisabled = evaluateWorkstation false null;
   launcherFile = ".local/bin/t3-pi-ai-memory";
 in
 assert cloud.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == "/data/pi/ai-memory/client-token";
-assert localWithoutLoader.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == null;
+assert workstationWithoutLoader.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == null;
 assert cloud.programs.toolbelt-t3-pi-ai-memory.piPath == "/usr/local/bin/pi";
 assert cloud.programs.toolbelt-t3-pi-ai-memory.launcherPath == "/data/home/${launcherFile}";
-assert localEnabled.programs.toolbelt-t3-pi-ai-memory.launcherPath == "/home/fixture/${launcherFile}";
-assert localEnabled.programs.toolbelt-t3-pi-ai-memory.piPath == "/home/fixture/.nix-profile/bin/pi";
-assert localDisabled.programs.toolbelt-t3-pi-ai-memory.launcherPath == null;
-assert !(localDisabled.home.file ? ${launcherFile});
-assert localEnabled.home.packages == localDisabled.home.packages;
+assert workstationEnabled.programs.toolbelt-t3-pi-ai-memory.launcherPath == "/home/fixture/${launcherFile}";
+assert workstationEnabled.programs.toolbelt-t3-pi-ai-memory.piPath == "/home/fixture/.nix-profile/bin/pi";
+assert workstationDisabled.programs.toolbelt-t3-pi-ai-memory.launcherPath == null;
+assert !(workstationDisabled.home.file ? ${launcherFile});
+assert workstationEnabled.home.packages == workstationDisabled.home.packages;
 {
   cloudLauncher = cloud.home.file.${launcherFile}.source;
-  localLauncher = localEnabled.home.file.${launcherFile}.source;
-  markerOnlyLauncher = localWithoutLoader.home.file.${launcherFile}.source;
+  workstationLauncher = workstationEnabled.home.file.${launcherFile}.source;
+  markerOnlyLauncher = workstationWithoutLoader.home.file.${launcherFile}.source;
   directPi = fixturePi;
   python = pkgs.python3;
   versions = { mcp = pkgs.python3Packages.mcp.version; python = pkgs.python3.version; httpx = pkgs.python3Packages.httpx.version; };

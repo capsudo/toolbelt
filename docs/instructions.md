@@ -5,7 +5,7 @@ Instructions tell the agent what to do. [Syntax rules](rules.md) tell it how to 
 ## Global instructions
 
 - [shared/](../instructions/shared/): included on both setups.
-- [local/](../instructions/local/): included only when `setup = "local"`.
+- [workstation/](../instructions/workstation/): included only when `setup = "workstation"`.
 - [cloud/](../instructions/cloud/): included only when `setup = "cloud"`.
 - [model delegation instructions](../pi/models-delegation-instructions.md) are Pi-specific and are enabled separately in the [Pi module](../pi/module.nix): included only when `programs.toolbelt-pi.modelDelegationInstructions = true;`, cf. [Model delegation instructions](pi-setup.md#delegation-instructions) 
   > The [model definitions](docs/pi-setup.md#model-definitions) are merged independently.
@@ -22,7 +22,7 @@ Import and enable `toolbelt.instructions` in HM configuration:
 imports = [ inputs.toolbelt.instructions ];
 programs.toolbelt-instructions = {
   enable = true;
-  setup = "local";
+  setup = "workstation";
 };
 ```
 

@@ -11,7 +11,7 @@ in
     enable = lib.mkEnableOption "Toolbelt instructions";
 
     setup = lib.mkOption {
-      type = lib.types.enum [ "cloud" "local" ];
+      type = lib.types.enum [ "cloud" "workstation" ];
       description = "Include instructions for this setup in addition to the shared instructions.";
     };
   };

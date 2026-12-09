@@ -44,7 +44,7 @@ let
     inherit lib;
     config.programs.toolbelt-instructions = { inherit setup; enable = true; };
   };
-  evaluate = { setup ? "local", modelDelegationInstructions ? false, modelProfileVirtualModels ? { neon = null; haiku = null; }, applyOnActivation ? true }: import ../pi/module.nix {
+  evaluate = { setup ? "workstation", modelDelegationInstructions ? false, modelProfileVirtualModels ? { neon = null; haiku = null; }, applyOnActivation ? true }: import ../module.nix {
     inherit lib pkgs;
     config = {
       home.homeDirectory = "/fixture/home";
@@ -64,7 +64,7 @@ let
   disabledHook = disabled.config.home.activation.toolbeltPi;
   cloudHook = cloud.config.home.activation.toolbeltPi;
   rulesInputs = syntaxRules.config.programs.toolbelt-ruler;
-  localInputs = (evaluateInstructions "local").config.programs.toolbelt-ruler;
+  workstationInputs = (evaluateInstructions "workstation").config.programs.toolbelt-ruler;
   cloudInputs = (evaluateInstructions "cloud").config.programs.toolbelt-ruler;
   piInputs = enabled.config.programs.toolbelt-ruler;
   combinedRuler = evaluateRuler (piInputs // { inputFiles = rulesInputs.inputFiles ++ cloudInputs.inputFiles ++ piInputs.inputFiles; });
@@ -82,6 +82,11 @@ assert enabled.options.programs.toolbelt-pi.modelDelegationInstructions.default 
 assert !(builtins.elem ../../skills/module.nix enabled.imports);
 assert !(enabled.config.programs ? toolbelt-skills);
 assert !(cloud.config.programs ? toolbelt-skills);
+assert enabled.options.programs.toolbelt-pi.setup.type.values == [ "cloud" "workstation" ];
+assert contains "--setup 'workstation'" enabledHook.data;
+assert contains "--setup 'cloud'" cloudHook.data;
+assert enabled.config.home.activation.toolbeltPiCodespaces == null;
+assert cloud.config.home.activation.toolbeltPiCodespaces != null;
 assert enabledHook.after == [ "linkGeneration" ];
 assert hasModelDefinitions enabledHook.data;
 assert hasModelDefinitions disabledHook.data;
@@ -95,16 +100,16 @@ assert valid piOnlyRuler;
 assert valid combinedRuler;
 assert !(valid (evaluateRuler (piInputs // { inputFiles = piInputs.inputFiles ++ piInputs.inputFiles; })));
 assert !(valid (evaluateRuler (piInputs // { inputFiles = [ ]; })));
-assert rulesInputs.enable && localInputs.enable && cloudInputs.enable;
+assert rulesInputs.enable && workstationInputs.enable && cloudInputs.enable;
 assert includes "brace-spacing.md" rulesInputs;
 assert !(includes "rule-template.md" rulesInputs);
 assert !(includes "syntax-rules.md" rulesInputs);
-assert includes "syntax-rules.md" localInputs && includes "syntax-rules.md" cloudInputs;
-assert includes "ask-before-heavy-commands.md" localInputs;
-assert !(includes "cloud-projects.md" localInputs);
+assert includes "syntax-rules.md" workstationInputs && includes "syntax-rules.md" cloudInputs;
+assert includes "ask-before-heavy-commands.md" workstationInputs;
+assert !(includes "cloud-projects.md" workstationInputs);
 assert includes "cloud-projects.md" cloudInputs;
 assert !(includes "ask-before-heavy-commands.md" cloudInputs);
-assert !(includes "brace-spacing.md" localInputs) && !(includes "brace-spacing.md" cloudInputs);
+assert !(includes "brace-spacing.md" workstationInputs) && !(includes "brace-spacing.md" cloudInputs);
 assert hasRulerApply combinedHook.data;
 assert hasRulerApply standaloneHook.data;
 assert !(hasModelDefinitions standaloneHook.data);

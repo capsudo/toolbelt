@@ -24,8 +24,8 @@ in
     enable = lib.mkEnableOption "the shared toolbelt Pi configuration";
 
     setup = lib.mkOption {
-      type = lib.types.enum [ "cloud" "local" ];
-      description = "Cloud or local setup layered over the shared settings.";
+      type = lib.types.enum [ "cloud" "workstation" ];
+      description = "Cloud or workstation setup layered over the shared settings.";
     };
 
     piDir = lib.mkOption {

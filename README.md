@@ -48,9 +48,9 @@ Toolbelt describes and provides **config** for tools and machines used during so
 
 | Type | Setup | Config module | Description |
 | --- | --- | --- | --- |
-| 💻&nbsp;workstation(s) | nixos/GNOME | --- | agents management, code review |
+| 💻&nbsp;workstation | nixos/GNOME | --- | agents management, code review |
 | [☁️&nbsp;cloud‑agent](docs/cloud-agent.md) | docker container | [Dockerfile](/cloud-agent/Dockerfile) + [flake.nix](/cloud-agent/hm/flake.nix) | run coding agents |
-| 📦&nbsp;dev&nbsp;containers | codespaces<sup>[1]</sup> | [dotfiles](https://github.com/capsudo/dotfiles)| development, testing, building |
+| 📦&nbsp;dev&nbsp;container | codespaces<sup>[1]</sup> | [dotfiles](https://github.com/capsudo/dotfiles)| development, testing, building |
 
 [1] GitHub.<br/>
 

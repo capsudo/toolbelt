@@ -1,12 +1,12 @@
-# Pi setup
+# Harness
 
-Pi setup (config + plugins), shared by local machines and cloud-agent.
+Pi setup (config + plugins), shared by workstations and cloud-agent.
 
 ## Configuration
 
 ### Settings
 
-[config.jsonc](../pi/config.jsonc) contains `shared`, `local` and `cloud` settings.
+[config.jsonc](../pi/config.jsonc) contains `shared`, `workstation` and `cloud` settings.
 
 | Setting | Configuration |
 |---|---|
@@ -17,11 +17,11 @@ Pi setup (config + plugins), shared by local machines and cloud-agent.
 | Permission&nbsp;system | Default policy is `ask`, using the `auto-review` authorizer. |
 | Automatic&nbsp;review | Review `ask` requests first; ask the user when the reviewer cannot decide. |
 | Reviewer&nbsp;defaults | Preset `codex`, provider `openai`, model `gpt-6.1-sol`, independent of the main model. |
-| Project&nbsp;trust | Local: no trust paths, project need to be trusted manually. Cloud: Trust projects under `/data/home/code`. |
+| Project&nbsp;trust | Workstations: trust projects manually. Cloud: projects under `/data/home/code` are trusted. |
 
 ### Plugins
 
-[plugins.json](../pi/plugins.json) contains `shared`, `local` and `cloud` plugin definitions (fixed versions and source).<br/>
+[plugins.json](../pi/plugins.json) contains `shared`, `workstation` and `cloud` plugin definitions (fixed versions and source).<br/>
 [plugins-source/](../pi/plugins-source/) contains build recipes, dependency locks and patches.
 
 | Plugin | Version / revision | Resources |
@@ -56,7 +56,7 @@ This module also adds a *guard* to this extension, it checks if `TOOLBELT_AI_MEM
 
 [Model definitions](../pi/models-definitions.json) add extra model definitions to pi so Neon + Haiku on Vercel AI Gateway can be used, cf. [Models setup](models.md).
 
-Home Manager activation merges these definitions into `<pi-dir>/models.json` (`~/.pi/agent/models.json` locally, `/data/pi/models.json` on cloud-agent). Adding these definitions does not set the main or worker model.
+Home Manager activation merges these definitions into `<pi-dir>/models.json` (`~/.pi/agent/models.json` on workstations, `/data/pi/models.json` on cloud-agent). Adding these definitions does not set the main or worker model.
 
 ### Delegation instructions
 
@@ -83,7 +83,7 @@ It is installed by [`install-codespace.mjs`](../pi/scripts/install-codespace.mjs
 
     programs.toolbelt-pi = {
       enable = true;
-      setup = "local";
+      setup = "workstation";
       piDir = "${config.home.homeDirectory}/.pi/agent"; # this is the default value (~/.pi/agent)
       managePlugins = true;
 
@@ -124,7 +124,7 @@ It is installed by [`install-codespace.mjs`](../pi/scripts/install-codespace.mjs
 
 [apply-config.mjs](../pi/scripts/apply-config.mjs) is used to both with or without nix so the same merge behavior is used:
 
-Settings are merged in this order: shared > cloud/local > overrides, then applied to existing config.<br/>
+Settings are merged in this order: shared > cloud or workstation > overrides, then applied to existing config.<br/>
 Existing config is not replaced, only settings which are also defined in this config will be. Incidentaly, removing a setting in this config does not remove it locally.<br/>
 
 > Previous versions of config files (settings.json, mcp-adapter.json...) are backed up in `<pi-dir>/backups/` if they are modified.

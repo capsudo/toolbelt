@@ -25,21 +25,23 @@ let
     home.homeDirectory = "/data/home";
     programs.toolbelt-pi.piDir = "/custom/pi";
   };
+  defaultSetup = (instantiate baseConfig).options.programs.toolbelt-skills.setup.default;
   defaultAgentDir = (instantiate baseConfig).options.programs.toolbelt-skills.agentDir.default;
   evaluate = setup: agentDir: enable: (instantiate (baseConfig // {
     programs = baseConfig.programs // { toolbelt-skills = { inherit enable setup agentDir; }; };
   })).config;
-  local = evaluate "local" defaultAgentDir true;
+  workstation = evaluate defaultSetup defaultAgentDir true;
   cloud = evaluate "cloud" "/data/pi" true;
   disabled = evaluate "cloud" "/data/pi" false;
   activation = cloud.home.activation.toolbeltSkills;
   contains = needle: text: builtins.replaceStrings [ needle ] [ "" ] text != text;
 in
+assert defaultSetup == "workstation";
 assert defaultAgentDir == "/data/home/.pi/agent";
 assert disabled == null;
-assert local.home.file."/data/home/.pi/agent/skills/write-readme".source == "/nix/store/mock-toolbelt-agent-skills/write-readme";
-assert !(local.home.file ? "/data/home/.pi/agent/skills/cloud-project");
-assert local.home.activation.toolbeltSkills == null;
+assert workstation.home.file."/data/home/.pi/agent/skills/write-readme".source == "/nix/store/mock-toolbelt-agent-skills/write-readme";
+assert !(workstation.home.file ? "/data/home/.pi/agent/skills/cloud-project");
+assert workstation.home.activation.toolbeltSkills == null;
 assert cloud.home.file == null;
 assert activation.after == [ "writeBoundary" ];
 assert contains "/data/pi/skills/write-readme" activation.data;

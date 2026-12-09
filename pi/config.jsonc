@@ -49,8 +49,8 @@
       "model": "gpt-6.1-sol"
     }
   },
-  "local": {
-    // no additional trust paths; keep the local machine's existing trust decisions.
+  "workstation": {
+    // no additional trust paths; keep the workstation's existing trust decisions.
   },
   "cloud": {
     // trust projects below this directory; change the path to match the cloud machine's project parent.

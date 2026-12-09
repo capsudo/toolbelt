@@ -80,7 +80,7 @@ test('export includes scripts, locks and patches without installing anything', t
   assert.ok(check.stderr.includes(join(missingPiDir, 'plugins', Object.keys(specs.packages)[0], 'package.json')), check.stderr);
   assert.equal(existsSync(join(missingPiDir, 'settings.json')), false);
 
-  for (const setup of ['cloud', 'local']) {
+  for (const setup of ['cloud', 'workstation']) {
     assert.ok(profile[setup]);
     assert.deepEqual(profiles[setup], {});
     const piDir = join(dir, `preview-${setup}`);
@@ -94,7 +94,7 @@ test('export includes scripts, locks and patches without installing anything', t
   profile.cloud['settings.json'] = { fixtureSetup: 'cloud' };
   writeFileSync(join(exported, 'pi/config.jsonc'), JSON.stringify(profile));
 
-  for (const setup of ['cloud', 'local']) {
+  for (const setup of ['cloud', 'workstation']) {
     const output = join(dir, `${setup}-profile.json`);
     const result = spawnSync(process.execPath, [join(exported, 'pi/scripts/apply-config.mjs'), '--setup', setup, '--output', output], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
@@ -117,7 +117,7 @@ test('exported runtime generates standalone registration from the selected plugi
   delete profiles.shared.findSkills;
   writeFileSync(path, JSON.stringify(profiles));
 
-  for (const setup of ['cloud', 'local']) {
+  for (const setup of ['cloud', 'workstation']) {
     const output = join(dir, `${setup}.json`);
     const result = spawnSync(process.execPath, [join(exported, 'pi/scripts/apply-config.mjs'), '--setup', setup, '--output', output], { cwd: dir, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);

@@ -22,8 +22,8 @@ function run(args, script = applyScript) {
   return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
 }
 
-test('ordinary cloud and local provisioning do not opt into Neon–Haiku delegation', () => {
-  for (const setup of ['cloud', 'local']) {
+test('ordinary cloud and workstation provisioning do not opt into Neon–Haiku delegation', () => {
+  for (const setup of ['cloud', 'workstation']) {
     const profile = loadProfile(setup);
     assert.equal(profile['AGENTS.md'], undefined);
     assert.equal(profile['models.json'], undefined);
@@ -32,7 +32,7 @@ test('ordinary cloud and local provisioning do not opt into Neon–Haiku delegat
 });
 
 test('both setups apply the shared GPT default and preserve existing worker and thinking settings', t => {
-  for (const setup of ['local', 'cloud']) {
+  for (const setup of ['workstation', 'cloud']) {
     const dir = fixture(t);
     const settingsPath = join(dir, 'settings.json');
     const original = {
@@ -57,7 +57,7 @@ test('both setups apply the shared GPT default and preserve existing worker and 
 });
 
 test('explicit Pi overrides take precedence over the shared default', () => {
-  for (const setup of ['local', 'cloud']) {
+  for (const setup of ['workstation', 'cloud']) {
     const profile = loadProfile(setup, { 'settings.json': { defaultProvider: gateway, defaultModel: neon } });
     assert.equal(profile['settings.json'].defaultProvider, gateway);
     assert.equal(profile['settings.json'].defaultModel, neon);
