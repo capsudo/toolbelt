@@ -9,9 +9,9 @@ test('the policy example permits only tagged clients to reach the tagged server 
   assert.deepEqual(policy.tagOwners['tag:ai-memory-server'], ['autogroup:admin']);
 });
 
-test('the host example retains loopback names and adds only the canonical server hostname', () => {
+test('the host example retains loopback names and adds the short and fully qualified server names', () => {
   const source = readFileSync(new URL('../config/ai-memory-hostname.example.toml', import.meta.url), 'utf8');
   const hosts = JSON.parse(source.match(/^allowed_hosts = (.+)$/m)[1]);
-  assert.deepEqual(hosts, ['localhost', '127.0.0.1', '::1', 'worker01.example-tailnet.ts.net']);
+  assert.deepEqual(hosts, ['localhost', '127.0.0.1', '::1', 'worker01', 'worker01.example-tailnet.ts.net']);
   assert.equal(hosts.includes('*'), false);
 });

@@ -48,9 +48,9 @@ T3 Connect and Pi remain available while Tailscale waits for sign-in or reconnec
 
 1. Merge [the policy example](config/tailscale-policy.example.json) into the tailnet policy and remove any broader overlapping grants.
 2. Assign `tag:ai-memory-server` to this container and `tag:ai-memory-client` only to selected clients.
-3. Add the server's MagicDNS hostname to the existing ai-memory `allowed_hosts` setting, replacing the hostname in [the configuration example](config/ai-memory-hostname.example.toml). Use the [stop and restart procedure](#stopping-and-restarting-applications) for the required restart, after checking that Pi is idle.
+3. Add both MagicDNS names to `allowed_hosts` in `/data/ai-memory/config.toml`: eg. `worker` and `worker.example-tailnet.ts.net`, without `http://` or `:49374`. Keep other entries as in the [configuration example](config/ai-memory-hostname.example.toml) and follow the [stop and restart procedure](#stopping-and-restarting-applications).
 4. After checking the effective policy, run `tailscale --socket=/data/tailscale/tailscaled.sock set --shields-up=false` inside the container as UID 1000.
-5. Enable MagicDNS on clients. Connect to `http://worker.example-tailnet.ts.net:49374/mcp`, replacing the example hostname with your server's hostname, and use a dedicated ai-memory client credential.
+5. Enable MagicDNS on clients. Connect to `http://worker:49374/mcp` or `http://worker.example-tailnet.ts.net:49374/mcp` with a dedicated ai-memory client credential. Use the actual hostnames.
 
 For dashboard access, open `http://worker.example-tailnet.ts.net:49374/web/login` with the same hostname replacement. Browser sign-in uses an ai-memory user account, not an API credential. Both endpoints are restricted by the tailnet policy and ai-memory authentication; they are not public endpoints.
 
@@ -77,6 +77,8 @@ Back up SQLite state with an application-aware procedure, not an uncoordinated c
 ### T3 pi provider migration
 
 Before replacing an existing worker that uses a different Pi launcher, follow the [shutdown procedure](#stopping-and-restarting-applications). Copy the existing ai-memory client credential to `/data/pi/ai-memory/client-token` with mode `0600`, owned by `node`. Keep the old launcher and its token file until the new worker is running. Do not copy the ai-memory server credential.
+
+> This file stays on `/data` after container replacement.
 
 ## Shared application state
 

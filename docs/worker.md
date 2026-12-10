@@ -101,12 +101,6 @@ The HM configuration [hm/flake.nix](../worker/hm/flake.nix) imports:
 
 > The flake is copied to `/data/home/.config/home-manager/` on startup.
 
-### ai-memory client setup
-
-Place the pi ai-memory client token at `/data/pi/ai-memory/client-token` (with mode `0600`, owned by `node`).
-
-> This file stays on `/data` after container replacement.
-
 ### update the configuration
 
 To update the Toolbelt configuration manually, run both commands as `node` (UID 1000):
