@@ -2,6 +2,7 @@
 *
 !Dockerfile
 !runtime.mjs
+!t3-settings.mjs
 !entrypoint.sh
 !start-services.sh
 !state-owner.mjs

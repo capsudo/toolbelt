@@ -27,11 +27,10 @@ test('ai-memory startup enables its API and web interface on container loopback'
   assert.match(command, /'--enable-web'/);
 });
 
-test('new T3 settings select the stable Home Manager launcher for pi only', () => {
+test('initial T3 settings enable only Pi and disable automatic thread continuation', () => {
   assert.deepEqual(defaultSettings(), {
     continueThreadsAfterServerUpdate: false,
-    providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: '/data/home/.local/bin/t3-pi-ai-memory' } } },
+    providerInstances: { pi: { driver: 'pi', enabled: true } },
   });
-  assert.match(source, /if \(!existsSync\(settingsPath\)\)\s*\{\s*writeFileSync\(settingsPath, JSON\.stringify\(defaultSettings\(\)\)/);
   assert.match(source, /spawn\('pi', \['--mode', 'rpc', '--no-session'\]/);
 });

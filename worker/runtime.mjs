@@ -9,12 +9,13 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { applyT3Settings } from './t3-settings.mjs';
 
 // create the initial t3 settings with Pi enabled and automatic thread continuation disabled.
 export function defaultSettings() {
   return {
     continueThreadsAfterServerUpdate: false,
-    providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: '/data/home/.local/bin/t3-pi-ai-memory' } } },
+    providerInstances: { pi: { driver: 'pi', enabled: true } },
   };
 }
 
@@ -241,9 +242,7 @@ async function main() {
       mkdirSync(directory, { recursive: true, mode: 0o700 });
     }
     const settingsPath = '/data/t3/userdata/settings.json';
-    if (!existsSync(settingsPath)) {
-      writeFileSync(settingsPath, JSON.stringify(defaultSettings()), { mode: 0o600 });
-    }
+    applyT3Settings(settingsPath, '/data/home/.config/toolbelt/t3-settings.json', defaultSettings());
     await runPrivate('memory-init', ['ai-memory', 'init'], logDirectory);
 
     // install the official Pi client extension once, retaining an existing installation and its configuration.

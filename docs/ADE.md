@@ -15,8 +15,7 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
 
 ![T3 processes and pi configuration on the workstation and worker](t3-server-diagram.svg)
 
-*<sup>&#42;</sup> [worker](worker.md) uses the [worker server configuration](../worker/hm/flake.nix); workstations use the [Home Manager configuration](harness.md#on-nix).*
-
+*<sup>&#42;</sup> [worker](worker.md) imports `toolbelt.pi`in its [HM config](../worker/hm/flake.nix); workstations import it the [same way](harness.md#on-nix).*
 
 ## Shared T3 settings
 
@@ -26,7 +25,7 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
   - Default model = **Pi default**
   - Favorites models: GPT-6.2 Sol, DeepSeek V4.1 Flash 1017 (Vercel AI Gateway), Gemini 4 Neon and Claude Haiku 5.5 (Toolbelt virtual models).
 
-> The module does not write T3 settings. cf. [Enable](#enable) for how ot use it.
+> The module does not write T3 settings, it only provides them. cf. [Enable](#enable) for how to use it.
 
 ## Pi launcher wrapper
 
@@ -59,7 +58,7 @@ This prevents using  the default which is git remote URL (username-repo) or fold
 
 ### Shared T3 settings
 
-import `toolbelt.t3` in HM config merge its model preset into `userSettings`:
+Import `toolbelt.t3` in HM config and for workstations merge its settings (such as `model`) into `userSettings`<sup>[1]</sup>:
 
 ```nix
 imports = [ inputs.toolbelt.t3 ];
@@ -69,7 +68,10 @@ programs.t3code.userSettings = lib.recursiveUpdate {
 } config.programs.toolbelt-t3.settings.models;
 ```
 
-Activate Home Manager to apply the settings.
+Activate Home Manager<sup>[2]</sup> to apply the settings.
+
+[1] It overrides existing settings with matching keys if any.<br/>
+[2] Done on startup for [worker](worker.md#t3-server) (it also overrides existing matching settings).
 
 ### Pi launcher wrapper
 

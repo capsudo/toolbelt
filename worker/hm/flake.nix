@@ -30,7 +30,8 @@
           toolbelt.instructions
           toolbelt.skills
           toolbelt.t3-pi-ai-memory
-          {
+          toolbelt.t3
+          ({ config, ... }: {
             home.username = "node";
             home.homeDirectory = "/data/home";
             home.stateVersion = "26.05";
@@ -40,6 +41,11 @@
             home.packages = [ llm-agents.packages.${system}.t3code.unwrapped.out ];
 
             programs.home-manager.enable = true;
+            home.file.".config/toolbelt/t3-settings.json".text = builtins.toJSON (
+              config.programs.toolbelt-t3.settings.models // {
+                providerInstances.pi.config.binaryPath = config.programs.toolbelt-t3-pi-ai-memory.launcherPath;
+              }
+            );
 
             programs.toolbelt-rules.enable = true;
             programs.toolbelt-instructions = {
@@ -67,7 +73,7 @@
               modelDelegationInstructions = true;
               aiMemoryServerUrl = "http://127.0.0.1:49374";
             };
-          }
+          })
         ];
       };
     };

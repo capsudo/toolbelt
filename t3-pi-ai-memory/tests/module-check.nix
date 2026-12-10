@@ -30,7 +30,12 @@ let
   workstationWithoutLoader = evaluateWorkstation true null;
   workstationDisabled = evaluateWorkstation false null;
   launcherFile = ".local/bin/t3-pi-ai-memory";
+  workerT3Settings = builtins.fromJSON worker.home.file.".config/toolbelt/t3-settings.json".text;
+  sharedT3Models = (builtins.fromJSON (builtins.readFile ../../t3/settings.json)).models;
 in
+assert workerT3Settings == (sharedT3Models // {
+  providerInstances.pi.config.binaryPath = worker.programs.toolbelt-t3-pi-ai-memory.launcherPath;
+});
 assert worker.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == "/data/pi/ai-memory/client-token";
 assert workstationWithoutLoader.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == null;
 assert worker.programs.toolbelt-t3-pi-ai-memory.piPath == "/usr/local/bin/pi";

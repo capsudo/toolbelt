@@ -83,7 +83,7 @@ ENV HOME=/data/home \
 
 # copy the supervisor and entrypoint into the container.
 WORKDIR /opt/cloud-agent
-COPY runtime.mjs tailscale.mjs state-owner.mjs entrypoint.sh start-services.sh ./
+COPY runtime.mjs t3-settings.mjs tailscale.mjs state-owner.mjs entrypoint.sh start-services.sh ./
 
 # include the Home Manager flake for startup seeding into /data/home/.config/home-manager.
 COPY hm/flake.nix hm/flake.nix

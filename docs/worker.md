@@ -75,7 +75,12 @@ On first startup and after replacement, the container activates Home Manager. If
 
 Home Manager installs the [T3 server](../worker/hm/flake.nix)<sup>[1]</sup> from [Numtide/llm-agent](https://github.com/numtide/llm-agents.nix).
 
-> T3 is launched after HM activation.
+Before starting T3, [T3 shared settings](ADE.md#shared-t3-settings)<sup>[2]</sup> and [Pi launcher](ADE.md#pi-launcher-wrapper) from respective toolbelt modules are applied.
+
+> This overrides existing matching settings / Pi launcher path.
+
+[1] it's t3 code server, not the desktop app and without extra agent CLIs.<br/>
+[2] default model (= pi's default), favorites, etc.<br/>
 
 ### `toolbelt` nix module in HM config
 
@@ -85,13 +90,12 @@ The HM configuration [hm/flake.nix](../worker/hm/flake.nix) imports:
 	- `piDir = "/data/pi"`,
 	- `managePlugins = true`,
 	- `modelDelegationInstructions = true`.
-- [`toolbelt-t3-pi-ai-memory` module](t3-server.md) for the T3 pi launcher.
+- [`toolbelt-t3` module](../t3/module.nix) for shared [T3 model settings](ADE.md#shared-t3-settings).
+- [`toolbelt-t3-pi-ai-memory` module](../t3-pi-ai-memory/module.nix) for the [T3 pi launcher](ADE.md#pi-launcher-wrapper).
 - [`toolbelt-rules` module](../rules/module.nix)
 - [`toolbelt-instructions` module](../instructions/module.nix) for `/data/pi/AGENTS.md`.
 
 > The flake is copied to `/data/home/.config/home-manager/` on startup.
-
-[1] it's t3 code server, not the desktop app and without extra agent CLIs.
 
 ### ai-memory client setup
 
@@ -109,4 +113,4 @@ To update the Toolbelt configuration manually, run both commands as `node` (UID 
 
 2. build and activate the config: `home-manager switch --flake ~/.config/home-manager#worker`. Accept the Numtide cache settings if prompted.
 
-	> Manual activation is not needed after a container replacement; it runs automatically.
+	> Manual activation is not needed after a container replacement; it runs automatically. After a manual update, the T3 settings are applied at the next startup.
