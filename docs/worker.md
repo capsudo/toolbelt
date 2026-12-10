@@ -71,6 +71,10 @@ The image installs the `nix` and `home-manager` CLIs.<br/>
 
 On first startup and after replacement, the container activates Home Manager. If activation fails, check `/data/logs/home-manager.log`, fix the error and restart to retry.
 
+### Pi settings
+
+On HM activation, `toolbelt.pi` applies [Pi settings](harness.md#settings), including the default model, and installs [plugins](harness.md#plugins).
+
 ### T3 server
 
 Home Manager installs the [T3 server](../worker/hm/flake.nix)<sup>[1]</sup> from [Numtide/llm-agent](https://github.com/numtide/llm-agents.nix).
