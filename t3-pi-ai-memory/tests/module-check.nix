@@ -3,7 +3,7 @@ let
   toolbelt = (import ../../flake.nix).outputs { };
   pkgs = nixpkgs.legacyPackages.x86_64-linux;
   llm-agents.packages.x86_64-linux.t3code.unwrapped.out = pkgs.writeShellScriptBin "t3" "exit 0";
-  worker = ((import ../../cloud-agent/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt llm-agents; }).homeConfigurations.worker.config;
+  worker = ((import ../../worker/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt llm-agents; }).homeConfigurations.worker.config;
   fixturePi = pkgs.writeShellScriptBin "pi" ''
     exec ${pkgs.python3.interpreter} ${./fake-pi.py} "$@"
   '';

@@ -15,7 +15,7 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
 
 ![T3 processes and pi configuration on the workstation and worker](t3-server-diagram.svg)
 
-*<sup>&#42;</sup> [cloud-agent](cloud-agent.md) uses the [worker server configuration](../cloud-agent/hm/flake.nix); workstations use the [Home Manager configuration](harness.md#on-nix).*
+*<sup>&#42;</sup> [worker](worker.md) uses the [worker server configuration](../worker/hm/flake.nix); workstations use the [Home Manager configuration](harness.md#on-nix).*
 
 
 ## Shared T3 settings

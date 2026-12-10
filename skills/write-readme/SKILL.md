@@ -133,7 +133,7 @@ Use these repositories as calibration anchors when writing or reviewing a README
 | [vsc-codesync](https://github.com/capsudo/vsc-codesync) | 4/5 | Clean baseline for a small extension: checklist, ASCII folder tree, compact Badges table | Basic; no visual screenshot |
 | [nax-settings](https://github.com/monobash/nax-settings) | 3.5/5 | `<details>` for alternative build/import paths (with/without Nix), clear quoted side notes | UI app without a screenshot; long prose inside `<details>` and Limitations |
 | [nix-config](https://github.com/capsudo/nix-config) | 3.5/5 | Grouped table headers (`**Core libs**`), links to `docs/` subpages | Overloaded (~640 lines, 17 `<details>` blocks) instead of moving inventories to `docs/`; no images |
-| [toolbelt](https://github.com/capsudo/toolbelt) + [cloud-agent.md](https://github.com/capsudo/toolbelt/blob/master/docs/cloud-agent.md) | 3/5 (WIP) | Root `README.md` as an index table linking to `docs/` subpages; clickable diagram + grouped tables in `cloud-agent.md` | Work in progress |
+| [toolbelt](https://github.com/capsudo/toolbelt) + [worker.md](https://github.com/capsudo/toolbelt/blob/master/docs/worker.md) | 3/5 (WIP) | Root `README.md` as an index table linking to `docs/` subpages; clickable diagram + grouped tables in `worker.md` | Work in progress |
 
 ## Pre-finish checklist
 

@@ -2,21 +2,21 @@
 
 ## README and change scope
 
-Keep docs/cloud-agent.md for human readers: explain the included programs, their purpose and how to use them. Keep agent constraints, verification details and recovery procedures here. Keep internal plans and task notes under the globally ignored `.private/` directory, not in tracked `docs/plans/` files. Call the HTTP-only program the alternative HTTP server, not "maintenance". Existing function names, command filenames, directory names and JSON fields are program identifiers; do not rename them during prose edits.
+Keep docs/worker.md for human readers: explain the included programs, their purpose and how to use them. Keep agent constraints, verification details and recovery procedures here. Keep internal plans and task notes under the globally ignored `.private/` directory, not in tracked `docs/plans/` files. Call the HTTP-only program the alternative HTTP server, not "maintenance". Existing function names, command filenames, directory names and JSON fields are program identifiers; do not rename them during prose edits.
 
-Keep provider-specific details under `cloud-agent/hostvim/`. Use lowercase commit subjects and prefer "explain" over "document". Do not stage, commit, push, deploy, stop applications or change paid resources without the user's request or approval. A documentation or Git-history request does not authorize a running-container change.
+Keep provider-specific details under `worker/hostvim/`. Use lowercase commit subjects and prefer "explain" over "document". Do not stage, commit, push, deploy, stop applications or change paid resources without the user's request or approval. A documentation or Git-history request does not authorize a running-container change.
 
 ## Setup
 
 These instructions guide setup; they do not authorize deployment, application shutdown or paid-resource changes without the user's approval. For an existing deployment, follow [Stopping and restarting applications](#stopping-and-restarting-applications) before any replacement or restart.
 
-1. Build the [cloud-agent/Dockerfile](Dockerfile) on the hosting service.
+1. Build the [worker/Dockerfile](Dockerfile) on the hosting service.
 2. Mount a writable persistent volume at `/data` and run one replica with the image's normal entrypoint and no command override.
 3. Set the HTTP health check to port 8080, path `/healthz`. Keep the hosting endpoint private unless direct T3 access is explicitly required.
 4. Authorize Pi through its normal provider sign-in before starting a task.
 5. Configure remote control or activity publishing, and Tailscale access, as needed below.
 
-Provider-specific instructions are in [cloud-agent/hostvim/README.md](hostvim/README.md).
+Provider-specific instructions are in [worker/hostvim/README.md](hostvim/README.md).
 
 ### Remote control
 
@@ -74,7 +74,7 @@ Back up SQLite state with an application-aware procedure, not an uncoordinated c
 
 ### T3 pi provider migration
 
-On an existing installation, use an image with the updated `hm/flake.nix` and [activate the Home Manager config](../docs/cloud-agent.md#activate-the-configuration). T3 does not reseed saved settings. In the worker T3 provider settings, change only `providerInstances.pi.config.binaryPath` to `/data/home/.local/bin/t3-pi-ai-memory`.
+On an existing installation, use an image with the updated `hm/flake.nix` and [activate the Home Manager config](../docs/worker.md#update-the-configuration). T3 does not reseed saved settings. In the worker T3 provider settings, change only `providerInstances.pi.config.binaryPath` to `/data/home/.local/bin/t3-pi-ai-memory`.
 
 Before switching launchers, copy the existing pi client credential to `/data/pi/ai-memory/client-token` with mode `0600`, owned by `node`. Keep the old launcher and its token file until T3 has been switched over. Do not copy the ai-memory server credential.
 
@@ -106,7 +106,7 @@ Wait for the in-place HTTP response, not just Hostim's running status. Keep the 
 
 After a crash, forced shutdown or an unverified remaining process, ownership is retained and startup is refused. Do not remove ownership because a timeout elapsed or a PID is absent in another container. Independently confirm that every previous writer is gone before any manual recovery, and preserve the ownership record as evidence. If old hosting instances cannot be inspected or their shutdown established independently, request Hostim support confirmation.
 
-The alternative HTTP server can be selected manually with the command in docs/cloud-agent.md. It does not open application databases, remove ownership, repair state or start automatically after an application error. A successful HTTP response from it is not application readiness. Never clear ownership merely to make its health check return 200.
+The alternative HTTP server can be selected manually with the command in docs/worker.md. It does not open application databases, remove ownership, repair state or start automatically after an application error. A successful HTTP response from it is not application readiness. Never clear ownership merely to make its health check return 200.
 
 Keep passwords, API credentials, native sign-in files and original database/WAL/SHM evidence. Do not reset passwords, reinitialize databases or remove recovery evidence to resolve startup errors. Use a separate database copy and the exact application build for recovery validation. Copying live SQLite files without a coordinated snapshot is not a backup procedure.
 
@@ -120,8 +120,8 @@ Keep the account token outside the repository and containers. Supply it to the l
 
 ## Tests
 
-Run local fixtures with `node --test cloud-agent/tests/*.test.mjs cloud-agent/hostvim/tests/*.test.mjs`. Validate README commands in isolated fixtures; do not run them against the active deployment merely to check prose. Preserve existing code comments across moves or refactors.
+Run local fixtures with `node --test worker/tests/*.test.mjs worker/hostvim/tests/*.test.mjs`. Validate README commands in isolated fixtures; do not run them against the active deployment merely to check prose. Preserve existing code comments across moves or refactors.
 
-Run `cloud-agent/hostvim/storage-probe.mjs` and `cloud-agent/hostvim/sqlite-wal-tests.mjs` only in a disposable test container. Use uniquely named ownership-test directories and dummy writers, never application databases, for destructive lifecycle tests. `cloud-agent/hostvim/stack-integration-tests.mjs` performs real wiki writes and must not be treated as a read-only production check. Keep application tests and dummy-writer tests distinct, and report what was actually checked.
+Run `worker/hostvim/storage-probe.mjs` and `worker/hostvim/sqlite-wal-tests.mjs` only in a disposable test container. Use uniquely named ownership-test directories and dummy writers, never application databases, for destructive lifecycle tests. `worker/hostvim/stack-integration-tests.mjs` performs real wiki writes and must not be treated as a read-only production check. Keep application tests and dummy-writer tests distinct, and report what was actually checked.
 
-Package `cloud-agent/entrypoint.sh`, `cloud-agent/start-services.sh`, `cloud-agent/state-owner.mjs`, `cloud-agent/scripts/request-maintenance.mjs` and `cloud-agent/hm/flake.nix` together with the other Dockerfile sources. Keep `cloud-agent/.dockerignore` synchronized with every COPY source. Do not download images or application closures to inspect a small source file; check disk space and establish a budget before storage-heavy work.
+Package `worker/entrypoint.sh`, `worker/start-services.sh`, `worker/state-owner.mjs`, `worker/scripts/request-maintenance.mjs` and `worker/hm/flake.nix` together with the other Dockerfile sources. Keep `worker/.dockerignore` synchronized with every COPY source. Do not download images or application closures to inspect a small source file; check disk space and establish a budget before storage-heavy work.

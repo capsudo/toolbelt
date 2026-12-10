@@ -32,7 +32,7 @@ RUN mkdir -p /opt/ai-memory \
  && pi --version \
  && gh --version
 
-# install the specified userspace networking binaries without adding a privileged container or a second app.
+# install specified userspace networking binaries without adding a privileged container or a second app.
 RUN mkdir -p /opt/tailscale \
  && curl --fail --location --retry 2 "https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_amd64.tgz" -o /tmp/tailscale.tgz \
  && echo "${TAILSCALE_SHA256}  /tmp/tailscale.tgz" | sha256sum --check --strict \
