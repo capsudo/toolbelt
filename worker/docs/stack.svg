@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720" role="img" aria-labelledby="title description">
-  <title id="title">cloud-agent connections</title>
+  <title id="title">worker connections</title>
   <desc id="description">The T3 Code app connects through T3 Connect to T3 Code server, which controls Pi inside one Docker container. Pi's ai-memory extension connects to ai-memory server. Approved ai-memory clients reach the same memory server and its web dashboard through Tailscale. All application state is stored on one Docker volume mounted at /data. The health check is served in normal mode and by the alternative HTTP server when applications are stopped.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">

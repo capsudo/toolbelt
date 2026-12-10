@@ -11,7 +11,7 @@ import { startService, stopService } from './runtime.mjs';
 // Note: login deliberately blocks incoming connections; only an operator may unblock them after verifying the tailnet's access rules.
 export function tailscaleCommands(stateDirectory = '/data/tailscale', binaryDirectory = '/usr/local/bin') {
   const client = [join(binaryDirectory, 'tailscale'), `--socket=${join(stateDirectory, 'tailscaled.sock')}`];
-  const settings = ['--hostname=cloud-agent', '--accept-dns=false', '--accept-routes=false', '--ssh=false'];
+  const settings = ['--hostname=worker', '--accept-dns=false', '--accept-routes=false', '--ssh=false'];
   return {
     daemon: [join(binaryDirectory, 'tailscaled'), '--tun=userspace-networking', `--state=${join(stateDirectory, 'tailscaled.state')}`, `--socket=${join(stateDirectory, 'tailscaled.sock')}`, '--port=0'],
     status: [...client, 'status', '--json', '--peers=false'],

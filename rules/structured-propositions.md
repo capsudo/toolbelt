@@ -42,7 +42,7 @@ Two options:
 
 #### 2. Options with sub-options
 
-**Context:** Proposing ways to update Pi config inside the `cloud-agent` Docker container without rebuilding the image.
+**Context:** Proposing ways to update Pi config inside the `worker` Docker container without rebuilding the image.
 
 **Bad**
 ```markdown

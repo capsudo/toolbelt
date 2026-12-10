@@ -28,8 +28,8 @@ All services run in one container to keep hosting costs down (most managed conta
 | Hosting port `0.0.0.0:8080` | In normal mode, HTTP and WebSocket requests are forwarded to the internal T3 Code server, except `/healthz`. |
 | Health check `:8080/healthz` | Reports readiness or setup pending in normal mode; also served by the alternative HTTP server when applications are stopped. |
 | Alternative HTTP server `0.0.0.0:8080` | Uses the same hosting port instead of the normal proxy, without starting applications. `/healthz` returns 503 while ownership exists and 200 when it is absent; neither response means applications are running. |
-| ai-memory MCP `http://cloud-agent.EXAMPLE-tailnet.ts.net:49374/mcp` | For approved ai-memory clients over Tailscale with dedicated ai-memory client credentials. |
-| ai-memory web dashboard `http://cloud-agent.EXAMPLE-tailnet.ts.net:49374/web/login` | For approved ai-memory clients over Tailscale; sign in with an ai-memory user account, not an API credential. Uses the same port 49374 as MCP. |
+| ai-memory MCP `http://worker01.EXAMPLE-tailnet.ts.net:49374/mcp` | For approved ai-memory clients over Tailscale with dedicated ai-memory client credentials. |
+| ai-memory web dashboard `http://worker01.EXAMPLE-tailnet.ts.net:49374/web/login` | For approved ai-memory clients over Tailscale; sign in with an ai-memory user account, not an API credential. Uses the same port 49374 as MCP. |
 | **Internal** | |
 | T3 Code server `127.0.0.1:3773` | Internal listener, reached remotely through T3 Connect or the hosting port. |
 | ai-memory server `127.0.0.1:49374` | Internal listener shared by the Pi extension, MCP, API and web dashboard; not forwarded through port 8080. |
@@ -47,7 +47,7 @@ Ask your coding agent to set this up following the instructions in [AGENT-SETUP.
 
 Some hosting services start a replacement container before stopping the old one. If SQLite locks are not shared correctly between those containers, both copies can write the same ai-memory database and corrupt it.
 
-Before starting any applications, an ownership directory is created at `/data/cloud-agent.owner` by [state-owner.mjs](../worker/state-owner.mjs). If it already exists, another copy of the stack is not started. This protects the startup of the whole stack: ai-memory, T3, Pi and Tailscale, including their state under `/data`. It is not a filesystem-wide write lock and cannot stop an unrelated program from opening those files directly.
+Before starting any applications, an ownership directory is created at `/data/worker.owner` by [state-owner.mjs](../worker/state-owner.mjs). If it already exists, another copy of the stack is not started. This protects the startup of the whole stack: ai-memory, T3, Pi and Tailscale, including their state under `/data`. It is not a filesystem-wide write lock and cannot stop an unrelated program from opening those files directly.
 
 The ownership directory is removed only after a successful shutdown and a check that no application processes remain. After a crash or uncertain shutdown, it is kept and another startup is refused rather than risk a second writer.
 
@@ -55,9 +55,9 @@ The ownership directory is removed only after a successful shutdown and a check 
 
 For troubleshooting when the normal startup command cannot be used, a small Node.js HTTP server can be run instead. It answers the hosting health check on port 8080 so the container stays running for file inspection, without starting T3, Pi, ai-memory or Tailscale or opening their databases. It is not started automatically after an application error.
 
-To use it instead of the default `/usr/bin/tini -g -- /opt/cloud-agent/entrypoint.sh` startup command, replace the container's entrypoint with:
+To use it instead of the default `/usr/bin/tini -g -- /opt/worker/entrypoint.sh` startup command, replace the container's entrypoint with:
 
-`node --input-type=module -e 'import { startMaintenanceResponder } from "/opt/cloud-agent/state-owner.mjs"; startMaintenanceResponder({ directory: "/data/cloud-agent.owner" });'`
+`node --input-type=module -e 'import { startMaintenanceResponder } from "/opt/worker/state-owner.mjs"; startMaintenanceResponder({ directory: "/data/worker.owner" });'`
 
 > [!NOTE]
 > On Hostim, paste that command into the [Command Override field](../worker/hostvim/README.md#startup-command). Changing this field does not stop writers in the old container, so running applications must be shut down first.

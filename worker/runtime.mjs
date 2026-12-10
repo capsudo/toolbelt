@@ -125,7 +125,7 @@ async function inspectPi(logDirectory) {
 
 const execute = promisify(execFile);
 const activationCommand = ['home-manager', 'switch', '--flake', '/data/home/.config/home-manager#worker', '--option', 'accept-flake-config', 'true'];
-const activationMarker = '/nix/var/nix/profiles/.cloud-agent-home-manager-activated';
+const activationMarker = '/nix/var/nix/profiles/.worker-home-manager-activated';
 
 async function readT3Version() {
   try {
@@ -270,7 +270,7 @@ async function main() {
     services.push(t3);
 
     // configure memory's private tailnet connection separately; the controller waits for login and retries tailscaled without restarting the application services.
-    const tailscale = startService('tailscale-controller', [process.execPath, '/opt/cloud-agent/tailscale.mjs'], logDirectory);
+    const tailscale = startService('tailscale-controller', [process.execPath, '/opt/worker/tailscale.mjs'], logDirectory);
     services.push(tailscale);
 
     for (const service of services) {

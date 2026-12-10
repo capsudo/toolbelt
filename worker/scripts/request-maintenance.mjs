@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export function requestMaintenance({ directory = '/data/cloud-agent.owner', procDirectory = '/proc', sendSignal = process.kill } = {}) {
+export function requestMaintenance({ directory = '/data/worker.owner', procDirectory = '/proc', sendSignal = process.kill } = {}) {
   const record = JSON.parse(readFileSync(join(directory, 'owner.json'), 'utf8'));
   assert.ok(Number.isSafeInteger(record.pid) && record.pid > 1, 'a recorded ownership supervisor PID is required');
   assert.equal(record.kernelId, readFileSync(join(procDirectory, 'sys/kernel/random/boot_id'), 'utf8').trim(), 'run the request in the container that owns the volume, not a replacement container');
@@ -19,7 +19,7 @@ export function requestMaintenance({ directory = '/data/cloud-agent.owner', proc
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    requestMaintenance({ directory: process.argv[2] ?? '/data/cloud-agent.owner' });
+    requestMaintenance({ directory: process.argv[2] ?? '/data/worker.owner' });
     console.log(JSON.stringify({ maintenanceRequested: true, ready: false, next: 'wait for stateOwnershipMaintenance health with ownershipPresent false before changing provider settings' }));
   }
   catch {

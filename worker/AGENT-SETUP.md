@@ -20,7 +20,7 @@ Provider-specific instructions are in [worker/hostvim/README.md](hostvim/README.
 
 ### Remote control
 
-1. Inside the container, run `bash /opt/cloud-agent/scripts/setup-t3-connect.sh` as UID 1000 and approve the browser sign-in.
+1. Inside the container, run `bash /opt/worker/scripts/setup-t3-connect.sh` as UID 1000 and approve the browser sign-in.
 2. Use the [stop and restart procedure](#stopping-and-restarting-applications) to restart the existing server after checking that Pi is idle. The helper does not start a second server.
 3. Sign into the same T3 account on another machine and select this environment to control Pi.
 
@@ -41,7 +41,7 @@ This mode does not provide remote control. A separate connection is needed to re
 Tailscale runs without a TUN device or privileged networking. Its identity is retained under `/data/tailscale`.
 Inside the container as UID 1000, sign in with:
 
-`tailscale --socket=/data/tailscale/tailscaled.sock up --hostname=cloud-agent --shields-up=true --accept-dns=false --accept-routes=false --ssh=false`
+`tailscale --socket=/data/tailscale/tailscaled.sock up --hostname=worker --shields-up=true --accept-dns=false --accept-routes=false --ssh=false`
 
 After sign-in, TCP port 49374 is forwarded to ai-memory. Incoming access stays blocked until you restrict the tailnet policy and disable shields-up.
 T3 Connect and Pi remain available while Tailscale waits for sign-in or reconnects.
@@ -50,9 +50,9 @@ T3 Connect and Pi remain available while Tailscale waits for sign-in or reconnec
 2. Assign `tag:ai-memory-server` to this container and `tag:ai-memory-client` only to selected clients.
 3. Add the server's MagicDNS hostname to the existing ai-memory `allowed_hosts` setting, replacing the hostname in [the configuration example](config/ai-memory-hostname.example.toml). Use the [stop and restart procedure](#stopping-and-restarting-applications) for the required restart, after checking that Pi is idle.
 4. After checking the effective policy, run `tailscale --socket=/data/tailscale/tailscaled.sock set --shields-up=false` inside the container as UID 1000.
-5. Enable MagicDNS on clients. Connect to `http://cloud-agent.example-tailnet.ts.net:49374/mcp`, replacing the example hostname with your server's hostname, and use a dedicated ai-memory client credential.
+5. Enable MagicDNS on clients. Connect to `http://worker.example-tailnet.ts.net:49374/mcp`, replacing the example hostname with your server's hostname, and use a dedicated ai-memory client credential.
 
-For dashboard access, open `http://cloud-agent.example-tailnet.ts.net:49374/web/login` with the same hostname replacement. Browser sign-in uses an ai-memory user account, not an API credential. Both endpoints are restricted by the tailnet policy and ai-memory authentication; they are not public endpoints.
+For dashboard access, open `http://worker.example-tailnet.ts.net:49374/web/login` with the same hostname replacement. Browser sign-in uses an ai-memory user account, not an API credential. Both endpoints are restricted by the tailnet policy and ai-memory authentication; they are not public endpoints.
 
 Keep the narrow rule: other loopback ports can also be reached through userspace networking if the tailnet policy permits them. Do not enable Funnel.
 
@@ -80,7 +80,7 @@ Before replacing an existing worker that uses a different Pi launcher, follow th
 
 ## Shared application state
 
-The normal image entrypoint must acquire `/data/cloud-agent.owner` before any application preparation. A second container must not start application processes while that directory exists. Do not bypass the image entrypoint or share these databases with another application.
+The normal image entrypoint must acquire `/data/worker.owner` before any application preparation. A second container must not start application processes while that directory exists. Do not bypass the image entrypoint or share these databases with another application.
 
 This startup protection covers all supervised applications and their state under `/data`, not only the ai-memory SQLite database. It does not restrict arbitrary programs that bypass the startup sequence. `flock` remains an additional same-kernel check, not cross-container protection: simultaneous acquisition from the app and SSH administration containers succeeded in both directions during testing.
 
@@ -88,15 +88,18 @@ The ownership supervisor must run directly under the image's tini as PID 1. Befo
 
 ## Stopping and restarting applications
 
+> [!WARNING]
+> Before replacing an older image that uses different ownership paths, run its own `node ./scripts/request-maintenance.mjs` as root from its image working directory. Verify shutdown as below and keep the old restart block in place. Do not start the new image until the old writers have stopped and the old image cannot restart against the same volume.
+
 1. Check for active Pi work and obtain permission before stopping it. HTTP inactivity does not establish that Pi is idle.
-2. As root, run `node /opt/cloud-agent/scripts/request-maintenance.mjs` through a non-interactive container-exec command in the existing owning container. The recorded supervisor, kernel identity and command are checked before the request is sent. Do not keep an interactive shell open during shutdown.
-3. Wait for HTTP 200 from `/healthz` with `stateOwnershipMaintenance: true`, `applicationProcessesEnabled: false` and `ownershipPresent: false`. Writers have then stopped in the existing container. A persistent `/data/cloud-agent.owner.maintenance` directory blocks automatic application restarts. The same supervisor continues running the alternative HTTP server.
+2. As root, run `node /opt/worker/scripts/request-maintenance.mjs` through a non-interactive container-exec command in the existing owning container. The recorded supervisor, kernel identity and command are checked before the request is sent. Do not keep an interactive shell open during shutdown.
+3. Wait for HTTP 200 from `/healthz` with `stateOwnershipMaintenance: true`, `applicationProcessesEnabled: false` and `ownershipPresent: false`. Writers have then stopped in the existing container. A persistent `/data/worker.owner.maintenance` directory blocks automatic application restarts. The same supervisor continues running the alternative HTTP server.
 4. Only then change provider settings or replace the container. Keep the restart block throughout the update. Providers can overlap or abruptly remove containers; do not use their restart button as the shutdown procedure.
-5. Before an approved resume, confirm that ownership is absent and only the alternative HTTP server remains. Remove the empty restart-block directory with `rmdir /data/cloud-agent.owner.maintenance` through non-interactive root exec, then start the intended image with its normal entrypoint and no command override. Removing the marker does not itself start applications in an already-running alternative server.
+5. Before an approved resume, confirm that ownership is absent and only the alternative HTTP server remains. Remove the empty restart-block directory with `rmdir /data/worker.owner.maintenance` through non-interactive root exec, then start the intended image with its normal entrypoint and no command override. Removing the marker does not itself start applications in an already-running alternative server.
 
-For Hostim, run the request with:
+For Hostim, substitute the deployed app name for `<app>`:
 
-`hostim --project hpr-6a7e3103 exec --identity <temporary-key> cloud-agent -- node /opt/cloud-agent/scripts/request-maintenance.mjs`
+`hostim --project hpr-6a7e3103 exec --identity <temporary-key> <app> -- node /opt/worker/scripts/request-maintenance.mjs`
 
 Wait for the in-place HTTP response, not just Hostim's running status. Keep the app private and preserve its volume and native credentials.
 

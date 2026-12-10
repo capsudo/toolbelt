@@ -82,7 +82,7 @@ ENV HOME=/data/home \
     PATH=/data/home/.local/state/nix/profiles/home-manager/home-path/bin:/data/home/.nix-profile/bin:/nix/var/nix/profiles/home-manager-cli/bin:/nix/var/nix/profiles/default/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # copy the supervisor and entrypoint into the container.
-WORKDIR /opt/cloud-agent
+WORKDIR /opt/worker
 COPY runtime.mjs t3-settings.mjs tailscale.mjs state-owner.mjs entrypoint.sh start-services.sh ./
 
 # include the Home Manager flake for startup seeding into /data/home/.config/home-manager.
@@ -98,10 +98,10 @@ COPY scripts/request-maintenance.mjs scripts/request-maintenance.mjs
 COPY hostvim/check-volume.sh hostvim/check-volume.sh
 
 # make scripts executable
-RUN chmod 0755 /opt/cloud-agent/entrypoint.sh /opt/cloud-agent/start-services.sh /opt/cloud-agent/hostvim/check-volume.sh
+RUN chmod 0755 /opt/worker/entrypoint.sh /opt/worker/start-services.sh /opt/worker/hostvim/check-volume.sh
 
 # expose the health check and t3 proxy, not the internal application listeners.
 EXPOSE 8080
 
 # forward termination signals to the application process group and wait for shutdown.
-ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/opt/cloud-agent/entrypoint.sh"]
+ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/opt/worker/entrypoint.sh"]

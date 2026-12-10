@@ -9,7 +9,7 @@ import { test } from 'node:test';
 const script = fileURLToPath(new URL('../check-volume.sh', import.meta.url));
 
 test('the provider preflight blocks an active diagnostic instance without touching real application data', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'cloud-agent-preflight-'));
+  const directory = mkdtempSync(join(tmpdir(), 'worker-preflight-'));
   try {
     mkdirSync(join(directory, 'previous'));
     const marker = join(directory, 'previous', 'active.json');
@@ -29,7 +29,7 @@ test('the provider preflight blocks an active diagnostic instance without touchi
 
 test('the generic entrypoint runs an explicitly selected provider preflight before preparing application state', () => {
   const source = readFileSync(new URL('../../start-services.sh', import.meta.url), 'utf8');
-  const preflight = source.indexOf('"$CLOUD_AGENT_PREFLIGHT"');
+  const preflight = source.indexOf('"$WORKER_PREFLIGHT"');
   assert.ok(preflight >= 0);
   assert.ok(preflight < source.indexOf('chown 1000:1000 /data'));
   assert.equal(source.includes('/data/.hostim-lifecycle-trial'), false);

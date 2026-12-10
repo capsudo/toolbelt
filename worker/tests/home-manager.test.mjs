@@ -35,7 +35,7 @@ test('startup seeds the Home Manager flake without overwriting its lock file', (
   const script = read('../start-services.sh');
   const code = script.split('\n').filter(line => !line.trimStart().startsWith('#')).join('\n');
   assert.match(code, /install -d -m 0700 -o 1000 -g 1000 \/data\/home\/\.config \/data\/home\/\.config\/home-manager/);
-  assert.match(code, /install -m 0600 -o 1000 -g 1000 \/opt\/cloud-agent\/hm\/flake\.nix \/data\/home\/\.config\/home-manager\/flake\.nix/);
+  assert.match(code, /install -m 0600 -o 1000 -g 1000 \/opt\/worker\/hm\/flake\.nix \/data\/home\/\.config\/home-manager\/flake\.nix/);
   assert.doesNotMatch(code, /flake\.lock/);
 });
 

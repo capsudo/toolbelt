@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 test('T3 Connect setup signs in and links the existing server without starting or restarting another server', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'cloud-agent-connect-'));
+  const directory = mkdtempSync(join(tmpdir(), 'worker-connect-'));
   const events = join(directory, 'commands.jsonl');
   try {
     writeFileSync(join(directory, 'id'), '#!/usr/bin/env bash\nprintf "1000\\n"\n', { mode: 0o755 });

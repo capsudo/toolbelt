@@ -1,4 +1,4 @@
 # add the server hostname to the existing allowed_hosts setting in /data/ai-memory/config.toml.
 # retain the rest of the generated configuration, including its authentication settings.
 # replace this hostname if the device name or tailnet DNS suffix changes.
-allowed_hosts = ["localhost", "127.0.0.1", "::1", "cloud-agent.example-tailnet.ts.net"]
+allowed_hosts = ["localhost", "127.0.0.1", "::1", "worker01.example-tailnet.ts.net"]

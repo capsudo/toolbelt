@@ -1,5 +1,5 @@
 {
-  "name": "cloud-agent",
+  "name": "worker",
   "plan": "sa-2-2",
   "public": false,
   "domains": [],
@@ -14,10 +14,10 @@
     }
   },
   "volumeMounts": [
-    { "name": "cloud-agent-state", "mountPath": "/data" }
+    { "name": "worker-state", "mountPath": "/data" }
   ],
   "commandOverride": "",
   "envVars": [
-    { "name": "CLOUD_AGENT_PREFLIGHT", "value": "/opt/cloud-agent/hostvim/check-volume.sh" }
+    { "name": "WORKER_PREFLIGHT", "value": "/opt/worker/hostvim/check-volume.sh" }
   ]
 }

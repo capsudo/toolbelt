@@ -12,6 +12,6 @@ test('the policy example permits only tagged clients to reach the tagged server 
 test('the host example retains loopback names and adds only the canonical server hostname', () => {
   const source = readFileSync(new URL('../config/ai-memory-hostname.example.toml', import.meta.url), 'utf8');
   const hosts = JSON.parse(source.match(/^allowed_hosts = (.+)$/m)[1]);
-  assert.deepEqual(hosts, ['localhost', '127.0.0.1', '::1', 'cloud-agent.example-tailnet.ts.net']);
+  assert.deepEqual(hosts, ['localhost', '127.0.0.1', '::1', 'worker01.example-tailnet.ts.net']);
   assert.equal(hosts.includes('*'), false);
 });

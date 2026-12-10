@@ -33,7 +33,7 @@ Balanced, repeatable subsections make a document easier to scan and give it visu
 
 ### 2. Apply config
 
-(Nix and cloud-agent multi-line blocks.)
+(Nix and worker multi-line blocks.)
 
 ### 3. Start
 
@@ -57,7 +57,7 @@ Start a new thread with Neon at Low.
 
 ### 3. Apply config
 
-(Nix / cloud-agent apply commands, side note, refresh and start thread.)
+(Nix / worker apply commands, side note, refresh and start thread.)
 ```
 
 #### Good — repeatable pattern with closing alerts

@@ -12,10 +12,10 @@
 
 **KVM/nested virtualization** allows to run *accelerated VM*.
 
-## Curent setup on cloud-agent
+## Curent setup on worker
 
 Each project's source code live in a github codespace, "attached" to corresponding repo.<br/>
-on cloud-agent machine itself the project/workspace folder (/data/home/code/PROJECT_NAME) only contains codespace connection files or temp files.<br/>
+on worker machine itself the project/workspace folder (/data/home/code/PROJECT_NAME) only contains codespace connection files or temp files.<br/>
 It's described in a [worker-project skill](../skills/worker-project/SKILL.md)<br/>
 building happens in codespace.<br/>
 

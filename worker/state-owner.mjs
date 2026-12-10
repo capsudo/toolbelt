@@ -101,7 +101,7 @@ export function startMaintenanceResponder({ directory, port = 8080, host = '0.0.
 // execute one protected command and return { exitCode, released }; preserve ownership after crashes, forced termination, inspection failure or surviving processes.
 // Note: callers supply signal delivery and process inspection for isolated fixtures; the CLI always uses real process signals and the complete container proc tree.
 export async function superviseOwnedCommand({ directory, command, signals = process, remainingProcesses = findRemainingProcesses, emit = record => console.log(JSON.stringify(record)), shutdownMilliseconds = 20000, settleMilliseconds = 2000 }) {
-  const report = (event, details = {}) => { emit({ suite: 'cloud-agent-owner-v1', event, timestamp: new Date().toISOString(), ...details }); };
+  const report = (event, details = {}) => { emit({ suite: 'worker-owner-v1', event, timestamp: new Date().toISOString(), ...details }); };
   const maintenanceDirectory = `${directory}.maintenance`;
   if (existsSync(maintenanceDirectory)) {
     report('maintenance-startup', { reason: 'maintenance-marker-present' });
@@ -219,7 +219,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
   }
   catch {
-    console.error(JSON.stringify({ suite: 'cloud-agent-owner-v1', event: 'startup-refused', reason: 'invalid-command-or-container-supervisor' }));
+    console.error(JSON.stringify({ suite: 'worker-owner-v1', event: 'startup-refused', reason: 'invalid-command-or-container-supervisor' }));
     process.exitCode = 1;
   }
 }

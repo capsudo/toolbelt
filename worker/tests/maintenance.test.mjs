@@ -10,7 +10,7 @@ catch (error) { if (error.code !== 'ERR_MODULE_NOT_FOUND') { throw error; } }
 
 test('maintenance signals only the verified owner in this kernel and never clears ownership', async () => {
   assert.equal(typeof maintenance?.requestMaintenance, 'function', 'a non-interactive verified maintenance request is required');
-  const root = await mkdtemp(join(tmpdir(), 'cloud-agent-maintenance-'));
+  const root = await mkdtemp(join(tmpdir(), 'worker-maintenance-'));
   try {
     const directory = join(root, 'owner');
     const procDirectory = join(root, 'proc');
@@ -21,7 +21,7 @@ test('maintenance signals only the verified owner in this kernel and never clear
     const record = { id: 'owner-id', version: 1, pid: 44, kernelId: 'this-kernel' };
     await writeFile(join(directory, 'owner.json'), JSON.stringify(record));
     await writeFile(join(procDirectory, '44/stat'), '44 (node) S 1 1 1 0 0 0\n');
-    await writeFile(join(procDirectory, '44/cmdline'), ['node', '/opt/cloud-agent/state-owner.mjs', directory, '--', '/opt/cloud-agent/start-services.sh', ''].join('\0'));
+    await writeFile(join(procDirectory, '44/cmdline'), ['node', '/opt/worker/state-owner.mjs', directory, '--', '/opt/worker/start-services.sh', ''].join('\0'));
     const delivered = [];
     const settings = { directory, procDirectory, sendSignal: (pid, signal) => { delivered.push({ pid, signal }); } };
     maintenance.requestMaintenance(settings);

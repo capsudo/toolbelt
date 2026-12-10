@@ -130,7 +130,7 @@ Built-in `pi-subagents` roles, not model names: `scout` reads and reports withou
 **2. Baking Nix into the Docker image**
 ...
 
-**3. Why `homeConfigurations."cloud-agent"` is needed**
+**3. Why `homeConfigurations."worker"` is needed**
 ...
 
 **4. About updating a flake input**
@@ -145,7 +145,7 @@ Built-in `pi-subagents` roles, not model names: `scout` reads and reports withou
 **4.1. Baking Nix into the Docker image**
 ...
 
-**4.2. Why `homeConfigurations."cloud-agent"` is needed**
+**4.2. Why `homeConfigurations."worker"` is needed**
 ...
 
 **4.3. Updating a flake input**
@@ -216,5 +216,5 @@ After:
 | Option | Cost | What you get |
 |---|---:|---|
 | **Unprivileged [Incus containers](https://linuxcontainers.org/incus/docs/main/explanation/containers_and_vms/) on your VPS** | No extra hosting bill while it fits | One Linux environment per project, with its own SSH login, checkout, tools, and caches. Stopping a container doesn’t delete its disk. Containers share the VPS kernel, so this is not the same isolation as a separate VM. |
-| **A second VPS just for development** | For example, [DigitalOcean lists](https://www.digitalocean.com/pricing/droplets) 2 vCPU, 4 GiB RAM, and 80 GiB SSD at **$24/month**. Budget European providers are worth comparing. | The simplest way to get a VM boundary between development and cloud-agent, plus a separate disk budget. You can still use containers inside it, but those projects share the dev VPS’s kernel. A regular VPS generally keeps billing while powered off. |
+| **A second VPS just for development** | For example, [DigitalOcean lists](https://www.digitalocean.com/pricing/droplets) 2 vCPU, 4 GiB RAM, and 80 GiB SSD at **$24/month**. Budget European providers are worth comparing. | The simplest way to get a VM boundary between development and worker, plus a separate disk budget. You can still use containers inside it, but those projects share the dev VPS’s kernel. A regular VPS generally keeps billing while powered off. |
 ```

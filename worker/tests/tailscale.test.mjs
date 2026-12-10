@@ -30,6 +30,7 @@ test('the daemon uses persistent userspace networking and forwarding targets con
   assert.ok(commands.daemon.includes('--socket=/data/tailscale/tailscaled.sock'));
   assert.deepEqual(commands.serve.slice(2), ['serve', '--bg', '--tcp=49374', 'tcp://127.0.0.1:49374']);
   assert.ok(commands.login.includes('--shields-up=true'), 'first login must block incoming connections pending policy verification');
+  assert.ok(commands.login.includes('--hostname=worker'));
   assert.ok(commands.login.includes('--accept-dns=false'));
   assert.ok(commands.login.includes('--accept-routes=false'));
   assert.ok(commands.login.includes('--ssh=false'));

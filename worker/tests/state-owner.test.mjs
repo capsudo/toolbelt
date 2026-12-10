@@ -24,7 +24,7 @@ function requireOwner() {
 }
 
 async function fixture(run) {
-  const root = await mkdtemp(join(tmpdir(), 'cloud-agent-owner-'));
+  const root = await mkdtemp(join(tmpdir(), 'worker-owner-'));
   try { await run(root, join(root, 'ownership')); }
   finally { await rm(root, { recursive: true, force: true }); }
 }
@@ -133,7 +133,7 @@ test('ownership remains until a graceful child has completed delayed shutdown', 
 for (const [name, command] of [
   ['nonzero child exit', [process.execPath, '-e', 'process.exit(7)']],
   ['child SIGKILL', [process.execPath, '-e', "process.kill(process.pid, 'SIGKILL')"]],
-  ['failed child execution', ['/this-cloud-agent-test-executable-does-not-exist']],
+  ['failed child execution', ['/this-worker-test-executable-does-not-exist']],
 ]) {
   test(`${name} preserves ownership and refuses another startup`, async () => {
     const api = requireOwner();
@@ -263,8 +263,8 @@ test('entrypoint acquires ownership before preparation and packages both startup
   const entrypoint = readFileSync(new URL('../entrypoint.sh', import.meta.url), 'utf8');
   const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
   assert.match(entrypoint, /exec node .*state-owner\.mjs/);
-  assert.match(entrypoint, /\/data\/cloud-agent\.owner --/);
+  assert.match(entrypoint, /\/data\/worker\.owner --/);
   assert.match(entrypoint, /start-services\.sh/);
-  assert.doesNotMatch(entrypoint, /chown|install -d|CLOUD_AGENT_PREFLIGHT/);
+  assert.doesNotMatch(entrypoint, /chown|install -d|WORKER_PREFLIGHT/);
   assert.match(dockerfile, /COPY .*state-owner\.mjs.*start-services\.sh/);
 });
