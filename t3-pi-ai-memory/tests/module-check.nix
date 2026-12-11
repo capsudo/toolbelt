@@ -1,15 +1,12 @@
 { nixpkgs, home-manager }:
 let
   toolbelt = (import ../../flake.nix).outputs { };
-  pkgs = nixpkgs.legacyPackages.x86_64-linux;
-  llm-agents = {
-    packages.x86_64-linux = {
-      t3code.unwrapped.out = pkgs.writeShellScriptBin "t3" "exit 0";
-      antigravity-cli = pkgs.writeShellScriptBin "agy" "exit 0";
-      pi = pkgs.writeShellScriptBin "pi" "exit 0";
-    };
+  # nixpkgs must be nixos-26.11 or newer for t3code, pi-coding-agent and antigravity-cli
+  pkgs = import nixpkgs {
+    system = "x86_64-linux";
+    config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "antigravity-cli";
   };
-  worker = ((import ../../worker/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt llm-agents; }).homeConfigurations.worker.config;
+  worker = ((import ../../worker/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt; }).homeConfigurations.worker.config;
   fixturePi = pkgs.writeShellScriptBin "pi" ''
     exec ${pkgs.python3.interpreter} ${./fake-pi.py} "$@"
   '';
@@ -67,8 +64,9 @@ assert workerT3Settings == {
     pi.config.binaryPath = "/data/home/${launcherFile}";
   };
 };
-assert builtins.elem llm-agents.packages.x86_64-linux.antigravity-cli worker.home.packages;
-assert builtins.elem llm-agents.packages.x86_64-linux.pi worker.home.packages;
+assert builtins.elem pkgs.t3code.unwrapped worker.home.packages;
+assert builtins.elem pkgs.pi-coding-agent worker.home.packages;
+assert builtins.elem pkgs.antigravity-cli worker.home.packages;
 assert worker.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == "/data/pi/ai-memory/client-token";
 assert workstationWithoutLoader.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == null;
 assert worker.programs.toolbelt-t3-pi-ai-memory.piPath == "/data/home/.nix-profile/bin/pi";

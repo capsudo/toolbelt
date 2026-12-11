@@ -62,7 +62,7 @@ Application processes run as UID/GID 1000. State and private logs are retained u
 
 Port 8080 provides the health check and T3 proxy. Internal listeners use loopback.
 
-T3, Pi and the Antigravity CLI (`agy`) are installed by [Home Manager](hm/flake.nix) from the pinned [llm-agents](https://github.com/numtide/llm-agents.nix) input, which the signed Numtide cache serves. The ai-memory, Tailscale and nix versions are set in the [Dockerfile](Dockerfile). Release archives are checksum-verified.
+T3, Pi and the Antigravity CLI (`agy`) are installed by [Home Manager](hm/flake.nix) from the pinned `nixos-26.11` [nixpkgs](https://github.com/NixOS/nixpkgs) input. `antigravity-cli` is unfree and not on the official cache, so Home Manager builds it from the release archive during activation. The ai-memory, Tailscale and nix versions are set in the [Dockerfile](Dockerfile). Release archives are checksum-verified.
 
 Single-user `nix` CLI and `home-manager` CLI are installed under `/nix` with `sandbox = false` in `/etc/nix/nix.conf`. Startup copies `hm/flake.nix` to `/data/home/.config/home-manager/` without overwriting `flake.lock`. Home Manager is activated as `node` on first startup and after container replacement. During activation, `/healthz` returns HTTP 200 with `ready: false` and `setupPending: true`. Services start only after activation succeeds; on failure, check `/data/logs/home-manager.log`, fix the error and restart to retry.
 

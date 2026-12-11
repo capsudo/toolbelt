@@ -13,7 +13,7 @@ ARG TAILSCALE_VERSION=1.104.6
 ARG TAILSCALE_SHA256=82a85429f733e52fd1a95dedb2c8dd8cd46d6603504e566a56b1779c9a7a4809
 ARG NIX_VERSION=2.36.0
 ARG NIX_SHA256=c4d1aed088f62aa729823cffa3269e880de6ce6102fecb8909f2821eedb2f2eb
-ARG HOME_MANAGER_REF=release-26.05
+ARG HOME_MANAGER_REF=release-26.11
 
 # install ai-memory without compiling application source; the agent binaries are installed by Home Manager.
 RUN mkdir -p /opt/ai-memory \

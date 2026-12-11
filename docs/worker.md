@@ -80,7 +80,7 @@ On HM activation, `toolbelt.pi` applies [Pi settings](harness.md#settings), incl
 
 ### T3 server
 
-Home Manager installs the [T3 server](../worker/hm/flake.nix)<sup>[1]</sup> from [Numtide/llm-agent](https://github.com/numtide/llm-agents.nix), together with the Pi and Antigravity agent binaries T3 starts.
+Home Manager installs the [T3 server](../worker/hm/flake.nix)<sup>[1]</sup>, Pi and the Antigravity agent binaries T3 starts from the pinned [nixpkgs](https://github.com/NixOS/nixpkgs) input (`nixos-26.11`).
 
 Before starting T3, [T3 shared settings](ADE.md#shared-t3-settings)<sup>[2]</sup> and [Pi launcher](ADE.md#pi-launcher-wrapper) from respective toolbelt modules are applied.
 
@@ -112,6 +112,6 @@ To update the Toolbelt configuration manually, run both commands as `node` (UID 
 
 	> `flake.lock` file stays on `/data` (permanent volume) so this is not needed on container *replacement*.
 
-2. build and activate the config: `home-manager switch --flake ~/.config/home-manager#worker`. Accept the Numtide cache settings if prompted.
+2. build and activate the config: `home-manager switch --flake ~/.config/home-manager#worker`.
 
 	> Manual activation is not needed after a container replacement; it runs automatically. After a manual update, the T3 settings are applied at the next startup.

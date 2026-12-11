@@ -8,7 +8,7 @@ test('the image pins single-user Nix and installs the Home Manager CLI for UID 1
   const dockerfile = read('../Dockerfile');
   assert.match(dockerfile, /ARG NIX_VERSION=2\.36\.0/);
   assert.match(dockerfile, /ARG NIX_SHA256=c4d1aed088f62aa729823cffa3269e880de6ce6102fecb8909f2821eedb2f2eb/);
-  assert.match(dockerfile, /ARG HOME_MANAGER_REF=release-26\.05/);
+  assert.match(dockerfile, /ARG HOME_MANAGER_REF=release-26\.11/);
   assert.match(dockerfile, /xz-utils/);
   assert.match(dockerfile, /sha256sum --check --strict/);
   assert.match(dockerfile, /"\$install_script" --no-daemon --no-channel-add --no-modify-profile/);
@@ -41,8 +41,8 @@ test('startup seeds the Home Manager flake without overwriting its lock file', (
 
 test('the Home Manager flake exposes the worker configuration for the node user with toolbelt-pi', () => {
   const flake = read('../hm/flake.nix');
-  assert.match(flake, /github:NixOS\/nixpkgs\/nixos-26\.05/);
-  assert.match(flake, /github:nix-community\/home-manager\/release-26\.05/);
+  assert.match(flake, /github:NixOS\/nixpkgs\/nixos-26\.11/);
+  assert.match(flake, /github:nix-community\/home-manager\/release-26\.11/);
   assert.match(flake, /homeConfigurations\.worker = home-manager\.lib\.homeManagerConfiguration/);
   assert.match(read('../runtime.mjs'), /home-manager#worker/);
   assert.match(flake, /home\.username = "node";/);
@@ -50,7 +50,7 @@ test('the Home Manager flake exposes the worker configuration for the node user 
   assert.match(flake, /home\.stateVersion = "26\.05";/);
   assert.match(flake, /programs\.home-manager\.enable = true;/);
   assert.match(flake, /toolbelt\.url = "github:capsudo\/toolbelt\/master";/);
-  assert.match(flake, /outputs = \{ nixpkgs, home-manager, toolbelt, llm-agents, \.\.\. \}:/);
+  assert.match(flake, /outputs = \{ nixpkgs, home-manager, toolbelt, \.\.\. \}:/);
   assert.match(flake, /modules = \[\n\s+toolbelt\.pi\n\s+toolbelt\.rules\n\s+toolbelt\.instructions\n/);
   assert.match(flake, /programs\.toolbelt-rules\.enable = true;/);
   assert.match(flake, /programs\.toolbelt-instructions = \{\n\s+enable = true;\n\s+setup = "worker";/);
@@ -69,10 +69,11 @@ test('the toolbelt-pi module links plugins only inside the home directory and re
   assert.match(module, /home\.activation\.toolbeltPi = lib\.mkIf cfg\.applyOnActivation \(lib\.hm\.dag\.entryAfter \(\[ "linkGeneration" \] \+\+ lib\.optional \(cfg\.managePlugins && !piDirInHome\) "toolbeltPiPlugins"\)/);
 });
 
-test('Home Manager installs the Numtide server output without enabling the T3 desktop module', () => {
+test('Home Manager installs the nixpkgs server, Pi and Antigravity while leaving the T3 desktop module disabled', () => {
   const flake = read('../hm/flake.nix');
-  assert.match(flake, /llm-agents\.url = "github:numtide\/llm-agents\.nix\/a8cdf5ff1698e3491e99c68219d96f15715dc14b"/);
-  assert.match(flake, /home\.packages = \[[^\]]*llm-agents\.packages\.\$\{system\}\.t3code\.unwrapped\.out[^\]]*llm-agents\.packages\.\$\{system\}\.antigravity-cli[^\]]*llm-agents\.packages\.\$\{system\}\.pi[^\]]*\];/s);
+  assert.doesNotMatch(flake, /llm-agents|cache\.numtide\.com/);
+  assert.match(flake, /config\.allowUnfreePredicate = pkg: nixpkgs\.lib\.getName pkg == "antigravity-cli";/);
+  assert.match(flake, /home\.packages = \[[^\]]*pkgs\.t3code\.unwrapped[^\]]*pkgs\.pi-coding-agent[^\]]*pkgs\.antigravity-cli[^\]]*\];/s);
   assert.doesNotMatch(flake, /programs\.t3code\./);
 });
 
