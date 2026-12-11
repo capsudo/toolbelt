@@ -2,7 +2,8 @@
 
 ## Current setup
 
-1. sandbox = [codespace](https://github.com/codespaces)
+0. type = environment isolation
+1. tool = [codespace](https://github.com/codespaces)
 2. configuration = Single T3 server and single agent on host (worker), workspaces on sandboxes
 3. desktop connection = T3 connect.
 4. project provisioning = created/setup by agent on codespace using [worker-project skill](../skills/worker-project/SKILL.md)<sup>[1]</sup>.
@@ -18,7 +19,8 @@ How it works:
 
 ## Target setup
 
-1. sandbox = Docker Sandbox (`sbx`).
+0. type = environment isolation
+1. tool = Docker Sandbox (`sbx`).
 2. configuration = [C. Multiple T3 servers + agents (one per sandbox), workspaces in sandboxes](#c-multiple-t3-servers--agents-one-per-sandbox-workspaces-in-sandboxes)
 3. desktop connection = direct pairing over Tailscale HTTPS.
 4. project provisioning = script on workstation that connects over SSH.
@@ -27,7 +29,7 @@ How it works:
 
 ![The workstation provisions the sandbox over SSH and connects to T3 over Tailscale HTTPS](sandbox-target-flow.svg)
 
-## Investigation
+## Environment isolation
 
 ### 0. Terminology
 
@@ -44,9 +46,9 @@ How it works:
 > VPS marketed as **KVM-based** do not necessarily support nested virtualization, ie. allow KVM (`/dev/kvm`) *on* the guest.<br/>
 > e.g. [Hostinger VPS plans do not support it](https://www.hostinger.com/support/10429687-is-nested-virtualization-supported-in-hostinger/).
 
-### 1. Sandbox tools
+### 1. Tool
 
-| Sandbox | Type | KVM needed on host | VS Code connection | `devcontainer.json` | Initial setup | Interactive DE testing |
+| Tool | Type | KVM needed on host | VS Code connection | `devcontainer.json` | Initial setup | Interactive DE testing |
 | --- | --- | --- | --- | --- | --- | --- |
 | Incus container | Unprivileged system container | No | SSH | No | Linux image | Unverified |
 | Rootless docker container | App container | No | Attach or SSH | Yes<sup>[1]</sup> | Docker image | Unverified |
@@ -94,7 +96,7 @@ Agent sends command to execute in sandbox but it runs itself
 [1] Workspace: project source files, including Git worktrees.<br/>
 [2] Same mount path need to be used on both sides. Linked worktrees should be on this mount too.
 
-### 3. Desktop connection
+### 3. T3 Desktop connection
 
 [T3 remote access](https://t3.codes/docs/remote-access) separates network access from authorization to use a T3 server. Each connection method still shows one environment per server.
 
@@ -113,7 +115,24 @@ Agent sends command to execute in sandbox but it runs itself
 | Workstation script | Once per project | Creates or reuses a sandbox over SSH and opens its pairing link in Desktop | Requires SSH access to the sandbox host |
 | [Community sandbox plugin](https://github.com/digitalxero/t3-sandboxes) | New thread | Creates and pairs a sandbox from T3 | Requires an experimental T3 build and changes to reuse sandboxes by project |
 
-### Sources
+
+## Process sandboxing
+
+The agent runs as a normal process, but the kernel restricts what it can access. No separate environment is created.
+
+> For workstation
+
+| Tool | Platform | Behavior |
+| --- | --- | --- |
+| [Agent Safehouse](https://agent-safehouse.dev/) | macOS | Uses Seatbelt to limit file access for an existing agent. Network access is open by default. |
+| [Anthropic Sandbox Runtime (`srt`)](https://github.com/anthropics/sandbox-runtime) | macOS, Linux, Windows | Applies filesystem and network rules to an agent and its subprocesses. |
+| [nono](https://nono.sh/os-sandbox) | macOS, Linux, WSL2 | Enforces filesystem allowlists with Seatbelt or Landlock. |
+| [Sandlock](https://sandlock.io/) | Linux | Restricts file access, networking and system calls. |
+| [Bubblewrap](https://github.com/containers/bubblewrap) | Linux | Provides low-level sandbox controls. Used by `srt` on Linux. |
+| [Firejail](https://github.com/netblue30/firejail) | Linux | Provides application profiles for filesystem and network access. |
+| [`@yuru7/pi-sandbox`](https://pi.dev/packages/%40yuru7/pi-sandbox?name=pi-coding-agent) | macOS, Linux, Windows (partial) | pi extension that restricts writes by default, not reads or network access. |
+
+## Sources
 
 - https://www.docker.com/blog/docker-sandboxes-run-agents-in-yolo-mode-safely/
 - https://www.docker.com/blog/docker-ai-governance-unlock-agent-autonomy-safely/
