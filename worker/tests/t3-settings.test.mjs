@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -77,6 +77,36 @@ test('existing settings without a Pi provider get the managed launcher and Pi de
     ...models,
     providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: launcherPath } } },
   });
+});
+
+test('managed provider launchers are added to the saved settings and keep unmanaged provider fields', t => {
+  const { settingsPath, managedPath } = settingsFixture(t);
+  const antigravityPath = '/fixture/home/.nix-profile/bin/agy';
+  const antigravity = { driver: 'antigravity', displayName: 'Antigravity', enabled: true, config: { binaryPath: antigravityPath } };
+  writeFileSync(managedPath, JSON.stringify({
+    ...managedSettings,
+    providerInstances: { ...managedSettings.providerInstances, antigravity },
+  }));
+  writeFileSync(settingsPath, JSON.stringify({
+    providerInstances: { antigravity: { enabled: false, config: { binaryPath: '/custom/agy', extraArgs: ['--verbose'] } } },
+  }));
+  applyT3Settings(settingsPath, managedPath, defaultSettings());
+  const saved = JSON.parse(readFileSync(settingsPath, 'utf8'));
+  assert.deepEqual(saved.providerInstances.antigravity, {
+    ...antigravity,
+    config: { extraArgs: ['--verbose'], binaryPath: antigravityPath },
+  });
+  assert.equal(saved.providerInstances.pi.config.binaryPath, launcherPath);
+});
+
+test('a managed provider launcher that is not absolute is rejected before the settings are written', t => {
+  const { settingsPath, managedPath } = settingsFixture(t);
+  writeFileSync(managedPath, JSON.stringify({
+    ...managedSettings,
+    providerInstances: { antigravity: { config: { binaryPath: 'agy' } } },
+  }));
+  assert.throws(() => applyT3Settings(settingsPath, managedPath, defaultSettings()), /Toolbelt antigravity launcher path must be absolute/);
+  assert.equal(existsSync(settingsPath), false);
 });
 
 test('malformed saved T3 settings are not replaced with defaults', t => {

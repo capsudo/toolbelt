@@ -72,22 +72,26 @@ test('the toolbelt-pi module links plugins only inside the home directory and re
 test('Home Manager installs the Numtide server output without enabling the T3 desktop module', () => {
   const flake = read('../hm/flake.nix');
   assert.match(flake, /llm-agents\.url = "github:numtide\/llm-agents\.nix\/a8cdf5ff1698e3491e99c68219d96f15715dc14b"/);
-  assert.match(flake, /home\.packages = \[ llm-agents\.packages\.\$\{system\}\.t3code\.unwrapped\.out \];/);
+  assert.match(flake, /home\.packages = \[[^\]]*llm-agents\.packages\.\$\{system\}\.t3code\.unwrapped\.out[^\]]*llm-agents\.packages\.\$\{system\}\.antigravity-cli[^\]]*llm-agents\.packages\.\$\{system\}\.pi[^\]]*\];/s);
   assert.doesNotMatch(flake, /programs\.t3code\./);
 });
 
-test('the image does not install T3 separately', () => {
+test('the image does not install T3 or the agent binaries separately', () => {
   for (const path of ['../Dockerfile', '../start-services.sh', '../.dockerignore']) {
     assert.doesNotMatch(read(path), /(?:t3-server-package\.nix|profiles\/t3-server|ARG T3_(?:VERSION|SHA256)=|pingdotgg\/t3code\/releases)/);
   }
+  const dockerfile = read('../Dockerfile');
+  assert.doesNotMatch(dockerfile, /ARG PI_VERSION/);
+  assert.doesNotMatch(dockerfile, /npm install/);
+  assert.doesNotMatch(dockerfile, /pi --version/);
 });
 
-test('Home Manager model settings and Pi launcher path are applied before the worker starts T3', () => {
+test('Home Manager model settings, provider launchers and Pi launcher path are applied before the worker starts T3', () => {
   const flake = read('../hm/flake.nix');
   const runtime = read('../runtime.mjs');
   assert.match(flake, /\n\s+toolbelt\.t3\n/);
-  assert.match(flake, /home\.file\."\.config\/toolbelt\/t3-settings\.json"\.text = builtins\.toJSON \(\s*config\.programs\.toolbelt-t3\.settings\.models \/\/ \{/);
-  assert.match(flake, /providerInstances\.pi\.config\.binaryPath = config\.programs\.toolbelt-t3-pi-ai-memory\.launcherPath;/);
+  assert.match(flake, /home\.file\."\.config\/toolbelt\/t3-settings\.json"\.text = builtins\.toJSON config\.programs\.toolbelt-t3\.settings;/);
+  assert.match(flake, /piPath = "\$\{config\.home\.profileDirectory\}\/bin\/pi";/);
   assert.match(runtime, /applyT3Settings\(settingsPath, '\/data\/home\/\.config\/toolbelt\/t3-settings\.json', defaultSettings\(\)\)/);
   assert.ok(runtime.indexOf('applyT3Settings(settingsPath') < runtime.indexOf("startService('t3'"));
   assert.match(read('../Dockerfile'), /^COPY .*\bt3-settings\.mjs\b/m);

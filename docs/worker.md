@@ -7,14 +7,17 @@ Container for Pi agent + T3 Code server + ai-memory server (reachable through Ta
 |  |  |
 | --- | --- |
 | **Component** | |
-| [Pi agent](https://github.com/earendil-works/pi/tree/main/packages/coding-agent) + [ai-memory extension](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/crates/ai-memory-cli/src/commands/install_hooks.rs#L6105) | Coding agent with memory capabilities. |
-| [T3 Code server](https://github.com/pingdotgg/t3code) | Interface for controlling Pi remotely, viewing its activity and getting notifications through T3 Connect. |
+| [T3 Code server](https://github.com/pingdotgg/t3code) | Interface for controlling coding agents remotely, viewing their activity and getting notifications through T3 Connect. |
+| [Pi agent](https://github.com/earendil-works/pi/tree/main/packages/coding-agent) + [ai-memory extension](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/crates/ai-memory-cli/src/commands/install_hooks.rs#L6105) | Barebone coding agent<sup>[1]</sup>. |
+| [Antigravity agent](https://antigravity.google/docs/cli/) (`agy`) | Coding agent for Gemini models. |
 | [ai-memory server](https://github.com/akitaonrails/ai-memory) | Store and search shared agent memory. |
 | [Tailscale](https://github.com/tailscale/tailscale) | Make ai-memory server reachable from approved ai-memory clients. |
 | [nix&nbsp;CLI](https://nixos.org/) + [Home&nbsp;Manager](https://nix-community.github.io/home-manager/) | Declarative user configuration. |
 | **Feature** | |
 | [Concurrent-write protection](#preventing-concurrent-writes) | Prevent two copies of the application stack from using the same persistent volume. |
 | [Alternative HTTP server](#alternative-http-server-when-normal-startup-fails) | Keep the container accessible for troubleshooting without starting the applications. |
+
+[1] Open source.
 
 ## How it works
 
@@ -77,14 +80,14 @@ On HM activation, `toolbelt.pi` applies [Pi settings](harness.md#settings), incl
 
 ### T3 server
 
-Home Manager installs the [T3 server](../worker/hm/flake.nix)<sup>[1]</sup> from [Numtide/llm-agent](https://github.com/numtide/llm-agents.nix).
+Home Manager installs the [T3 server](../worker/hm/flake.nix)<sup>[1]</sup> from [Numtide/llm-agent](https://github.com/numtide/llm-agents.nix), together with the Pi and Antigravity agent binaries T3 starts.
 
 Before starting T3, [T3 shared settings](ADE.md#shared-t3-settings)<sup>[2]</sup> and [Pi launcher](ADE.md#pi-launcher-wrapper) from respective toolbelt modules are applied.
 
 > This overrides existing matching settings / Pi launcher path.
 
 [1] it's t3 code server, not the desktop app and without extra agent CLIs.<br/>
-[2] default model (= pi's default), favorites, etc.<br/>
+[2] provider instances, default model (= pi's default), favorites, etc.<br/>
 
 ### `toolbelt` nix module in HM config
 
@@ -94,7 +97,7 @@ The HM configuration [hm/flake.nix](../worker/hm/flake.nix) imports:
 	- `piDir = "/data/pi"`,
 	- `managePlugins = true`,
 	- `modelDelegationInstructions = true`.
-- [`toolbelt-t3` module](../t3/module.nix) for shared [T3 model settings](ADE.md#shared-t3-settings).
+- [`toolbelt-t3` module](../t3/module.nix) for shared [T3 settings](ADE.md#shared-t3-settings): models and provider instances.
 - [`toolbelt-t3-pi-ai-memory` module](../t3-pi-ai-memory/module.nix) for the [T3 pi launcher](ADE.md#pi-launcher-wrapper).
 - [`toolbelt-rules` module](../rules/module.nix)
 - [`toolbelt-instructions` module](../instructions/module.nix) for `/data/pi/AGENTS.md`.

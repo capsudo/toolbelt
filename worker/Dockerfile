@@ -9,14 +9,13 @@ RUN apt-get update \
 # select application versions and verify the downloaded release archives against their SHA-256 checksums.
 ARG MEMORY_VERSION=3.4.5
 ARG MEMORY_SHA256=43af583f2c1c22949cecc89ad99027a076bd2510d7ba3dabff04e735e03eab76
-ARG PI_VERSION=1.5.2
 ARG TAILSCALE_VERSION=1.104.6
 ARG TAILSCALE_SHA256=82a85429f733e52fd1a95dedb2c8dd8cd46d6603504e566a56b1779c9a7a4809
 ARG NIX_VERSION=2.36.0
 ARG NIX_SHA256=c4d1aed088f62aa729823cffa3269e880de6ce6102fecb8909f2821eedb2f2eb
 ARG HOME_MANAGER_REF=release-26.05
 
-# install ai-memory and Pi without compiling application source.
+# install ai-memory without compiling application source; the agent binaries are installed by Home Manager.
 RUN mkdir -p /opt/ai-memory \
  && curl --fail --location --retry 2 "https://github.com/akitaonrails/ai-memory/releases/download/v${MEMORY_VERSION}/ai-memory-linux-x86_64.tar.gz" -o /tmp/ai-memory.tar.gz \
  && echo "${MEMORY_SHA256}  /tmp/ai-memory.tar.gz" | sha256sum --check --strict \
@@ -26,10 +25,7 @@ RUN mkdir -p /opt/ai-memory \
  && chmod 0755 "$memory_binary" \
  && ln -s "$memory_binary" /usr/local/bin/ai-memory \
  && rm /tmp/ai-memory.tar.gz \
- && npm install --global --ignore-scripts --omit=dev "@earendil-works/pi-coding-agent@${PI_VERSION}" \
- && npm cache clean --force \
  && ai-memory --version \
- && pi --version \
  && gh --version
 
 # install specified userspace networking binaries without adding a privileged container or a second app.

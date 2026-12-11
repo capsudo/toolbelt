@@ -22,16 +22,19 @@ function requireObject(value, label) {
   return value;
 }
 
-// override the Toolbelt model settings and Pi launcher path before T3 starts.
+// override the Toolbelt model settings and provider launchers before T3 starts.
 export function applyT3Settings(settingsPath, managedPath, initialSettings) {
   const managed = readJson(managedPath);
   const { defaultModelSelection, favorites } = requireObject(managed, managedPath);
   const modelOrder = managed.providerModelPreferences?.pi?.modelOrder;
-  const binaryPath = managed.providerInstances?.pi?.config?.binaryPath;
+  const managedProviders = requireObject(managed.providerInstances ?? {}, 'Toolbelt providers');
   requireObject(defaultModelSelection, 'Toolbelt default model selection');
   assert.ok(Array.isArray(favorites), 'Toolbelt favorites must be an array');
   assert.ok(Array.isArray(modelOrder), 'Toolbelt Pi model order must be an array');
-  assert.ok(typeof binaryPath === 'string' && binaryPath.startsWith('/'), 'Toolbelt Pi launcher path must be absolute');
+  for (const [name, provider] of Object.entries(managedProviders)) {
+    const binaryPath = requireObject(provider, `Toolbelt ${name} provider`).config?.binaryPath;
+    assert.ok(typeof binaryPath === 'string' && binaryPath.startsWith('/'), `Toolbelt ${name} launcher path must be absolute`);
+  }
 
   let savedSettings;
   try {
@@ -43,14 +46,20 @@ export function applyT3Settings(settingsPath, managedPath, initialSettings) {
   const preferences = requireObject(settings.providerModelPreferences ?? {}, 'Saved T3 model preferences');
   const piPreferences = requireObject(preferences.pi ?? {}, 'Saved T3 Pi model preferences');
   const providers = requireObject(settings.providerInstances ?? {}, 'Saved T3 providers');
-  const pi = requireObject(providers.pi ?? initialSettings.providerInstances.pi, 'Saved T3 Pi provider');
-  const piConfig = requireObject(pi.config ?? {}, 'Saved T3 Pi provider config');
+  // merge every managed launcher so adding a provider does not need another runtime change
+  const updatedProviders = { ...providers };
+  for (const [name, managedProvider] of Object.entries(managedProviders)) {
+    const provider = requireObject(providers[name] ?? initialSettings.providerInstances?.[name] ?? {}, `Saved T3 ${name} provider`);
+    const providerConfig = requireObject(provider.config ?? {}, `Saved T3 ${name} provider config`);
+    // keep saved provider fields such as enabled state and only replace the managed config keys
+    updatedProviders[name] = { ...provider, ...managedProvider, config: { ...providerConfig, ...managedProvider.config } };
+  }
   const updated = {
     ...settings,
     defaultModelSelection,
     favorites,
     providerModelPreferences: { ...preferences, pi: { ...piPreferences, modelOrder } },
-    providerInstances: { ...providers, pi: { ...pi, config: { ...piConfig, binaryPath } } },
+    providerInstances: updatedProviders,
   };
   if (!isDeepStrictEqual(savedSettings, updated)) {
     // write beside the old file so an interrupted write cannot leave partial settings JSON.

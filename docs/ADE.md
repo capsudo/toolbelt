@@ -21,6 +21,11 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
 
 [`toolbelt.t3` HM module](../t3/module.nix) provides shared settings for T3 (on workers/workstation):
 
+- Providers:
+  - **Antigravity**, running `agy` at "HM path" through the `antigravity` driver.
+  - **Pi**, running the [launcher wrapper](#pi-launcher-wrapper) when `toolbelt-t3-pi-ai-memory` is enabled.
+  > The module does not provide agent binaries (`pi`, `agy`) which must be installed separately.<br/>
+  > each `binaryPath` assumes they are installed by HM.
 - Models:
   - Default model = **Pi default**
   - Favorites models: GPT-6.2 Sol, DeepSeek V4.1 Flash 1017 (Vercel AI Gateway), Gemini 4 Neon and Claude Haiku 5.5 (Toolbelt virtual models).
@@ -58,14 +63,14 @@ This prevents using  the default which is git remote URL (username-repo) or fold
 
 ### Shared T3 settings
 
-Import `toolbelt.t3` in HM config and for workstations merge its settings (such as `model`) into `userSettings`<sup>[1]</sup>:
+Import `toolbelt.t3` in HM config and merge its settings into `userSettings`<sup>[1]</sup>:
 
 ```nix
 imports = [ inputs.toolbelt.t3 ];
 
 programs.t3code.userSettings = lib.recursiveUpdate {
   # keep existing userSettings here
-} config.programs.toolbelt-t3.settings.models;
+} config.programs.toolbelt-t3.settings;
 ```
 
 Activate Home Manager<sup>[2]</sup> to apply the settings.
@@ -89,6 +94,6 @@ programs.toolbelt-t3-pi-ai-memory = {
 };
 ```
 
-### Additional instructions for workstations (T3 code desktop app)
+### Pi provider path
 
-In nix-config, set `providerInstances.pi.config.binaryPath` to `config.programs.toolbelt-t3-pi-ai-memory.launcherPath` in the workstation T3 settings.
+`providerInstances.pi.config.binaryPath` uses `programs.toolbelt-t3-pi-ai-memory.launcherPath` when that module is imported and enabled, so the path is not set manually on any machine.

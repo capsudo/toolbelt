@@ -36,16 +36,18 @@
             home.homeDirectory = "/data/home";
             home.stateVersion = "26.05";
 
-            # t3code package from numtide/llm-agents is not the T3 code desktop app, only the server + extra agent CLIs
-            # its "unwrapped.out" is the server only, skipping those extra agent CLIs
-            home.packages = [ llm-agents.packages.${system}.t3code.unwrapped.out ];
+            home.packages = [
+              # t3code package from numtide/llm-agents is not the T3 code desktop app, only the server + extra agent CLIs
+              # its "unwrapped.out" is the server only, skipping those extra agent CLIs
+              llm-agents.packages.${system}.t3code.unwrapped.out
+              llm-agents.packages.${system}.antigravity-cli
+              llm-agents.packages.${system}.pi
+            ];
 
             programs.home-manager.enable = true;
-            home.file.".config/toolbelt/t3-settings.json".text = builtins.toJSON (
-              config.programs.toolbelt-t3.settings.models // {
-                providerInstances.pi.config.binaryPath = config.programs.toolbelt-t3-pi-ai-memory.launcherPath;
-              }
-            );
+            # symlink toolbelt-t3 shared settings (models, pi launcher, antigravity) from HM/nix store to ~/config/toolbelt/t3-settings.json
+            # Note: runtime.mjs copies these settings from this location into T3's own settings.json before it starts
+            home.file.".config/toolbelt/t3-settings.json".text = builtins.toJSON config.programs.toolbelt-t3.settings;
 
             programs.toolbelt-rules.enable = true;
             programs.toolbelt-instructions = {
@@ -62,7 +64,7 @@
             programs.toolbelt-t3-pi-ai-memory = {
               enable = true;
               clientTokenFile = "/data/pi/ai-memory/client-token";
-              piPath = "/usr/local/bin/pi";
+              piPath = "${config.home.profileDirectory}/bin/pi";
             };
 
             programs.toolbelt-pi = {
