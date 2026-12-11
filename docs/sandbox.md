@@ -1,43 +1,122 @@
 # Sandbox
 
-## Terminology
+## Current setup
 
-***Accelerated* VM** uses CPU’s virtualization features via KVM on Linux, rather than emulating the machine in software.
+1. sandbox = [codespace](https://github.com/codespaces)
+2. configuration = Single T3 server and single agent on host (worker), workspaces on sandboxes
+3. desktop connection = T3 connect.
+4. project provisioning = created/setup by agent on codespace using [worker-project skill](../skills/worker-project/SKILL.md)<sup>[1]</sup>.
 
-***Unprivileged* container** = root inside the container is not root on the host.
+How it works:
 
-***rootless* docker** = the docker service that runs the containers does not run as root.
+- each project source code is in the codespace
+- coding agent sends to the codespace<sup>[2]</sup> all file operations / shell commands, where they are executed<sup>[3]</sup> .
 
-**container vs. VM** containers separate project files and processes, but they all use the VPS’s Linux kernel. If a build crashes that kernel, or malicious code escapes a container through a kernel bug, it can access the host.
+[1] on host (worker) itself the project/workspace folder (/data/home/code/PROJECT_NAME) only contains codespace connection files or temp files.<br/>
+[2] using GH CLI (`gh ...`).<br/>
+[3] building also happens in codespace.<br/>
 
-**KVM/nested virtualization** allows to run *accelerated VM*.
+## Target setup
 
-## Curent setup on worker
+1. sandbox = Docker Sandbox (`sbx`).
+2. configuration = [C. Multiple T3 servers + agents (one per sandbox), workspaces in sandboxes](#c-multiple-t3-servers--agents-one-per-sandbox-workspaces-in-sandboxes)
+3. desktop connection = direct pairing over Tailscale HTTPS.
+4. project provisioning = script on workstation that connects over SSH.
 
-Each project's source code live in a github codespace, "attached" to corresponding repo.<br/>
-on worker machine itself the project/workspace folder (/data/home/code/PROJECT_NAME) only contains codespace connection files or temp files.<br/>
-It's described in a [worker-project skill](../skills/worker-project/SKILL.md)<br/>
-building happens in codespace.<br/>
+How it works:
 
-> The agent runs on worker, not in codespace, but the shells commands it sends are exectued in the codespace<br/>
-it "starts" and communicate with the codespaces using GH CLI
+![The workstation provisions the sandbox over SSH and connects to T3 over Tailscale HTTPS](sandbox-target-flow.svg)
 
-## Investigations
+## Investigation
 
-| Feature | Incus container | Docker container | Docker Sandboxes | Incus VM | devvm |
-| --- | --- | --- | --- | --- | --- |
-| Type | System container | App container | microVM | VM | VM |
-| Kernel | Shared | Shared | Own | Own | Own |
-| KVM needed on host | No | No | Yes | Yes | Yes |
-| VS Code connection | SSH | Attach or SSH | `sbx` SSH | SSH | SSH |
-| `devcontainer.json` | No | Yes | No | No | Partial |
-| Initial setup | Linux image | Docker image | Ready-made Linux | OS image | Image + toolchains |
-| Interactive GNOME testing | Custom setup | Custom setup | Unverified | Desktop image | Custom setup |
+### 0. Terminology
 
-sources:
+- **container vs. VM** containers separate project files and processes, but they all use the host's kernel (unlike VMs which have their own). Therefore, if malicious code escapes a container through a kernel bug, it can access the host.
+
+- ***Unprivileged* container**: root in container is not root on host.
+- ***Rootless* Docker**: `docker` daemon does not run as root on host.
+- ***Accelerated* VM**: uses CPU virtualization features instead of emulating the CPU in software.
+- **MicroVM**: lightweight VM with its own kernel, designed to start quickly and use fewer resources than a general-purpose VM.
+- **KVM**: how Linux runs accelerated VMs.
+- **Nested virtualization**: ability to run a VM inside another VM. It exposes hardware virtualization to a guest, so a VPS can run accelerated VMs of its own.
+
+> [!IMPORTANT]
+> VPS marketed as **KVM-based** do not necessarily support nested virtualization, ie. allow KVM (`/dev/kvm`) *on* the guest.<br/>
+> e.g. [Hostinger VPS plans do not support it](https://www.hostinger.com/support/10429687-is-nested-virtualization-supported-in-hostinger/).
+
+### 1. Sandbox tools
+
+| Sandbox | Type | KVM needed on host | VS Code connection | `devcontainer.json` | Initial setup | Interactive DE testing |
+| --- | --- | --- | --- | --- | --- | --- |
+| Incus container | Unprivileged system container | No | SSH | No | Linux image | Unverified |
+| Rootless docker container | App container | No | Attach or SSH | Yes<sup>[1]</sup> | Docker image | Unverified |
+| Docker Sandboxes | Accelerated microVM | Yes | `sbx` SSH | No | Docker kit<sup>[2]</sup> | Unverified |
+| Incus VM | Accelerated VM | Yes | SSH | No | OS image | [Yes](https://linuxcontainers.org/incus/docs/main/howto/instances_console/) |
+| devvm | Accelerated VM | Yes | SSH | Partial | Image + toolchains | Unverified<sup>[3]</sup> |
+
+[1] requires **VS Code Dev Containers** or the **Dev Container CLI**. Docker Engine does not read it by itself.<br/>
+[2] **Docker kit** = Docker image packaged with a [YAML descriptor](https://docs.docker.com/ai/sandboxes/customize/) that tells `sbx` how to run or extend a sandbox.<br/>
+[3] The built-in desktop layer runs [Xfce](https://devvm.dev/docs/using/desktop/). Other desktop environments are unverified.
+
+### 2. Configuration
+
+> In all three configurations => one sandbox per project/workspace<sup>[1]</sup>.
+
+#### A. Single T3 server and single agent on host (worker), workspaces on host + sandboxes
+
+![T3 and the agent on the host, with builds and tests in a sandbox that shares the workspace](sandbox-worker-shared.svg)
+
+> Workspaces are mounted both on host and sandbox<sup>[2]</sup>.
+
+Agent sends command to execute in sandbox but it runs itself
+
+- ✚ Single T3 Desktop connection.
+- ━ does not provide isolation, only allows reusable build (runtime and dependencies installed in sandbox).
+
+#### B. Single T3 server on host, multiple agents (one per sandbox), workspaces on host + sandboxes
+
+![T3 and the workspaces on the host, with an agent in each project sandbox](sandbox-worker-launcher.svg)
+
+> Workspaces are mounted both on host and sandbox<sup>[2]</sup>.
+
+- ✚ Single T3 Desktop connection; Agents in separate sandboxes.
+- ━ Agent can start a thread/session on host and access it from there.
+
+#### C. Multiple T3 servers + agents (one per sandbox), workspaces in sandboxes
+
+![Two project sandboxes, each with its own Desktop connection, T3 server, agent, and workspace](sandbox-project-servers.svg)
+
+> Workspaces are created inside the sandbox, so no shared mount is needed.
+
+- ✚ real isolation, agent cannot get out of its sandbox.
+- ━ each sandbox is a separate environment in T3 Desktop, messy.
+
+[1] Workspace: project source files, including Git worktrees.<br/>
+[2] Same mount path need to be used on both sides. Linked worktrees should be on this mount too.
+
+### 3. Desktop connection
+
+[T3 remote access](https://t3.codes/docs/remote-access) separates network access from authorization to use a T3 server. Each connection method still shows one environment per server.
+
+| Method | Connection | Network path | Server startup |
+| --- | --- | --- | --- |
+| T3 Connect<sup>[1]</sup> | Sign in on same account | HTTPS via T3 relay | T3 must be already running |
+| Direct SSH | Enter SSH host or alias | SSH tunnel | Desktop can install or start T3; the sandbox must already be reachable |
+| Direct Tailscale pairing | T3 pairing link | HTTPS over Tailscale | T3 must be already running |
+
+[1] The free tier allows up to three hosts.
+
+### 4. Project provisioning
+
+| Option | Trigger | Behavior | Limitation |
+| --- | --- | --- | --- |
+| Workstation script | Once per project | Creates or reuses a sandbox over SSH and opens its pairing link in Desktop | Requires SSH access to the sandbox host |
+| [Community sandbox plugin](https://github.com/digitalxero/t3-sandboxes) | New thread | Creates and pairs a sandbox from T3 | Requires an experimental T3 build and changes to reuse sandboxes by project |
+
+### Sources
 
 - https://www.docker.com/blog/docker-sandboxes-run-agents-in-yolo-mode-safely/
 - https://www.docker.com/blog/docker-ai-governance-unlock-agent-autonomy-safely/
-- https://github.com/devvmhq/devvm / devvm.dev => one VM per project. VM runs locally
-
-> Netcup doesn’t expose nested virtualization. That rules out planning around accelerated VMs inside the current VPS.
+- https://news.ycombinator.com/item?id=50774578
+- https://github.com/pingdotgg/t3code/discussions/18019
+- https://news.ycombinator.com/item?id=50774390
