@@ -52,8 +52,7 @@ let
   workstationT3Settings = workstationEnabled.programs.toolbelt-t3.settings;
   sharedT3Models = (builtins.fromJSON (builtins.readFile ../../t3/settings.json)).models;
 in
-assert workerT3Settings == {
-  models = sharedT3Models;
+assert workerT3Settings == sharedT3Models // {
   providerInstances = {
     antigravity = {
       driver = "antigravity";
