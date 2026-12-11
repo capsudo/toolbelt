@@ -48,17 +48,20 @@ How it works:
 
 ### 1. Tool
 
-| Tool | Type | KVM needed on host | VS Code connection | `devcontainer.json` | Initial setup | Interactive DE testing |
+| Tool | Type | KVM needed<sup>[0]</sup> | VS Code connection | devcontainer support<sup>[1]</sup> | Initial setup | Agent management |
 | --- | --- | --- | --- | --- | --- | --- |
-| Incus container | Unprivileged system container | No | SSH | No | Linux image | Unverified |
-| Rootless docker container | App container | No | Attach or SSH | Yes<sup>[1]</sup> | Docker image | Unverified |
-| Docker Sandboxes | Accelerated microVM | Yes | `sbx` SSH | No | Docker kit<sup>[2]</sup> | Unverified |
-| Incus VM | Accelerated VM | Yes | SSH | No | OS image | [Yes](https://linuxcontainers.org/incus/docs/main/howto/instances_console/) |
-| devvm | Accelerated VM | Yes | SSH | Partial | Image + toolchains | Unverified<sup>[3]</sup> |
+| Incus container | Unprivileged system container | No | SSH | No | Linux image | None<sup>[2]</sup> |
+| Rootless docker container | App container | No | Attach or SSH | Yes<sup>[3]</sup> | Docker image | None<sup>[2]</sup> |
+| Docker Sandboxes | Accelerated microVM | Yes | `sbx` SSH | No | Docker kit<sup>[4]</sup> | None<sup>[2]</sup> |
+| Incus VM | Accelerated VM | Yes | SSH | No | OS image | None<sup>[2]</sup> |
+| devvm | Accelerated VM | Yes | SSH | Partial | Image + toolchains | Built-in manager<sup>[5]</sup> |
 
-[1] requires **VS Code Dev Containers** or the **Dev Container CLI**. Docker Engine does not read it by itself.<br/>
-[2] **Docker kit** = Docker image packaged with a [YAML descriptor](https://docs.docker.com/ai/sandboxes/customize/) that tells `sbx` how to run or extend a sandbox.<br/>
-[3] The built-in desktop layer runs [Xfce](https://devvm.dev/docs/using/desktop/). Other desktop environments are unverified.
+[0] on host.<br/>
+[1] `devcontainer.json`.<br/>
+[2] The agent is included in the image or kit, or installed separately inside the sandbox.<br/>
+[3] requires **VS Code Dev Containers** or the **Dev Container CLI**. Docker Engine does not read it by itself.<br/>
+[4] **Docker kit** = Docker image packaged with a [YAML descriptor](https://docs.docker.com/ai/sandboxes/customize/) that tells `sbx` how to run or extend a sandbox.<br/>
+[5] devvm [installs supported agents](https://devvm.dev/docs/using/coding-agents/) and shares their settings and skills across VMs. Import a host setup with `devvm agent import` or save changes from a VM with `devvm agent save`.
 
 ### 2. Configuration
 
