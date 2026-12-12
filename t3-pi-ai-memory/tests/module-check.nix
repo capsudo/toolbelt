@@ -7,6 +7,7 @@ let
     config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "antigravity-cli";
   };
   worker = ((import ../../worker/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt; }).homeConfigurations.worker.config;
+  workerT3Servers = builtins.filter (pkg: pkgs.lib.getName pkg == "t3code-unwrapped") worker.home.packages;
   fixturePi = pkgs.writeShellScriptBin "pi" ''
     exec ${pkgs.python3.interpreter} ${./fake-pi.py} "$@"
   '';
@@ -63,7 +64,9 @@ assert workerT3Settings == sharedT3Models // {
     pi.config.binaryPath = "/data/home/${launcherFile}";
   };
 };
-assert builtins.elem pkgs.t3code.unwrapped worker.home.packages;
+assert builtins.length workerT3Servers == 1;
+assert (builtins.head workerT3Servers).version == "0.1.15";
+assert !worker.programs.t3code.enable;
 assert builtins.elem pkgs.pi-coding-agent worker.home.packages;
 assert builtins.elem pkgs.antigravity-cli worker.home.packages;
 assert worker.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == "/data/pi/ai-memory/client-token";
@@ -86,5 +89,10 @@ assert t3Only.programs.toolbelt-t3.settings.providerInstances.antigravity.config
   markerOnlyLauncher = workstationWithoutLoader.home.file.${launcherFile}.source;
   directPi = fixturePi;
   python = pkgs.python3;
-  versions = { mcp = pkgs.python3Packages.mcp.version; python = pkgs.python3.version; httpx = pkgs.python3Packages.httpx.version; };
+  versions = {
+    mcp = pkgs.python3Packages.mcp.version;
+    python = pkgs.python3.version;
+    httpx = pkgs.python3Packages.httpx.version;
+    t3 = (builtins.head workerT3Servers).version;
+  };
 }

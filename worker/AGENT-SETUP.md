@@ -62,7 +62,7 @@ Application processes run as UID/GID 1000. State and private logs are retained u
 
 Port 8080 provides the health check and T3 proxy. Internal listeners use loopback.
 
-T3, Pi and the Antigravity CLI (`agy`) are installed by [Home Manager](hm/flake.nix) from the pinned `nixos-26.11` [nixpkgs](https://github.com/NixOS/nixpkgs) input. `antigravity-cli` is unfree and not on the official cache, so Home Manager builds it from the release archive during activation. The ai-memory, Tailscale and nix versions are set in the [Dockerfile](Dockerfile). Release archives are checksum-verified.
+The [worker Home Manager flake](hm/flake.nix) selects the [T3 server package](../docs/worker.md#t3-server) without using a Toolbelt module for installation. Pi and the Antigravity CLI (`agy`) come from `nixos-26.11` [nixpkgs](https://github.com/NixOS/nixpkgs). `antigravity-cli` is unfree and not on the official cache, so Home Manager builds it from the release archive during activation. The ai-memory, Tailscale and nix versions are set in the [Dockerfile](Dockerfile). Release archives are checksum-verified.
 
 Single-user `nix` CLI and `home-manager` CLI are installed under `/nix` with `sandbox = false` in `/etc/nix/nix.conf`. Startup copies `hm/flake.nix` to `/data/home/.config/home-manager/` without overwriting `flake.lock`. Home Manager is activated as `node` on first startup and after container replacement. During activation, `/healthz` returns HTTP 200 with `ready: false` and `setupPending: true`. Services start only after activation succeeds; on failure, check `/data/logs/home-manager.log`, fix the error and restart to retry.
 
@@ -124,6 +124,8 @@ Keep the account token outside the repository and containers. Supply it to the l
 ## Tests
 
 Run local fixtures with `node --test worker/tests/*.test.mjs worker/hostvim/tests/*.test.mjs`. Validate README commands in isolated fixtures; do not run them against the active deployment merely to check prose. Preserve existing code comments across moves or refactors.
+
+To check Antigravity in a test deployment, start a new T3 turn and run `sleep 20 && echo finished` with `WaitMsBeforeAsync: 1000` and `IsDaemon: false`. Check that T3 still shows **Working** after the command moves to the background and that the result appears in the same turn. Repeat with `IsDaemon: true` and check that the daemon does not hold the turn open.
 
 Run `worker/hostvim/storage-probe.mjs` and `worker/hostvim/sqlite-wal-tests.mjs` only in a disposable test container. Use uniquely named ownership-test directories and dummy writers, never application databases, for destructive lifecycle tests. `worker/hostvim/stack-integration-tests.mjs` performs real wiki writes and must not be treated as a read-only production check. Keep application tests and dummy-writer tests distinct, and report what was actually checked.
 

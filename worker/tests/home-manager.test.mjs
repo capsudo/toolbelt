@@ -69,12 +69,18 @@ test('the toolbelt-pi module links plugins only inside the home directory and re
   assert.match(module, /home\.activation\.toolbeltPi = lib\.mkIf cfg\.applyOnActivation \(lib\.hm\.dag\.entryAfter \(\[ "linkGeneration" \] \+\+ lib\.optional \(cfg\.managePlugins && !piDirInHome\) "toolbeltPiPlugins"\)/);
 });
 
-test('Home Manager installs the nixpkgs server, Pi and Antigravity while leaving the T3 desktop module disabled', () => {
+test('the worker flake selects the T3 server independently of the shared T3 settings', () => {
   const flake = read('../hm/flake.nix');
   assert.doesNotMatch(flake, /llm-agents|cache\.numtide\.com/);
   assert.match(flake, /config\.allowUnfreePredicate = pkg: nixpkgs\.lib\.getName pkg == "antigravity-cli";/);
-  assert.match(flake, /home\.packages = \[[^\]]*pkgs\.t3code\.unwrapped[^\]]*pkgs\.pi-coding-agent[^\]]*pkgs\.antigravity-cli[^\]]*\];/s);
-  assert.doesNotMatch(flake, /programs\.t3code\./);
+  const t3Server = flake.match(/^ +(\w+) = pkgs\.callPackage "[^"\n]*\/t3code\/unwrapped\.nix"/m)?.[1];
+  const packages = flake.match(/home\.packages = \[([^\]]*)\];/)?.[1];
+  assert.ok(t3Server, 'expected a binding for the T3 server recipe');
+  assert.ok(packages, 'expected a Home Manager package list');
+  assert.match(packages, new RegExp(`^ +${t3Server}$`, 'm'));
+  assert.match(packages, /^ +pkgs\.pi-coding-agent$/m);
+  assert.match(packages, /^ +pkgs\.antigravity-cli$/m);
+  assert.doesNotMatch(flake, /programs\.toolbelt-t3\.package|programs\.t3code\./);
 });
 
 test('the image does not install T3 or the agent binaries separately', () => {

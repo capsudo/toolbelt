@@ -80,14 +80,17 @@ On HM activation, `toolbelt.pi` applies [Pi settings](harness.md#settings), incl
 
 ### T3 server
 
-Home Manager installs the [T3 server](../worker/hm/flake.nix)<sup>[1]</sup>, Pi and the Antigravity agent binaries T3 starts from the pinned [nixpkgs](https://github.com/NixOS/nixpkgs) input (`nixos-26.11`).
+Home Manager applies the [config](../worker/hm/flake.nix) that installs T3 server<sup>[1]</sup> (and also coding agent CLIs) from [nixpkgs](https://github.com/NixOS/nixpkgs) input (`nixos-26.11`).
 
-Before starting T3, [T3 shared settings](ADE.md#shared-t3-settings)<sup>[2]</sup> and [Pi launcher](ADE.md#pi-launcher-wrapper) from respective toolbelt modules are applied.
+> T3 is temporarily not from nixpkgs but build from [source](https://github.com/NixOS/nixpkgs/pull/589125). This is because `nixos-26.11` does not include >= 0.1.15<sup>[2]</sup> which includes the [fix for Antigravity background commands](https://github.com/pingdotgg/t3code/pull/38916).
+
+Before starting T3, [T3 shared settings](ADE.md#shared-t3-settings)<sup>[3]</sup> and [Pi launcher](ADE.md#pi-launcher-wrapper) from respective toolbelt modules are applied.
 
 > This overrides existing matching settings / Pi launcher path.
 
 [1] it's t3 code server, not the desktop app and without extra agent CLIs.<br/>
-[2] provider instances, default model (= pi's default), favorites, etc.<br/>
+[2] at time of writing.<br/>
+[3] provider instances, default model (= pi's default), favorites, etc.<br/>
 
 ### `toolbelt` nix module in HM config
 

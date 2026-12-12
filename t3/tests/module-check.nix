@@ -42,6 +42,9 @@ assert settings.providerInstances.antigravity == {
 };
 assert settings.providerInstances.pi.config.binaryPath == "/home/fixture/.local/bin/t3-pi-ai-memory";
 assert !(withoutLauncher.programs.toolbelt-t3.settings.providerInstances ? pi);
+assert !(withLauncher.programs.toolbelt-t3 ? package);
+assert !withLauncher.programs.t3code.enable;
+assert withLauncher.programs.t3code.package == pkgs.t3code;
 {
   inherit settings;
   settingsWithoutLauncher = withoutLauncher.programs.toolbelt-t3.settings;

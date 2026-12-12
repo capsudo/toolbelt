@@ -18,6 +18,14 @@
         inherit system;
         config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "antigravity-cli";
       };
+
+      # t3 server package from nixpkgs PR #589125 for antigravity background-task fix
+      nixpkgsT3Update = builtins.fetchTarball {
+        url = "https://codeload.github.com/NixOS/nixpkgs/tar.gz/d5dbc9d8807103bc1d83c841aeb565c49675d7d6";
+        sha256 = "sha256-SjjiYcTAnF2fMjYTfDaIJm9ro+3/YAFjhFnlHFfv16A=";
+      };
+
+      upstreamT3Server = pkgs.callPackage "${nixpkgsT3Update}/pkgs/by-name/t3/t3code/unwrapped.nix" { };
     in
     {
       homeConfigurations.worker = home-manager.lib.homeManagerConfiguration {
@@ -36,8 +44,10 @@
 
             home.packages = [
               # t3code server
-              # Note: t3code package wraps server + extra agent CLIs which are not needed to using `.unwrapped` to get server only 
-              pkgs.t3code.unwrapped
+              # Note: t3code package wraps server + extra agent CLIs which are not needed to using `.unwrapped` to get server only
+              # pkgs.t3code.unwrapped
+              # latest t3 server package with antigravity background-task fix
+              upstreamT3Server
               # agents CLIs
               # Note: T3 starts those agents through its providers
               pkgs.pi-coding-agent
