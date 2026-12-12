@@ -19,15 +19,27 @@ How it works:
 
 ## Target setup
 
+Each project runs in its own persistent unprivileged Incus container with `systemd` (`tailscaled`, T3 server, coding agents, and workspace inside).
+
 0. type = environment isolation
-1. tool = Docker Sandbox (`sbx`).
+1. tool = [Incus](https://github.com/lxc/incus) unprivileged system containers.
 2. configuration = [C. Multiple T3 servers + agents (one per sandbox), workspaces in sandboxes](#c-multiple-t3-servers--agents-one-per-sandbox-workspaces-in-sandboxes)
 3. desktop connection = direct pairing over Tailscale HTTPS.
 4. project provisioning = script on workstation that connects over SSH.
 
 How it works:
 
-![The workstation provisions project sandboxes over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
+![The workstation provisions project Incus containers on the VPS over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
+
+Security:
+
+- Access over Tailscale is one-way (HTTPS/SSH from workstation only); traffic from sandboxes to workstation, home LAN, or other sandboxes is blocked<sup>[1]</sup>.
+- Credentials (eg. github tokens, API keys, deploy keys) are scoped per project instead of shared on host.
+- Extra runtimes (eg. docker via `security.nesting=true`, nix) are installed only in containers that need them.
+- Each container is isolated with its own UID/GID range (`security.idmap.isolated=true`), CPU/RAM/disk limits, and no host mounts.
+- Host kernel security updates are installed automatically.
+
+[1] Enforced with Tailscale ACLs (`Workstation -> tag:sandbox`).
 
 ## Environment isolation
 

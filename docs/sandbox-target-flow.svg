@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 496" width="730" height="496" role="img" aria-labelledby="title description">
   <title id="title">Target setup: provisioning and Desktop access</title>
-  <desc id="description">A workstation script connects to the VPS over SSH and creates or reuses each project sandbox. T3 Desktop connects separately to each running T3 server over Tailscale HTTPS. Each server launches pi and manages its workspace (Git and worktrees) inside its sandbox.</desc>
+  <desc id="description">A workstation script connects to the VPS over SSH and creates or reuses each unprivileged Incus project container. T3 Desktop connects separately to each running T3 server over Tailscale HTTPS. Each container runs systemd, tailscaled, T3 server, pi, and its workspace (Git and worktrees).</desc>
   <style>
     text { fill: #243444; font: 15px system-ui, sans-serif; text-anchor: middle; }
     .heading { font-size: 13px; font-weight: 650; text-anchor: start; }
@@ -46,12 +46,12 @@
   <rect class="boundary" x="300" y="12" width="418" height="472" rx="6"/>
   <text class="heading" x="316" y="35">VPS</text>
   <rect class="sandbox" x="316" y="306" width="386" height="164" rx="6"/>
-  <text class="heading" x="332" y="329">Project B sandbox</text>
+  <text class="heading" x="332" y="329">Project B container (Incus)</text>
 
   <path class="control" d="M539 96V306" marker-end="url(#control-tip)"/>
 
   <rect class="sandbox" x="316" y="120" width="386" height="164" rx="6"/>
-  <text class="heading" x="332" y="143">Project A sandbox</text>
+  <text class="heading" x="332" y="143">Project A container (Incus)</text>
 
   <path class="control" d="M166 76H419" marker-end="url(#control-tip)"/>
   <text class="caption" x="234" y="67">SSH</text>
@@ -72,7 +72,7 @@
   <rect class="t3" x="28" y="259" width="138" height="40" rx="4"/>
   <text x="97" y="284">T3 Desktop</text>
   <rect class="tool" x="419" y="56" width="180" height="40" rx="4"/>
-  <text x="509" y="81">sbx runtime</text>
+  <text x="509" y="81">Incus</text>
   <rect class="t3" x="334" y="166" width="138" height="40" rx="4"/>
   <text x="403" y="191">T3 server</text>
   <rect class="agent" x="546" y="166" width="138" height="40" rx="4"/>
