@@ -62,20 +62,21 @@ Security:
 
 | Tool | Type | KVM needed<sup>[0]</sup> | VS Code connection | devcontainer support<sup>[1]</sup> | Starting point | Agent management |
 | --- | --- | --- | --- | --- | --- | --- |
-| [Incus container](https://github.com/lxc/incus) | Unprivileged system container | No | SSH | No | Linux image | None<sup>[2]</sup> |
-| [Rootless docker container](https://github.com/moby/moby) | App container | No | Attach or SSH | Yes<sup>[3]</sup> | Docker image | None<sup>[2]</sup> |
-| [Docker Sandboxes](https://github.com/docker/sbx-releases) | Accelerated microVM | Yes | `sbx` SSH | No | Docker kit<sup>[4]</sup> | None<sup>[2]</sup> |
-| [Incus VM](https://github.com/lxc/incus) | Accelerated VM | Yes | SSH | No | OS image | None<sup>[2]</sup> |
-| [smolvm](https://github.com/smol-machines/smolvm) | Accelerated microVM | Yes | SSH | No | OCI image<sup>[5]</sup> | None<sup>[2]</sup> |
-| [devvm](https://github.com/devvmhq/devvm) | Accelerated VM | Yes | SSH | Partial | Image + toolchains | Built-in manager<sup>[6]</sup> |
+| [Incus container](https://github.com/lxc/incus) | Unprivileged system container | No | SSH | No | Linux image + profiles<sup>[2]</sup> | None<sup>[3]</sup> |
+| [Rootless docker container](https://github.com/moby/moby) | App container | No | Attach or SSH | Yes<sup>[4]</sup> | Docker image | None<sup>[3]</sup> |
+| [Docker Sandboxes](https://github.com/docker/sbx-releases) | Accelerated microVM | Yes | `sbx` SSH | No | Docker kit<sup>[5]</sup> | None<sup>[3]</sup> |
+| [Incus VM](https://github.com/lxc/incus) | Accelerated VM | Yes | SSH | No | OS image + profiles<sup>[2]</sup> | None<sup>[3]</sup> |
+| [smolvm](https://github.com/smol-machines/smolvm) | Accelerated microVM | Yes | SSH | No | OCI image<sup>[6]</sup> | None<sup>[3]</sup> |
+| [devvm](https://github.com/devvmhq/devvm) | Accelerated VM | Yes | SSH | Partial | Image + toolchains | Built-in manager<sup>[7]</sup> |
 
 [0] on host.<br/>
 [1] `devcontainer.json`.<br/>
-[2] The agent is included in the image or kit, or installed separately inside the sandbox.<br/>
-[3] requires **VS Code Dev Containers** or the **Dev Container CLI**. Docker Engine does not read it by itself.<br/>
-[4] **Docker kit** = Docker image packaged with a [YAML descriptor](https://docs.docker.com/ai/sandboxes/customize/) that tells `sbx` how to run or extend a sandbox.<br/>
-[5] new VM can be [branched from a running VM](https://smolmachines.com/docs/introduction/concepts/forks-and-snapshots) instead of provisioning each copy from scratch.<br/>
-[6] devvm [installs supported agents](https://devvm.dev/docs/using/coding-agents/) and shares their settings and skills across VMs. agent setup can be imported from host with `devvm agent import` and changes (like new skill) can be "saved" with `devvm agent save` so setup can be used in other VMs.
+[2] **Incus profile** = reusable, stackable [YAML config](https://linuxcontainers.org/incus/docs/main/profiles/) for instance settings, devices, limits, and `cloud-init` first-boot setup.<br/>
+[3] The agent is included in the image, profile, or kit, or installed separately inside the sandbox.<br/>
+[4] requires **VS Code Dev Containers** or the **Dev Container CLI**. Docker Engine does not read it by itself.<br/>
+[5] **Docker kit** = Docker image packaged with a [YAML descriptor](https://docs.docker.com/ai/sandboxes/customize/) that tells `sbx` how to run or extend a sandbox.<br/>
+[6] new VM can be [branched from a running VM](https://smolmachines.com/docs/introduction/concepts/forks-and-snapshots) instead of provisioning each copy from scratch.<br/>
+[7] devvm [installs supported agents](https://devvm.dev/docs/using/coding-agents/) and shares their settings and skills across VMs. agent setup can be imported from host with `devvm agent import` and changes (like new skill) can be "saved" with `devvm agent save` so setup can be used in other VMs.
 
 ### 2. Configuration
 
