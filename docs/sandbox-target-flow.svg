@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 254" width="840" height="254" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 496" width="730" height="496" role="img" aria-labelledby="title description">
   <title id="title">Target setup: provisioning and Desktop access</title>
-  <desc id="description">A workstation script connects to the VPS over SSH and creates or reuses the project sandbox. T3 Desktop connects to the running T3 server over Tailscale HTTPS. The server launches pi and manages Git worktrees inside the sandbox.</desc>
+  <desc id="description">A workstation script connects to the VPS over SSH and creates or reuses each project sandbox. T3 Desktop connects separately to each running T3 server over Tailscale HTTPS. Each server launches pi and manages its workspace (Git and worktrees) inside its sandbox.</desc>
   <style>
     text { fill: #243444; font: 15px system-ui, sans-serif; text-anchor: middle; }
     .heading { font-size: 13px; font-weight: 650; text-anchor: start; }
@@ -41,32 +41,48 @@
     </marker>
   </defs>
 
-  <rect class="boundary" x="12" y="12" width="170" height="230" rx="6"/>
+  <rect class="boundary" x="12" y="12" width="170" height="472" rx="6"/>
   <text class="heading" x="28" y="35">Workstation</text>
-  <rect class="boundary" x="274" y="12" width="554" height="230" rx="6"/>
-  <text class="heading" x="290" y="35">VPS</text>
-  <rect class="sandbox" x="290" y="117" width="518" height="111" rx="6"/>
-  <text class="heading" x="306" y="140">Project sandbox</text>
+  <rect class="boundary" x="300" y="12" width="418" height="472" rx="6"/>
+  <text class="heading" x="316" y="35">VPS</text>
+  <rect class="sandbox" x="316" y="306" width="386" height="164" rx="6"/>
+  <text class="heading" x="332" y="329">Project B sandbox</text>
 
-  <path class="control" d="M166 83H606" marker-end="url(#control-tip)"/>
-  <text class="caption" x="388" y="73">SSH</text>
-  <path class="control" d="M696 103V117" marker-end="url(#control-tip)"/>
-  <path class="control" d="M166 174H302" marker-end="url(#control-tip)"/>
-  <text class="caption" x="228" y="163">Tailscale HTTPS</text>
-  <path class="control" d="M432 174H475" marker-end="url(#control-tip)"/>
-  <path class="files" d="M603 174H643" marker-end="url(#files-tip)"/>
-  <path class="files" d="M367 194V213H716V194" marker-end="url(#files-tip)"/>
+  <path class="control" d="M539 96V306" marker-end="url(#control-tip)"/>
 
-  <rect class="tool" x="28" y="63" width="138" height="40" rx="4"/>
-  <text x="97" y="88">Provision script</text>
-  <rect class="t3" x="28" y="154" width="138" height="40" rx="4"/>
-  <text x="97" y="179">T3 Desktop</text>
-  <rect class="tool" x="606" y="63" width="180" height="40" rx="4"/>
-  <text x="696" y="88">sbx runtime</text>
-  <rect class="t3" x="302" y="154" width="130" height="40" rx="4"/>
-  <text x="367" y="179">T3 server</text>
-  <rect class="agent" x="475" y="154" width="128" height="40" rx="4"/>
-  <text x="539" y="179">pi</text>
-  <rect class="git" x="643" y="154" width="146" height="40" rx="4"/>
-  <text x="716" y="179">Git and worktrees</text>
+  <rect class="sandbox" x="316" y="120" width="386" height="164" rx="6"/>
+  <text class="heading" x="332" y="143">Project A sandbox</text>
+
+  <path class="control" d="M166 76H419" marker-end="url(#control-tip)"/>
+  <text class="caption" x="234" y="67">SSH</text>
+  <path class="control" d="M479 96V120" marker-end="url(#control-tip)"/>
+  <path class="control" d="M166 279H286V186H334" marker-end="url(#control-tip)"/>
+  <path class="control" d="M286 279V372H334" marker-end="url(#control-tip)"/>
+  <circle class="junction" cx="286" cy="279" r="3"/>
+  <text class="caption" x="234" y="270">Tailscale HTTPS</text>
+  <path class="control" d="M472 186H546" marker-end="url(#control-tip)"/>
+  <path class="files" d="M403 206V232" marker-end="url(#files-tip)"/>
+  <path class="files" d="M615 206V232" marker-end="url(#files-tip)"/>
+  <path class="control" d="M472 372H546" marker-end="url(#control-tip)"/>
+  <path class="files" d="M403 392V418" marker-end="url(#files-tip)"/>
+  <path class="files" d="M615 392V418" marker-end="url(#files-tip)"/>
+
+  <rect class="tool" x="28" y="56" width="138" height="40" rx="4"/>
+  <text x="97" y="81">Provision script</text>
+  <rect class="t3" x="28" y="259" width="138" height="40" rx="4"/>
+  <text x="97" y="284">T3 Desktop</text>
+  <rect class="tool" x="419" y="56" width="180" height="40" rx="4"/>
+  <text x="509" y="81">sbx runtime</text>
+  <rect class="t3" x="334" y="166" width="138" height="40" rx="4"/>
+  <text x="403" y="191">T3 server</text>
+  <rect class="agent" x="546" y="166" width="138" height="40" rx="4"/>
+  <text x="615" y="191">pi</text>
+  <rect class="git" x="334" y="232" width="350" height="40" rx="4"/>
+  <text x="509" y="257">Workspace (Git and worktrees)</text>
+  <rect class="t3" x="334" y="352" width="138" height="40" rx="4"/>
+  <text x="403" y="377">T3 server</text>
+  <rect class="agent" x="546" y="352" width="138" height="40" rx="4"/>
+  <text x="615" y="377">pi</text>
+  <rect class="git" x="334" y="418" width="350" height="40" rx="4"/>
+  <text x="509" y="443">Workspace (Git and worktrees)</text>
 </svg>

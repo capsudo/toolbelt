@@ -1,10 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 225" width="840" height="225" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 368" width="840" height="368" role="img" aria-labelledby="title description">
   <title id="title">One T3 server and one agent on the host</title>
-  <desc id="description">T3 Desktop connects to the host. The server and agent run there. Builds and tests run in a project sandbox, with the workspace mounted from the host.</desc>
+  <desc id="description">T3 Desktop connects to the host, where the T3 server and agent run. Builds and tests run in each project sandbox, with each project workspace shared across the host and its sandbox.</desc>
   <style>
     text { fill: #243444; font: 15px system-ui, sans-serif; text-anchor: middle; }
     .heading { font-size: 13px; font-weight: 650; text-anchor: start; }
     .caption { font-size: 12px; }
+    .sup { font-size: 10px; }
     rect { stroke-width: 1.3; }
     .boundary { fill: #f5f7fa; stroke: #8290a1; }
     .sandbox { fill: #f0f7fb; stroke: #427c9b; stroke-dasharray: 6 3; }
@@ -41,30 +42,40 @@
     </marker>
   </defs>
 
-  <rect class="boundary" x="12" y="12" width="170" height="201" rx="6"/>
+  <rect class="boundary" x="12" y="12" width="170" height="344" rx="6"/>
   <text class="heading" x="28" y="35">Workstation</text>
-  <rect class="boundary" x="216" y="12" width="388" height="201" rx="6"/>
+  <rect class="boundary" x="216" y="12" width="386" height="344" rx="6"/>
   <text class="heading" x="232" y="35">Host</text>
-  <rect class="sandbox" x="646" y="12" width="182" height="201" rx="6"/>
-  <text class="heading" x="662" y="35">Project sandbox</text>
+  <rect class="sandbox" x="652" y="12" width="176" height="164" rx="6"/>
+  <text class="heading" x="668" y="35">Project A sandbox</text>
+  <rect class="sandbox" x="652" y="192" width="176" height="164" rx="6"/>
+  <text class="heading" x="668" y="215">Project B sandbox</text>
 
-  <path class="control" d="M166 120H234" marker-end="url(#control-tip)"/>
-  <path class="control" d="M372 120H448" marker-end="url(#control-tip)"/>
-  <path class="control" d="M586 120H664" marker-end="url(#control-tip)"/>
-  <path class="files" d="M303 140V163" marker-end="url(#files-tip)"/>
-  <path class="files" d="M517 140V163" marker-end="url(#files-tip)"/>
-  <path class="files" d="M737 140V183H586" marker-end="url(#files-tip)"/>
-  <text class="caption" x="625" y="109">run</text>
-  <text class="caption" x="692" y="176">shared mount</text>
+  <path class="control" d="M166 76H234" marker-end="url(#control-tip)"/>
+  <path class="control" d="M372 76H446" marker-end="url(#control-tip)"/>
+  <path class="control" d="M584 76H668" marker-end="url(#control-tip)"/>
+  <path class="control" d="M632 76V256H668" marker-end="url(#control-tip)"/>
+  <circle class="junction" cx="632" cy="76" r="3"/>
+  <path class="files" d="M291 96V122" marker-end="url(#files-tip)"/>
+  <path class="files" d="M315 96V302" marker-end="url(#files-tip)"/>
+  <path class="files" d="M503 96V122" marker-end="url(#files-tip)"/>
+  <path class="files" d="M527 96V302" marker-end="url(#files-tip)"/>
+  <path class="files" d="M741 96V122" marker-end="url(#files-tip)"/>
+  <path class="files" d="M741 276V302" marker-end="url(#files-tip)"/>
+  <text class="caption" x="617" y="67">run</text>
 
-  <rect class="t3" x="28" y="100" width="138" height="40" rx="4"/>
-  <text x="97" y="125">T3 Desktop</text>
-  <rect class="t3" x="234" y="100" width="138" height="40" rx="4"/>
-  <text x="303" y="125">T3 server</text>
-  <rect class="agent" x="448" y="100" width="138" height="40" rx="4"/>
-  <text x="517" y="125">Agent</text>
-  <rect class="tool" x="664" y="100" width="146" height="40" rx="4"/>
-  <text x="737" y="125">Build and test</text>
-  <rect class="git" x="234" y="163" width="352" height="40" rx="4"/>
-  <text x="410" y="188">Workspace</text>
+  <rect class="t3" x="28" y="56" width="138" height="40" rx="4"/>
+  <text x="97" y="81">T3 Desktop</text>
+  <rect class="t3" x="234" y="56" width="138" height="40" rx="4"/>
+  <text x="303" y="81">T3 server</text>
+  <rect class="agent" x="446" y="56" width="138" height="40" rx="4"/>
+  <text x="515" y="81">Agent</text>
+  <rect class="tool" x="668" y="56" width="146" height="40" rx="4"/>
+  <text x="741" y="81">Build and test</text>
+  <rect class="tool" x="668" y="236" width="146" height="40" rx="4"/>
+  <text x="741" y="261">Build and test</text>
+  <rect class="git" x="234" y="122" width="580" height="40" rx="4"/>
+  <text x="524" y="147">Project A workspace<tspan class="sup" dy="-5">[2]</tspan></text>
+  <rect class="git" x="234" y="302" width="580" height="40" rx="4"/>
+  <text x="524" y="327">Project B workspace<tspan class="sup" dy="-5">[2]</tspan></text>
 </svg>

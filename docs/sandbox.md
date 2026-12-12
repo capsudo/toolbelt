@@ -27,7 +27,7 @@ How it works:
 
 How it works:
 
-![The workstation provisions the sandbox over SSH and connects to T3 over Tailscale HTTPS](sandbox-target-flow.svg)
+![The workstation provisions project sandboxes over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
 
 ## Environment isolation
 
@@ -43,7 +43,7 @@ How it works:
 - **Nested virtualization**: ability to run a VM inside another VM. It exposes hardware virtualization to a guest, so a VPS can run accelerated VMs of its own.
 
 > [!IMPORTANT]
-> VPS marketed as **KVM-based** do not necessarily support nested virtualization, ie. allow KVM (`/dev/kvm`) *on* the guest.<br/>
+> VPS marketed as **KVM-based** does not necessarily support nested virtualization, ie. allow KVM (`/dev/kvm`) *on* the guest.<br/>
 > e.g. [Hostinger VPS plans do not support it](https://www.hostinger.com/support/10429687-is-nested-virtualization-supported-in-hostinger/).
 
 ### 1. Tool
@@ -71,7 +71,7 @@ How it works:
 
 #### A. Single T3 server and single agent on host (worker), workspaces on host + sandboxes
 
-![T3 and the agent on the host, with builds and tests in a sandbox that shares the workspace](sandbox-worker-shared.svg)
+![T3 and the agent on the host, with builds and tests in each project sandbox sharing its workspace](sandbox-worker-shared.svg)
 
 > Workspaces are mounted both on host and sandbox<sup>[2]</sup>.
 

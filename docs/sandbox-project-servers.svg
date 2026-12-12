@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 264" width="840" height="264" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 614 368" width="614" height="368" role="img" aria-labelledby="title description">
   <title id="title">One T3 server, agent, and workspace per sandbox</title>
   <desc id="description">T3 Desktop is connected separately to each project sandbox. The T3 server, agent, and workspace are kept together in each sandbox.</desc>
   <style>
@@ -41,35 +41,35 @@
     </marker>
   </defs>
 
-  <rect class="boundary" x="12" y="12" width="170" height="240" rx="6"/>
+  <rect class="boundary" x="12" y="12" width="170" height="344" rx="6"/>
   <text class="heading" x="28" y="35">Workstation</text>
-  <rect class="sandbox" x="216" y="12" width="612" height="112" rx="6"/>
+  <rect class="sandbox" x="216" y="12" width="386" height="164" rx="6"/>
   <text class="heading" x="232" y="35">Project A sandbox</text>
-  <rect class="sandbox" x="216" y="140" width="612" height="112" rx="6"/>
-  <text class="heading" x="232" y="163">Project B sandbox</text>
+  <rect class="sandbox" x="216" y="192" width="386" height="164" rx="6"/>
+  <text class="heading" x="232" y="215">Project B sandbox</text>
 
-  <path class="control" d="M166 132H199V77H234" marker-end="url(#control-tip)"/>
-  <path class="control" d="M199 132V205H234" marker-end="url(#control-tip)"/>
-  <circle class="junction" cx="199" cy="132" r="3"/>
-  <path class="control" d="M372 77H448" marker-end="url(#control-tip)"/>
-  <path class="control" d="M372 205H448" marker-end="url(#control-tip)"/>
-  <path class="files" d="M586 77H658" marker-end="url(#files-tip)"/>
-  <path class="files" d="M586 205H658" marker-end="url(#files-tip)"/>
-  <path class="files" d="M303 97V111H734V97" marker-end="url(#files-tip)"/>
-  <path class="files" d="M303 225V239H734V225" marker-end="url(#files-tip)"/>
+  <path class="control" d="M166 166H199V76H234" marker-end="url(#control-tip)"/>
+  <path class="control" d="M199 166V256H234" marker-end="url(#control-tip)"/>
+  <circle class="junction" cx="199" cy="166" r="3"/>
+  <path class="control" d="M372 76H446" marker-end="url(#control-tip)"/>
+  <path class="control" d="M372 256H446" marker-end="url(#control-tip)"/>
+  <path class="files" d="M303 96V122" marker-end="url(#files-tip)"/>
+  <path class="files" d="M515 96V122" marker-end="url(#files-tip)"/>
+  <path class="files" d="M303 276V302" marker-end="url(#files-tip)"/>
+  <path class="files" d="M515 276V302" marker-end="url(#files-tip)"/>
 
-  <rect class="t3" x="28" y="112" width="138" height="40" rx="4"/>
-  <text x="97" y="137">T3 Desktop</text>
-  <rect class="t3" x="234" y="57" width="138" height="40" rx="4"/>
-  <text x="303" y="82">T3 server</text>
-  <rect class="agent" x="448" y="57" width="138" height="40" rx="4"/>
-  <text x="517" y="82">Agent</text>
-  <rect class="git" x="658" y="57" width="152" height="40" rx="4"/>
-  <text x="734" y="82">Workspace</text>
-  <rect class="t3" x="234" y="185" width="138" height="40" rx="4"/>
-  <text x="303" y="210">T3 server</text>
-  <rect class="agent" x="448" y="185" width="138" height="40" rx="4"/>
-  <text x="517" y="210">Agent</text>
-  <rect class="git" x="658" y="185" width="152" height="40" rx="4"/>
-  <text x="734" y="210">Workspace</text>
+  <rect class="t3" x="28" y="146" width="138" height="40" rx="4"/>
+  <text x="97" y="171">T3 Desktop</text>
+  <rect class="t3" x="234" y="56" width="138" height="40" rx="4"/>
+  <text x="303" y="81">T3 server</text>
+  <rect class="agent" x="446" y="56" width="138" height="40" rx="4"/>
+  <text x="515" y="81">Agent</text>
+  <rect class="git" x="234" y="122" width="350" height="40" rx="4"/>
+  <text x="409" y="147">Workspace</text>
+  <rect class="t3" x="234" y="236" width="138" height="40" rx="4"/>
+  <text x="303" y="261">T3 server</text>
+  <rect class="agent" x="446" y="236" width="138" height="40" rx="4"/>
+  <text x="515" y="261">Agent</text>
+  <rect class="git" x="234" y="302" width="350" height="40" rx="4"/>
+  <text x="409" y="327">Workspace</text>
 </svg>
