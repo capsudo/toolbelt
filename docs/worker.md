@@ -23,7 +23,7 @@ Container for Pi agent + T3 Code server + ai-memory server (reachable through Ta
 
 All services run in one container to keep hosting costs down (most managed container hosting providers charge per container).<br/>One persistent volume is mounted at `/data` for application state, credentials and private logs.
 
-[![Connections between the T3 Code app, T3 Connect, and the worker container; Pi connects to ai-memory through its extension, while approved ai-memory clients connect through Tailscale.](../worker/docs/stack.png)](../worker/docs/stack.svg)
+[![Connections between the T3 Code app, T3 Connect, and the worker container; Pi connects to ai-memory through its extension, while approved ai-memory clients connect through Tailscale.](stack.png)](stack.svg)
 
 | Listener / endpoint | Access and purpose |
 | --- | --- |
