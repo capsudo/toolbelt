@@ -12,17 +12,17 @@ Each project runs in its own persistent unprivileged nixos [incus](https://githu
 
 How it works:
 
-![The workstation provisions project incus containers on the VPS over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
+![The workstation provisions project incus containers on the hub over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
 
 Security:
 
-- Access over tailscale is one-way (HTTPS/SSH from workstation only); traffic from sandboxes to workstation, home LAN, VPS, or other sandboxes is blocked<sup>[1]</sup>.
+- Access over tailscale is one-way (HTTPS/SSH from workstation only); traffic from sandboxes to workstation, home LAN, hub, or other sandboxes is blocked<sup>[1]</sup>.
 - Credentials (eg. github tokens, API keys, deploy keys) are scoped per project instead of shared on host.
 - Extra runtimes (eg. docker via [sandbox-docker.json](../worker/profiles/sandbox-docker.json) with `security.nesting=true`) are installed only in containers that need them; multi-user `nix-daemon` is built into every nixos worker.
 - Each container is isolated with its own UID/GID range (`security.idmap.isolated=true`), CPU/RAM/disk limits, isolated bridge port, and no host mounts.
 - Host kernel security updates are installed automatically.
 
-[1] Enforced with [tailscale ACLs](../worker/config/tailscale-policy.example.json) (`tag:workstation -> tag:sandbox`).
+[1] Enforced with [tailscale ACLs](../worker/config/tailscale-policy.example.json) (`tag:workstation -> tag:worker`).
 
 ## Environment isolation
 

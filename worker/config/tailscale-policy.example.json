@@ -1,19 +1,21 @@
 {
   "tagOwners": {
     "tag:workstation": ["autogroup:admin"],
-    "tag:vps": ["autogroup:admin"],
-    "tag:sandbox": ["autogroup:admin"]
+    "tag:hub": ["autogroup:admin"],
+    "tag:worker": ["autogroup:admin"]
   },
   "grants": [
-    {
-      "src": ["tag:workstation"],
-      "dst": ["tag:vps"],
-      "ip": ["tcp:22"]
-    },
-    {
-      "src": ["tag:workstation"],
-      "dst": ["tag:sandbox"],
-      "ip": ["tcp:22", "tcp:443"]
-    }
+		// allow SSH workstation → hub
+		{
+	      "src": ["tag:workstation"],
+	      "dst": ["tag:hub"],
+	      "ip": ["tcp:22"]
+	    },
+		// allow SSH + HTTPS workstation → worker
+	    {
+	      "src": ["tag:workstation"],
+	      "dst": ["tag:worker"],
+	      "ip": ["tcp:22", "tcp:443"]
+	    }
   ]
 }

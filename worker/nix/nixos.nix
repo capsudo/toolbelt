@@ -27,7 +27,7 @@
   };
 
   # run tailscaled inside the container without routing or exit-node features.
-  # Note: enrollment uses a scoped tag:sandbox auth key at provisioning time, never in the image.
+  # Note: enrollment uses a scoped tag:worker auth key at provisioning time, never in the image.
   services.tailscale = {
     enable = true;
     useRoutingFeatures = "none";

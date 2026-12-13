@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 496" width="730" height="496" role="img" aria-labelledby="title description">
   <title id="title">Target setup: provisioning and Desktop access</title>
-  <desc id="description">A workstation script connects to the VPS over SSH and creates or reuses each unprivileged Incus project container. T3 Desktop connects separately to each running T3 server over Tailscale HTTPS. Each container runs systemd, tailscaled, T3 server, pi, and its workspace (Git and worktrees).</desc>
+  <desc id="description">A workstation script connects to the hub over SSH and creates or reuses each unprivileged Incus project container. T3 Desktop connects separately to each running T3 server over Tailscale HTTPS. Each container runs systemd, tailscaled, T3 server, pi, and its workspace (Git and worktrees).</desc>
   <style>
     text { fill: #243444; font: 15px system-ui, sans-serif; text-anchor: middle; }
     .heading { font-size: 13px; font-weight: 650; text-anchor: start; }
@@ -44,7 +44,7 @@
   <rect class="boundary" x="12" y="12" width="170" height="472" rx="6"/>
   <text class="heading" x="28" y="35">Workstation</text>
   <rect class="boundary" x="300" y="12" width="418" height="472" rx="6"/>
-  <text class="heading" x="316" y="35">VPS</text>
+  <text class="heading" x="316" y="35">Hub</text>
   <rect class="sandbox" x="316" y="306" width="386" height="164" rx="6"/>
   <text class="heading" x="332" y="329">Project B container (Incus)</text>
 

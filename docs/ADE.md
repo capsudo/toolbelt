@@ -129,7 +129,7 @@ programs.toolbelt-t3-pi-ai-memory = {
 
 > Most listed tools include built‑in git worktree isolation; exceptions are noted.
 
-[1] Run the ADE server/daemon headlessly on a remote machine (eg. a worker or VPS) and control it remotely from another device; icons show supported remote clients.<br/>
+[1] Run the ADE server/daemon headlessly on a remote machine and control it remotely from another device; icons show supported remote clients.<br/>
 [2] Connects over LAN, Tailscale, or T3 Connect.<br/>
 [3] Linux (and Windows for bb) desktop builds are alpha/experimental; web/CLI works via `npx` on bb.<br/>
 [4] Formerly Superset.<br/>

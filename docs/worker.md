@@ -31,7 +31,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | [nixos.nix](../worker/nix/nixos.nix) | System-level nixos config (`tailscaled`, key-only `sshd`, firewall, `worker` user, base packages). |
 | [hm.nix](../worker/nix/hm.nix) | Home Manager config (`T3` server, coding agents, `toolbelt` modules, and `t3-server` user service). |
 | [docker.nix](../worker/nix/docker.nix) | Opt-in nixos module enabling docker for `worker-docker`. |
-| [tailscale-policy.example.json](../worker/config/tailscale-policy.example.json) | Example tailscale config<sup>[2]</sup>. allowing SSH and HTTPS from `tag:workstation` to `tag:sandbox`. |
+| [tailscale-policy.example.json](../worker/config/tailscale-policy.example.json) | Example tailscale config<sup>[2]</sup>. allowing SSH and HTTPS from `tag:workstation` to `tag:worker`. |
 
 [1] Opt-in.<br/>
 [2] apply manually in Tailscale Admin Console -> Access controls or via the tailscale API
@@ -41,21 +41,21 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | | |
 | --- | --- |
 | [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) | Merges managed `toolbelt` `T3` model and provider settings into saved `T3` settings<sup>[1]</sup>. |
-| [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `toolbelt-worker` (and optional `toolbelt-worker-docker`) nixos image on the VPS. |
-| [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:sandbox`, enables HTTPS, and prints a `T3` pairing link. |
+| [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `toolbelt-worker` (and optional `toolbelt-worker-docker`) nixos image on the hub. |
+| [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker`, enables HTTPS, and prints a `T3` pairing link. |
 
 [1] before `t3-server` starts, preserving unmanaged fields.<br/>
 
 
 ## How it works
 
-0. A local nixos template image (`toolbelt-worker`) is built on VPS with `nixos-rebuild switch` and saved via `incus publish`<sup>[1]</sup>.
-1. workstation creates incus `<project>-worker` container on the VPS over SSH via [provisionning script](../worker/provision-worker.sh)<sup>[Z]</sup>.
+0. A local nixos template image (`toolbelt-worker`) is built on the hub with `nixos-rebuild switch` and saved via `incus publish`<sup>[1]</sup>.
+1. workstation creates incus `<project>-worker` container on the hub over SSH via [provisionning script](../worker/provision-worker.sh)<sup>[Z]</sup>.
 2. Each container has source code in `~/workspace` inside the container
 3. workstation pairs/connects to this T3 server (over Tailscale HTTPS).
 4. container's T3 server controls coding agents working on `~/workspace`.
 
-![The workstation provisions project incus containers on the VPS over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
+![The workstation provisions project incus containers on the hub over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
 
 [1] so shared `/nix/store` files are deduplicated across containers on `btrfs`.<br/>
 [2] cloned from that image<br/>
@@ -66,7 +66,7 @@ Follow [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md) or use the [create-work
 
 ## Update the configuration
 
-- **New containers:** rebuild the local template image on the VPS with `worker/build-template.sh --host <vps-host>` (add `--docker` for `toolbelt-worker-docker`).
+- **New containers:** rebuild the local template image on the hub with `worker/build-template.sh --host <hub-host>` (add `--docker` for `toolbelt-worker-docker`).
 - **Existing container:** copy updated [worker/nix/](../worker/nix/) files into `/etc/nixos/toolbelt-worker` inside `<project>-worker` and run `sudo nixos-rebuild switch --flake /etc/nixos/toolbelt-worker#worker` (or `#worker-docker`).
 
 > Managed `T3` settings are re-applied by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) when `t3-server` restarts.

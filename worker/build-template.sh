@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# build and publish the local nixos incus template image on the VPS over SSH.
+# build and publish the local nixos incus template image on the hub over SSH.
 set -euo pipefail
 
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 profiles_directory="${script_directory}/profiles"
 nix_directory="${script_directory}/nix"
 
-vps_host="${VPS_HOST:-}"
+hub_host="${HUB_HOST:-}"
 base_image="images:nixos/unstable"
 enable_docker=false
 build_memory="1792MiB"
@@ -18,7 +18,7 @@ usage() {
 Usage: build-template.sh [options]
 
 Options:
-  --host <ssh-host>      VPS SSH host alias (or set VPS_HOST)
+  --host <ssh-host>      hub SSH host alias (or set HUB_HOST)
   --base-image <image>   stock incus nixos image (default: images:nixos/unstable)
   --docker               build the docker-enabled template (toolbelt-worker-docker)
   --memory <limit>       temporary RAM limit during nixos-rebuild (default: 1792MiB)
@@ -32,7 +32,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --host)
       if [[ $# -lt 2 ]]; then printf 'missing value for --host\n' >&2; exit 1; fi
-      vps_host="$2"
+      hub_host="$2"
       shift 2
       ;;
     --base-image)
@@ -70,8 +70,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ -z "$vps_host" ]]; then
-  printf 'VPS SSH host is required (pass --host or set VPS_HOST)\n' >&2
+if [[ -z "$hub_host" ]]; then
+  printf 'hub SSH host is required (pass --host or set HUB_HOST)\n' >&2
   usage >&2
   exit 1
 fi
@@ -106,7 +106,7 @@ fi
 
 if [[ "$print_plan" == true ]]; then
   printf 'host=%s\nbase_image=%s\nflake_target=%s\nimage_alias=%s\nbuilder=%s\nmemory=%s\ndisk=%s\n' \
-    "$vps_host" "$base_image" "$flake_target" "$image_alias" "$builder_name" "$build_memory" "$build_disk"
+    "$hub_host" "$base_image" "$flake_target" "$image_alias" "$builder_name" "$build_memory" "$build_disk"
   exit 0
 fi
 
@@ -125,7 +125,7 @@ sync_profile() {
   local profile_name="$1"
   local profile_file="$2"
 
-  ssh "$vps_host" \
+  ssh "$hub_host" \
     "incus profile show ${profile_name} >/dev/null 2>&1 || incus profile create ${profile_name}; incus profile edit ${profile_name}" \
     < "$profile_file"
 }
@@ -134,14 +134,14 @@ sync_profile() {
 sync_profile sandbox "${profiles_directory}/sandbox.json"
 sync_profile sandbox-docker "${profiles_directory}/sandbox-docker.json"
 
-# warn when the VPS has no swap because nixos-rebuild can exceed 1.5 GiB RAM.
-swap_total_kb="$(ssh "$vps_host" "awk '/^SwapTotal:/ { print \$2 }' /proc/meminfo")"
+# warn when the hub has no swap because nixos-rebuild can exceed 1.5 GiB RAM.
+swap_total_kb="$(ssh "$hub_host" "awk '/^SwapTotal:/ { print \$2 }' /proc/meminfo")"
 if [[ -z "$swap_total_kb" || "$swap_total_kb" -eq 0 ]]; then
-  printf 'warning: %s has 0 swap; nixos-rebuild may hit OOM on a 2 GB VPS\n' "$vps_host" >&2
+  printf 'warning: %s has 0 swap; nixos-rebuild may hit OOM on a 2 GB hub\n' "$hub_host" >&2
 fi
 
 # remove any leftover builder container and launch a fresh stock nixos container.
-ssh "$vps_host" "set -euo pipefail
+ssh "$hub_host" "set -euo pipefail
   incus delete -f '${builder_name}' 2>/dev/null || true
   incus launch '${base_image}' '${builder_name}' ${profile_args[*]}
   incus config set '${builder_name}' limits.memory='${build_memory}'
@@ -153,14 +153,14 @@ ssh "$vps_host" "set -euo pipefail
   done
 "
 
-# copy worker/nix into the builder container over stdin so no temporary files remain on the VPS host.
-tar -C "$nix_directory" -cf - . | ssh "$vps_host" "set -euo pipefail
+# copy worker/nix into the builder container over stdin so no temporary files remain on the hub.
+tar -C "$nix_directory" -cf - . | ssh "$hub_host" "set -euo pipefail
   incus exec '${builder_name}' -- mkdir -p /etc/nixos/toolbelt-worker
   incus exec '${builder_name}' -- tar -C /etc/nixos/toolbelt-worker -xf -
 "
 
 # evaluate and activate the nixos configuration once, then strip per-instance state before publishing.
-ssh "$vps_host" "set -euo pipefail
+ssh "$hub_host" "set -euo pipefail
   incus exec '${builder_name}' -- sh -eu -c '
     nixos-rebuild switch --flake /etc/nixos/toolbelt-worker#${flake_target}
     nix-collect-garbage -d
@@ -174,4 +174,4 @@ ssh "$vps_host" "set -euo pipefail
   incus image list '${image_alias}'
 "
 
-printf 'published local incus template image: %s on %s\n' "$image_alias" "$vps_host"
+printf 'published local incus template image: %s on %s\n' "$image_alias" "$hub_host"

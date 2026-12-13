@@ -39,14 +39,16 @@ test('sandbox-docker add-on enables nested docker and syscall intercepts without
   assert.deepEqual(profile.devices, {});
 });
 
-test('tailscale ACL policy grants one-way SSH/HTTPS to tag:sandbox and blocks sandbox outbound grants', () => {
-  const policy = JSON.parse(read('config/tailscale-policy.example.json'));
-  assert.deepEqual(policy.tagOwners['tag:sandbox'], ['autogroup:admin']);
-  const sandboxGrant = policy.grants.find(grant => grant.dst.includes('tag:sandbox'));
-  assert.ok(sandboxGrant, 'expected grant targeting tag:sandbox');
+test('tailscale ACL policy grants one-way SSH/HTTPS to tag:worker and blocks sandbox outbound grants', () => {
+  const policyText = read('config/tailscale-policy.example.json').replace(/^\s*\/\/.*$/gm, '');
+  const policy = JSON.parse(policyText);
+  assert.deepEqual(policy.tagOwners['tag:hub'], ['autogroup:admin']);
+  assert.deepEqual(policy.tagOwners['tag:worker'], ['autogroup:admin']);
+  const sandboxGrant = policy.grants.find(grant => grant.dst.includes('tag:worker'));
+  assert.ok(sandboxGrant, 'expected grant targeting tag:worker');
   assert.deepEqual(sandboxGrant.src, ['tag:workstation']);
   assert.deepEqual(sandboxGrant.ip, ['tcp:22', 'tcp:443']);
-  assert.equal(policy.grants.some(grant => grant.src.includes('tag:sandbox')), false);
+  assert.equal(policy.grants.some(grant => grant.src.includes('tag:worker')), false);
 });
 
 test('worker nix flake splits NixOS system services and Home Manager config cleanly', () => {
@@ -107,7 +109,7 @@ test('applyT3Settings merges managed launchers and preserves unmanaged saved set
 
 test('provision-worker.sh and build-template.sh require --host, validate arguments, and pass auth keys safely', () => {
   const cleanEnv = { ...process.env };
-  delete cleanEnv.VPS_HOST;
+  delete cleanEnv.HUB_HOST;
 
   assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
   assert.throws(() => execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
@@ -115,7 +117,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   const dockerPlan = execFileSync('bash', [
     join(workerRoot, 'provision-worker.sh'),
     'demo-app',
-    '--host', 'vps-host',
+    '--host', 'hub-host',
     '--docker',
     '--cpu', '1',
     '--memory', '1024MiB',
@@ -124,25 +126,25 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   ], { encoding: 'utf8', env: cleanEnv });
 
   assert.match(dockerPlan, /^container=demo-app-worker$/m);
-  assert.match(dockerPlan, /^host=vps-host$/m);
+  assert.match(dockerPlan, /^host=hub-host$/m);
   assert.match(dockerPlan, /^image=toolbelt-worker-docker$/m);
   assert.match(dockerPlan, /^profiles=sandbox,sandbox-docker$/m);
   assert.match(dockerPlan, /^cpu=1$/m);
   assert.match(dockerPlan, /^memory=1024MiB$/m);
   assert.match(dockerPlan, /^disk=20GiB$/m);
 
-  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'Bad_Name', '--host', 'vps-host', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
-  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--host', 'vps-host', '--memory', 'bad', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'Bad_Name', '--host', 'hub-host', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--host', 'hub-host', '--memory', 'bad', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
 
-  const templatePlan = execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--host', 'vps-host', '--docker', '--print-plan'], { encoding: 'utf8', env: cleanEnv });
-  assert.match(templatePlan, /^host=vps-host$/m);
+  const templatePlan = execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--host', 'hub-host', '--docker', '--print-plan'], { encoding: 'utf8', env: cleanEnv });
+  assert.match(templatePlan, /^host=hub-host$/m);
   assert.match(templatePlan, /^flake_target=worker-docker$/m);
   assert.match(templatePlan, /^image_alias=toolbelt-worker-docker$/m);
 
   const provisionScript = read('provision-worker.sh');
   assert.match(provisionScript, /--authkey=file:\/run\/tailscale-authkey/);
   assert.match(provisionScript, /trap .*rm -f \/run\/tailscale-authkey.* EXIT/);
-  assert.match(provisionScript, /--advertise-tags=tag:sandbox/);
+  assert.match(provisionScript, /--advertise-tags=tag:worker/);
   assert.match(provisionScript, /tailscale serve --bg --https=443 http:\/\/127\.0\.0\.1:3773/);
   assert.match(provisionScript, /t3 auth pairing create/);
 });
