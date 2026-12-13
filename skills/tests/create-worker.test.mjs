@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
+
+test('create-worker skill instructs workstation incus provisioning without codespaces or machine names', () => {
+  const skill = readFileSync(join(repoRoot, 'skills/create-worker/SKILL.md'), 'utf8');
+  assert.match(skill, /^name: create-worker$/m);
+  assert.match(skill, /worker\/build-template\.sh/);
+  assert.match(skill, /worker\/provision-worker\.sh/);
+  assert.match(skill, /tag:sandbox/);
+  assert.doesNotMatch(skill, /gh codespace|pcloud:codesync|netcup/i);
+});
+
+test('create-worker skill remains readable through a Home Manager skill symlink', t => {
+  const temp = mkdtempSync(join(tmpdir(), 'toolbelt-skill-link-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const installed = join(temp, 'create-worker');
+  symlinkSync(join(repoRoot, 'skills/create-worker'), installed);
+  assert.match(readFileSync(join(installed, 'SKILL.md'), 'utf8'), /^name: create-worker$/m);
+
+  const plan = execFileSync('bash', [
+    join(repoRoot, 'worker/provision-worker.sh'),
+    'nax-settings',
+    '--host', 'vps-host',
+    '--print-plan',
+  ], { encoding: 'utf8' });
+  assert.match(plan, /^container=nax-settings-worker$/m);
+  assert.match(plan, /^host=vps-host$/m);
+  assert.match(plan, /^image=toolbelt-worker$/m);
+  assert.match(plan, /^profiles=sandbox$/m);
+});

@@ -2,7 +2,7 @@
 let
   cfg = config.programs.toolbelt-skills;
   ruler = import ../ruler/package.nix { inherit pkgs; };
-  skillNames = [ "write-readme" ] ++ lib.optional (cfg.setup == "worker") "worker-project";
+  skillNames = [ "write-readme" ] ++ lib.optional (cfg.setup == "workstation") "create-worker";
   skillSources = map (name: "${./.}/${name}") skillNames;
   builtSkills = pkgs.runCommand "toolbelt-agent-skills" { nativeBuildInputs = [ pkgs.nodejs_24 ]; } ''
     bash ${../ruler/build-skills.sh} ${ruler}/dist/cli/index.js "$out" \
@@ -19,7 +19,7 @@ in
     setup = lib.mkOption {
       type = lib.types.enum [ "worker" "workstation" ];
       default = "workstation";
-      description = "Install the worker-project skill only in the worker setup.";
+      description = "Install the create-worker skill only in the workstation setup.";
     };
 
     agentDir = lib.mkOption {
@@ -55,12 +55,14 @@ in
         run ln -sfnT ${lib.escapeShellArg (buildSkill name)} "$target"
       '') skillNames}
       ${lib.optionalString (cfg.setup == "worker") ''
-        legacy=${lib.escapeShellArg (skillLink "cloud-project")}
-        if [ -L "$legacy" ]; then
-          case "$(readlink -- "$legacy")" in
-            /nix/store/*-toolbelt-agent-skills/cloud-project) run rm -- "$legacy" ;;
-          esac
-        fi
+        for old_name in cloud-project worker-project; do
+          legacy=${lib.escapeShellArg cfg.agentDir}/skills/$old_name
+          if [ -L "$legacy" ]; then
+            case "$(readlink -- "$legacy")" in
+              /nix/store/*-toolbelt-agent-skills/"$old_name") run rm -- "$legacy" ;;
+            esac
+          fi
+        done
       ''}
     '');
   };

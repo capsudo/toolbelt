@@ -62,7 +62,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 ## Setup
 
-Follow [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md) from a workstation.
+Follow [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md) or use the [create-worker skill](../skills/create-worker/SKILL.md) from a workstation.
 
 ## Update the configuration
 

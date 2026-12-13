@@ -5,16 +5,16 @@
 | Skill | Setup |
 | --- | --- |
 | [write-readme](../skills/write-readme/SKILL.md) | workstations and workers |
-| [worker-project](../skills/worker-project/SKILL.md) | workers only |
+| [create-worker](../skills/create-worker/SKILL.md) | workstations only |
 
-> `setup = "worker";` includes [worker-project skill](../skills/worker-project/SKILL.md).
+> `setup = "workstation";` includes [create-worker skill](../skills/create-worker/SKILL.md).
 
 ## Delivery
 
 Ruler packages the skills at build time; Home Manager installs them.
 
 1. on nix build, [skills module](../skills/module.nix) does:<br/>
-1.A. uses `ruler` copies skills<sup>&#42;</sup> (and their supporting files) to `TEMP_PROJECT/.pi/skills/` .<br/>
+1.A. uses `ruler` copies skills<sup>&#42;</sup> (and their supporting files) to `TEMP_PROJECT/.pi/skills/`.<br/>
 1.B. saves those directories under `/nix/store/…-toolbelt-agent-skills/`.<br/>
 2. on HM activation, they are symlinked to `<agentDir>/skills/`,
 

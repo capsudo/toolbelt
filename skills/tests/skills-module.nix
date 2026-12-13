@@ -41,11 +41,11 @@ assert defaultSetup == "workstation";
 assert defaultAgentDir == "/data/home/.pi/agent";
 assert disabled == null;
 assert workstation.home.file."/data/home/.pi/agent/skills/write-readme".source == "/nix/store/mock-toolbelt-agent-skills/write-readme";
-assert !(workstation.home.file ? "/data/home/.pi/agent/skills/worker-project");
+assert workstation.home.file."/data/home/.pi/agent/skills/create-worker".source == "/nix/store/mock-toolbelt-agent-skills/create-worker";
 assert workstation.home.activation.toolbeltSkills == null;
 assert worker.home.file == null;
 assert activation.after == [ "writeBoundary" ];
 assert contains "/data/pi/skills/write-readme" activation.data;
-assert contains "/data/pi/skills/worker-project" activation.data;
-assert contains "-toolbelt-agent-skills/cloud-project" activation.data;
+assert !(contains "/data/pi/skills/create-worker" activation.data);
+assert contains "cloud-project worker-project" activation.data;
 true
