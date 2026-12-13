@@ -35,7 +35,7 @@ Options:
   --ssh-key <path>                  workstation SSH public key to authorize for worker
   --tailscale-authkey-file <path>   scoped tag:worker auth key file (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
-  --open                            open the minted T3 HTTPS pairing URL in the desktop browser
+  --open                            open the T3 Desktop pairing dialog via t3code://pair
   --print-plan                      validate arguments and print planned values without connecting
   -h, --help                        show this help message
 USAGE
@@ -392,17 +392,21 @@ if [[ -z "$pairing_url" ]]; then
   exit 1
 fi
 
+encoded_pairing_url="$(printf '%s' "$pairing_url" | jq -sRr @uri)"
+desktop_pair_url="t3code://pair?pairingUrl=${encoded_pairing_url}"
+
 printf 'container: %s\n' "$container_name"
 printf 'ssh: ssh worker@%s\n' "$tailscale_fqdn"
 printf 'https: https://%s\n' "$tailscale_fqdn"
 printf 'pairing: %s\n' "$pairing_url"
+printf 'desktop: %s\n' "$desktop_pair_url"
 
 if [[ "$open_pairing_link" == true ]]; then
   if command -v xdg-open >/dev/null 2>&1; then
-    xdg-open "$pairing_url" >/dev/null 2>&1 &
+    xdg-open "$desktop_pair_url" >/dev/null 2>&1 &
   elif command -v open >/dev/null 2>&1; then
-    open "$pairing_url"
+    open "$desktop_pair_url"
   else
-    printf 'no desktop opener found (xdg-open or open); open the pairing URL manually\n' >&2
+    printf 'no desktop opener found (xdg-open or open); paste the pairing URL into T3 Desktop manually\n' >&2
   fi
 fi
