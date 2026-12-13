@@ -152,6 +152,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(provisionScript, /ssh-add -L/);
   assert.match(provisionScript, /jq -sRr @uri/);
   assert.match(provisionScript, /t3code:\/\/pair\?pairingUrl=/);
+  assert.match(provisionScript, /env -u ELECTRON_RUN_AS_NODE xdg-open "\$desktop_pair_url"/);
   assert.doesNotMatch(provisionScript, /xdg-open "\$pairing_url"/);
   assert.match(provisionScript, /ssh -n /);
   assert.match(provisionScript, /incus profile create \${profile_name} <\/dev\/null/);

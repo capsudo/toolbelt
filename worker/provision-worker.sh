@@ -401,11 +401,12 @@ printf 'https: https://%s\n' "$tailscale_fqdn"
 printf 'pairing: %s\n' "$pairing_url"
 printf 'desktop: %s\n' "$desktop_pair_url"
 
+# unset ELECTRON_RUN_AS_NODE so launching t3code-desktop from an Electron shell/agent does not boot Electron in Node mode.
 if [[ "$open_pairing_link" == true ]]; then
   if command -v xdg-open >/dev/null 2>&1; then
-    xdg-open "$desktop_pair_url" >/dev/null 2>&1 &
+    env -u ELECTRON_RUN_AS_NODE xdg-open "$desktop_pair_url" >/dev/null 2>&1 &
   elif command -v open >/dev/null 2>&1; then
-    open "$desktop_pair_url"
+    env -u ELECTRON_RUN_AS_NODE open "$desktop_pair_url"
   else
     printf 'no desktop opener found (xdg-open or open); paste the pairing URL into T3 Desktop manually\n' >&2
   fi
