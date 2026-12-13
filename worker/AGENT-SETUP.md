@@ -24,7 +24,7 @@ Confirm that the hub has:
    - **Tailscale API:** fetch the current policy with `GET /api/v2/tailnet/<tailnet>/acl`, merge `tagOwners` and `grants` while keeping existing rules, and submit with `POST /api/v2/tailnet/<tailnet>/acl`.
 3. Issue enrollment credentials outside the repository:
    - **OAuth client (preferred):** create a tailscale OAuth client with `devices:core` write scope restricted to `tag:worker`, and mint short-lived pre-authorized single-use auth keys per container.
-   - **Single-use auth key:** generate a pre-authorized, non-reusable key tagged `tag:worker` in the tailscale admin console and save it in a private mode-0600 file.
+   - **Single-use auth key:** generate a pre-authorized, non-reusable key tagged `tag:worker` in the tailscale admin console and save it at `~/.config/toolbelt/worker-tailscale-authkey` (mode `0600`).
 
 > [!NOTE]
 > Auth keys are passed over SSH stdin to a temporary mode-0600 file inside the container and removed on exit. Never place auth keys in `cloud-init` user-data or incus profile config.
@@ -46,7 +46,6 @@ Create or reuse a persistent `<project>-worker` container from the workstation:
 ```sh
 worker/provision-worker.sh <project> \
   --host <hub-host> \
-  --tailscale-authkey-file /path/to/sandbox-authkey \
   --open
 ```
 
@@ -54,6 +53,7 @@ Optional flags:
 - `--docker`: attach `sandbox-docker` profile and launch from `toolbelt-worker-docker`.
 - `--cpu <n>`, `--memory <limit>`, `--disk <size>`: override base [sandbox.json](profiles/sandbox.json) quotas.
 - `--ssh-key <path>`: authorize a specific public key for `worker` (defaults to `~/.ssh/id_ed25519.pub` or `~/.ssh/id_rsa.pub`).
+- `--tailscale-authkey-file <path>`: override the default `~/.config/toolbelt/worker-tailscale-authkey` path (or set `TAILSCALE_AUTHKEY`).
 
 Set `HUB_HOST` to omit `--host` on repeated calls. After pairing `T3` over HTTPS, connect with `ssh worker@<project>-worker` to clone the project repository into `~/workspace` and add project-scoped credentials.
 

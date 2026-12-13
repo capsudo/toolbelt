@@ -20,12 +20,11 @@ Set `HUB_HOST` to omit `--host`. Add `--docker` to publish the docker-enabled te
 
 ## Provision or reuse a project worker
 
-Confirm the hub SSH alias (`<hub-host>`), the lowercase project slug (`PROJECT`), whether nested docker (`--docker`) or custom CPU/RAM/disk limits are needed, and a scoped `tag:worker` tailscale auth key (only needed on first creation). Never paste auth keys into chat, logs, or incus profile files.
+Confirm the hub SSH alias (`<hub-host>`), the lowercase project slug (`PROJECT`), whether nested docker (`--docker`) or custom CPU/RAM/disk limits are needed, and that a scoped `tag:worker` tailscale auth key is present at `~/.config/toolbelt/worker-tailscale-authkey` (only needed on first creation; override with `--tailscale-authkey-file` or `TAILSCALE_AUTHKEY`). Never paste auth keys into chat, logs, or incus profile files.
 
 ```sh
 worker/provision-worker.sh PROJECT \
   --host <hub-host> \
-  --tailscale-authkey-file /path/to/sandbox-authkey \
   --open
 ```
 

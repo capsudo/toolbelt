@@ -142,6 +142,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(templatePlan, /^image_alias=toolbelt-worker-docker$/m);
 
   const provisionScript = read('provision-worker.sh');
+  assert.match(provisionScript, /default_authkey_file="\$\{HOME\}\/\.config\/toolbelt\/worker-tailscale-authkey"/);
   assert.match(provisionScript, /--authkey=file:\/run\/tailscale-authkey/);
   assert.match(provisionScript, /trap .*rm -f \/run\/tailscale-authkey.* EXIT/);
   assert.match(provisionScript, /--advertise-tags=tag:worker/);

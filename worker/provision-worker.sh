@@ -14,6 +14,7 @@ memory_limit=""
 disk_size=""
 ssh_key_path=""
 authkey_file=""
+default_authkey_file="${HOME}/.config/toolbelt/worker-tailscale-authkey"
 sync_profiles=true
 open_pairing_link=false
 print_plan=false
@@ -30,7 +31,7 @@ Options:
   --memory <limit>                  override limits.memory (eg. 1792MiB)
   --disk <size>                     override root disk quota (eg. 25GiB)
   --ssh-key <path>                  workstation SSH public key to authorize for worker
-  --tailscale-authkey-file <path>   file containing a scoped tag:worker auth key (or set TAILSCALE_AUTHKEY)
+  --tailscale-authkey-file <path>   scoped tag:worker auth key file (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
   --open                            open the minted T3 HTTPS pairing URL in the desktop browser
   --print-plan                      validate arguments and print planned values without connecting
@@ -279,8 +280,10 @@ if [[ "$tailscale_state" != "Running" ]]; then
     authkey_value="$(tr -d '\r\n' < "$authkey_file")"
   elif [[ -n "${TAILSCALE_AUTHKEY:-}" ]]; then
     authkey_value="$TAILSCALE_AUTHKEY"
+  elif [[ -r "$default_authkey_file" ]]; then
+    authkey_value="$(tr -d '\r\n' < "$default_authkey_file")"
   else
-    printf 'tailscale is not enrolled in %s; pass --tailscale-authkey-file or set TAILSCALE_AUTHKEY\n' "$container_name" >&2
+    printf 'tailscale is not enrolled in %s; save a key at %s, pass --tailscale-authkey-file, or set TAILSCALE_AUTHKEY\n' "$container_name" "$default_authkey_file" >&2
     exit 1
   fi
 
