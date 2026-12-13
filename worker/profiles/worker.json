@@ -3,9 +3,10 @@
     "limits.cpu": "2",
     "limits.memory": "1536MiB",
     "limits.processes": "2000",
-    "security.idmap.isolated": "true"
+    "security.idmap.isolated": "true",
+    "security.nesting": "true"
   },
-  "description": "Isolated project worker (unique UID/GID map, CPU/RAM/disk quotas, /dev/net/tun, isolated bridge port)",
+  "description": "Isolated project worker (unique UID/GID map, nesting for nixos systemd/nix, CPU/RAM/disk quotas, /dev/net/tun, isolated bridge port)",
   "devices": {
     "eth0": {
       "name": "eth0",

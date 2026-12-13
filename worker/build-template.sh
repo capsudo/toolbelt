@@ -7,6 +7,7 @@ profiles_directory="${script_directory}/profiles"
 nix_directory="${script_directory}/nix"
 
 hub_host="${HUB_HOST:-}"
+ssh_config="${SSH_CONFIG:-}"
 base_image="images:nixos/unstable"
 enable_docker=false
 build_memory="1792MiB"
@@ -19,9 +20,10 @@ Usage: build-template.sh [options]
 
 Options:
   --host <ssh-host>      hub SSH host alias (or set HUB_HOST)
+  --ssh-config <path>    SSH config file passed via ssh -F (or set SSH_CONFIG)
   --base-image <image>   stock incus nixos image (default: images:nixos/unstable)
   --docker               build the docker-enabled template (toolbelt-worker-docker)
-  --memory <limit>       temporary RAM limit during nixos-rebuild (default: 1792MiB)
+  --memory <limit>       temporary RAM soft limit during nixos-rebuild (default: 1792MiB)
   --disk <size>          temporary disk limit during build (default: 20GiB)
   --print-plan           validate arguments and print planned values without connecting
   -h, --help             show this help message
@@ -33,6 +35,11 @@ while [[ $# -gt 0 ]]; do
     --host)
       if [[ $# -lt 2 ]]; then printf 'missing value for --host\n' >&2; exit 1; fi
       hub_host="$2"
+      shift 2
+      ;;
+    --ssh-config)
+      if [[ $# -lt 2 ]]; then printf 'missing value for --ssh-config\n' >&2; exit 1; fi
+      ssh_config="$2"
       shift 2
       ;;
     --base-image)
@@ -76,6 +83,11 @@ if [[ -z "$hub_host" ]]; then
   exit 1
 fi
 
+if [[ -n "$ssh_config" && ! -r "$ssh_config" ]]; then
+  printf 'SSH config file is not readable: %s\n' "$ssh_config" >&2
+  exit 1
+fi
+
 # check required local files before opening an SSH session.
 if [[ ! -f "${profiles_directory}/worker.json" ]]; then
   printf 'missing base profile: %s/worker.json\n' "$profiles_directory" >&2
@@ -105,8 +117,8 @@ else
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'host=%s\nbase_image=%s\nflake_target=%s\nimage_alias=%s\nbuilder=%s\nmemory=%s\ndisk=%s\n' \
-    "$hub_host" "$base_image" "$flake_target" "$image_alias" "$builder_name" "$build_memory" "$build_disk"
+  printf 'host=%s\nssh_config=%s\nbase_image=%s\nflake_target=%s\nimage_alias=%s\nbuilder=%s\nmemory=%s\ndisk=%s\n' \
+    "$hub_host" "${ssh_config:-default}" "$base_image" "$flake_target" "$image_alias" "$builder_name" "$build_memory" "$build_disk"
   exit 0
 fi
 
@@ -121,12 +133,28 @@ if ! command -v tar >/dev/null 2>&1; then
   exit 1
 fi
 
+ssh_base_args=()
+if [[ -n "$ssh_config" ]]; then
+  ssh_base_args=(-F "$ssh_config")
+fi
+
+# run remote commands with stdin closed so non-TTY callers do not make incus wait for YAML on stdin.
+ssh_hub() {
+  ssh -n "${ssh_base_args[@]}" "$hub_host" "$@"
+}
+
+# run remote commands that explicitly consume piped stdin.
+ssh_hub_stdin() {
+  ssh "${ssh_base_args[@]}" "$hub_host" "$@"
+}
+
 sync_profile() {
   local profile_name="$1"
   local profile_file="$2"
 
-  ssh "$hub_host" \
-    "incus profile show ${profile_name} >/dev/null 2>&1 || incus profile create ${profile_name}; incus profile edit ${profile_name}" \
+  # redirect /dev/null into show and create so only profile edit consumes the JSON stdin.
+  ssh_hub_stdin \
+    "incus profile show ${profile_name} </dev/null >/dev/null 2>&1 || incus profile create ${profile_name} </dev/null; incus profile edit ${profile_name}" \
     < "$profile_file"
 }
 
@@ -135,16 +163,17 @@ sync_profile worker "${profiles_directory}/worker.json"
 sync_profile worker-docker "${profiles_directory}/worker-docker.json"
 
 # warn when the hub has no swap because nixos-rebuild can exceed 1.5 GiB RAM.
-swap_total_kb="$(ssh "$hub_host" "awk '/^SwapTotal:/ { print \$2 }' /proc/meminfo")"
+swap_total_kb="$(ssh_hub "awk '/^SwapTotal:/ { print \$2 }' /proc/meminfo")"
 if [[ -z "$swap_total_kb" || "$swap_total_kb" -eq 0 ]]; then
   printf 'warning: %s has 0 swap; nixos-rebuild may hit OOM on a 2 GB hub\n' "$hub_host" >&2
 fi
 
 # remove any leftover builder container and launch a fresh stock nixos container.
-ssh "$hub_host" "set -euo pipefail
+# Note: limits.memory.enforce=soft allows cgroup v2 to use host swap during source builds instead of setting memory.swap.max=0.
+ssh_hub "set -euo pipefail
   incus delete -f '${builder_name}' 2>/dev/null || true
   incus launch '${base_image}' '${builder_name}' ${profile_args[*]}
-  incus config set '${builder_name}' limits.memory='${build_memory}'
+  incus config set '${builder_name}' limits.memory='${build_memory}' limits.memory.enforce=soft
   incus config device override '${builder_name}' root size='${build_disk}'
   for _ in \$(seq 1 60); do
     ip4=\$(incus list '${builder_name}' -c 4 --format csv | awk '{ print \$1 }')
@@ -153,16 +182,18 @@ ssh "$hub_host" "set -euo pipefail
   done
 "
 
-# copy worker/nix into the builder container over stdin so no temporary files remain on the hub.
-tar -C "$nix_directory" -cf - . | ssh "$hub_host" "set -euo pipefail
-  incus exec '${builder_name}' -- mkdir -p /etc/nixos/toolbelt-worker
-  incus exec '${builder_name}' -- tar -C /etc/nixos/toolbelt-worker -xf -
-"
+# copy worker/nix into the builder in a single incus exec call so no prior command drains stdin before tar reads it.
+tar -C "$nix_directory" -cf - . | ssh_hub_stdin \
+  "incus exec '${builder_name}' -- sh -eu -c 'mkdir -p /etc/nixos/toolbelt-worker && tar -C /etc/nixos/toolbelt-worker -xf - --no-same-owner'"
 
 # evaluate and activate the nixos configuration once, then strip per-instance state before publishing.
-ssh "$hub_host" "set -euo pipefail
+ssh_hub "set -euo pipefail
   incus exec '${builder_name}' -- sh -eu -c '
-    nixos-rebuild switch --flake /etc/nixos/toolbelt-worker#${flake_target}
+    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
+    nixos-rebuild switch \
+      --flake /etc/nixos/toolbelt-worker#${flake_target} \
+      --option max-jobs 1 \
+      --option cores 1
     nix-collect-garbage -d
     rm -rf /var/lib/tailscale/* /etc/ssh/ssh_host_* /home/worker/.ssh/authorized_keys /home/worker/.t3/userdata/statev2.sqlite*
     truncate -s 0 /etc/machine-id

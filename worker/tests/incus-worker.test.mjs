@@ -16,7 +16,7 @@ test('worker incus profile enforces isolated UID/GID, quotas, TUN, and bridge is
   assert.equal(profile.config['limits.cpu'], '2');
   assert.equal(profile.config['limits.memory'], '1536MiB');
   assert.equal(profile.config['limits.processes'], '2000');
-  assert.equal(profile.config['security.nesting'], undefined);
+  assert.equal(profile.config['security.nesting'], 'true');
 
   assert.deepEqual(Object.keys(profile.devices).sort(), ['eth0', 'root', 'tun']);
   assert.equal(profile.devices.root.pool, 'default');
@@ -148,4 +148,17 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(provisionScript, /--advertise-tags=tag:worker/);
   assert.match(provisionScript, /tailscale serve --bg --https=443 http:\/\/127\.0\.0\.1:3773/);
   assert.match(provisionScript, /t3 auth pairing create/);
+  assert.match(provisionScript, /ssh -n /);
+  assert.match(provisionScript, /incus profile create \${profile_name} <\/dev\/null/);
+
+  const buildScript = read('build-template.sh');
+  assert.match(buildScript, /ssh -n /);
+  assert.match(buildScript, /incus profile create \${profile_name} <\/dev\/null/);
+  assert.match(buildScript, /mkdir -p \/etc\/nixos\/toolbelt-worker && tar -C \/etc\/nixos\/toolbelt-worker -xf - --no-same-owner/);
+  assert.match(buildScript, /limits\.memory\.enforce=soft/);
+  assert.match(buildScript, /--option max-jobs 1/);
+  assert.match(buildScript, /--option cores 1/);
+
+  assert.throws(() => execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--host', 'hub-host', '--ssh-config', '/nonexistent/ssh-config', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--host', 'hub-host', '--ssh-config', '/nonexistent/ssh-config', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
 });

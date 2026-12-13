@@ -16,7 +16,7 @@ Run the following from the `toolbelt` repository on the workstation when `toolbe
 worker/build-template.sh --host <hub-host>
 ```
 
-Set `HUB_HOST` to omit `--host`. Add `--docker` to publish the docker-enabled template image (`toolbelt-worker-docker`). Check that swap is enabled on the hub if `nixos-rebuild switch` runs out of RAM during the build.
+Set `HUB_HOST` to omit `--host`, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is outside `~/.ssh/config`. Add `--docker` to publish the docker-enabled template image (`toolbelt-worker-docker`). Check that swap is enabled on the hub if `nixos-rebuild switch` runs out of RAM during the build.
 
 ## Provision or reuse a project worker
 

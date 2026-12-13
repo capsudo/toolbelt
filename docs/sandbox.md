@@ -18,7 +18,7 @@ Security:
 
 - Access over tailscale is one-way (HTTPS/SSH from workstation only); traffic from sandboxes to workstation, home LAN, hub, or other sandboxes is blocked<sup>[1]</sup>.
 - Credentials (eg. github tokens, API keys, deploy keys) are scoped per project instead of shared on host.
-- Extra runtimes (eg. docker via [worker-docker.json](../worker/profiles/worker-docker.json) with `security.nesting=true`) are installed only in containers that need them; multi-user `nix-daemon` is built into every nixos worker.
+- Extra runtimes (eg. docker via [worker-docker.json](../worker/profiles/worker-docker.json) adding `mknod`/`setxattr` syscall intercepts) are installed only in containers that need them; `security.nesting=true` is enabled in [worker.json](../worker/profiles/worker.json) for nixos systemd namespaces and nix builds.
 - Each container is isolated with its own UID/GID range (`security.idmap.isolated=true`), CPU/RAM/disk limits, isolated bridge port, and no host mounts.
 - Host kernel security updates are installed automatically.
 

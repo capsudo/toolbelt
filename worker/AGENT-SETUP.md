@@ -55,7 +55,7 @@ Optional flags:
 - `--ssh-key <path>`: authorize a specific public key for `worker` (defaults to `~/.ssh/id_ed25519.pub` or `~/.ssh/id_rsa.pub`).
 - `--tailscale-authkey-file <path>`: override the default `~/.config/toolbelt/worker-tailscale-authkey` path (or set `TAILSCALE_AUTHKEY`).
 
-Set `HUB_HOST` to omit `--host` on repeated calls. After pairing `T3` over HTTPS, connect with `ssh worker@<project>-worker` to clone the project repository into `~/workspace` and add project-scoped credentials.
+Set `HUB_HOST` to omit `--host` on repeated calls, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`. After pairing `T3` over HTTPS, connect with `ssh worker@<project>-worker` to clone the project repository into `~/workspace` and add project-scoped credentials.
 
 ## T3 settings and updates
 

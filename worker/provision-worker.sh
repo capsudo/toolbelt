@@ -7,6 +7,7 @@ profiles_directory="${script_directory}/profiles"
 
 project_name=""
 hub_host="${HUB_HOST:-}"
+ssh_config="${SSH_CONFIG:-}"
 enable_docker=false
 image_alias=""
 cpu_limit=""
@@ -25,6 +26,7 @@ Usage: provision-worker.sh <project> [options]
 
 Options:
   --host <ssh-host>                 hub SSH host alias (or set HUB_HOST)
+  --ssh-config <path>               SSH config file passed via ssh -F (or set SSH_CONFIG)
   --docker                          attach worker-docker profile and use toolbelt-worker-docker image
   --image <alias>                   override local incus template image alias
   --cpu <limit>                     override limits.cpu for this project container
@@ -44,6 +46,11 @@ while [[ $# -gt 0 ]]; do
     --host)
       if [[ $# -lt 2 ]]; then printf 'missing value for --host\n' >&2; exit 1; fi
       hub_host="$2"
+      shift 2
+      ;;
+    --ssh-config)
+      if [[ $# -lt 2 ]]; then printf 'missing value for --ssh-config\n' >&2; exit 1; fi
+      ssh_config="$2"
       shift 2
       ;;
     --docker)
@@ -118,6 +125,11 @@ if [[ -z "$hub_host" ]]; then
   exit 1
 fi
 
+if [[ -n "$ssh_config" && ! -r "$ssh_config" ]]; then
+  printf 'SSH config file is not readable: %s\n' "$ssh_config" >&2
+  exit 1
+fi
+
 # validate the project slug so it is safe as both an incus instance name and a tailscale hostname.
 if [[ -z "$project_name" ]]; then
   printf 'project name is required\n' >&2
@@ -183,8 +195,8 @@ if [[ -n "$authkey_file" && ! -r "$authkey_file" ]]; then
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'project=%s\ncontainer=%s\nhost=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\n' \
-    "$project_name" "$container_name" "$hub_host" "$image_alias" "$profile_list" \
+  printf 'project=%s\ncontainer=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\n' \
+    "$project_name" "$container_name" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
     "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}"
   exit 0
 fi
@@ -200,6 +212,21 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
+ssh_base_args=()
+if [[ -n "$ssh_config" ]]; then
+  ssh_base_args=(-F "$ssh_config")
+fi
+
+# run remote commands with stdin closed so non-TTY callers do not make incus wait for YAML on stdin.
+ssh_hub() {
+  ssh -n "${ssh_base_args[@]}" "$hub_host" "$@"
+}
+
+# run remote commands that explicitly consume piped stdin.
+ssh_hub_stdin() {
+  ssh "${ssh_base_args[@]}" "$hub_host" "$@"
+}
+
 sync_profile() {
   local profile_name="$1"
   local profile_file="$2"
@@ -209,8 +236,9 @@ sync_profile() {
     exit 1
   fi
 
-  ssh "$hub_host" \
-    "incus profile show ${profile_name} >/dev/null 2>&1 || incus profile create ${profile_name}; incus profile edit ${profile_name}" \
+  # redirect /dev/null into show and create so only profile edit consumes the JSON stdin.
+  ssh_hub_stdin \
+    "incus profile show ${profile_name} </dev/null >/dev/null 2>&1 || incus profile create ${profile_name} </dev/null; incus profile edit ${profile_name}" \
     < "$profile_file"
 }
 
@@ -222,37 +250,56 @@ if [[ "$sync_profiles" == true ]]; then
 fi
 
 # create the container from the published template image or start an existing one.
-exists="$(ssh "$hub_host" "incus info '${container_name}' >/dev/null 2>&1 && printf yes || printf no")"
+exists="$(ssh_hub "incus info '${container_name}' >/dev/null 2>&1 && printf yes || printf no")"
 if [[ "$exists" == "no" ]]; then
-  if ! ssh "$hub_host" "incus image info '${image_alias}' >/dev/null 2>&1"; then
+  if ! ssh_hub "incus image info '${image_alias}' >/dev/null 2>&1"; then
     printf 'template image %s not found on %s; run worker/build-template.sh first\n' "$image_alias" "$hub_host" >&2
     exit 1
   fi
 
-  ssh "$hub_host" "incus launch '${image_alias}' '${container_name}' ${profile_args[*]}"
+  ssh_hub "incus launch '${image_alias}' '${container_name}' ${profile_args[*]}"
 else
-  status="$(ssh "$hub_host" "incus list '${container_name}' -c s --format csv")"
+  status="$(ssh_hub "incus list '${container_name}' -c s --format csv")"
   if [[ "$status" != "RUNNING" ]]; then
-    ssh "$hub_host" "incus start '${container_name}'"
+    ssh_hub "incus start '${container_name}'"
   fi
 fi
 
 # apply optional per-project cgroup and storage quota overrides.
 if [[ -n "$cpu_limit" ]]; then
-  ssh "$hub_host" "incus config set '${container_name}' limits.cpu='${cpu_limit}'"
+  ssh_hub "incus config set '${container_name}' limits.cpu='${cpu_limit}'"
 fi
 
 if [[ -n "$memory_limit" ]]; then
-  ssh "$hub_host" "incus config set '${container_name}' limits.memory='${memory_limit}'"
+  ssh_hub "incus config set '${container_name}' limits.memory='${memory_limit}'"
 fi
 
 if [[ -n "$disk_size" ]]; then
-  ssh "$hub_host" "incus config device override '${container_name}' root size='${disk_size}' 2>/dev/null || incus config device set '${container_name}' root size='${disk_size}'"
+  ssh_hub "incus config device override '${container_name}' root size='${disk_size}' 2>/dev/null || incus config device set '${container_name}' root size='${disk_size}'"
 fi
+
+# wait for IPv4 networking and systemd inside the container before configuring SSH keys or enrolling tailscale.
+ssh_hub "set -euo pipefail
+  for _ in \$(seq 1 60); do
+    ip4=\$(incus list '${container_name}' -c 4 --format csv | awk '{ print \$1 }')
+    if [[ -n \"\$ip4\" ]]; then break; fi
+    sleep 1
+  done
+  incus exec '${container_name}' -- sh -eu -c '
+    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
+    for _ in \$(seq 1 60); do
+      state=\$(systemctl is-system-running 2>/dev/null || true)
+      if [ \"\$state\" = running ] || [ \"\$state\" = degraded ]; then exit 0; fi
+      sleep 1
+    done
+    exit 1
+  '
+"
 
 # authorize the workstation SSH public key for the worker account without duplicating entries.
 if [[ -n "$ssh_key_path" ]]; then
-  ssh "$hub_host" "incus exec '${container_name}' -- sh -eu -c '
+  ssh_hub_stdin "incus exec '${container_name}' -- sh -eu -c '
+    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
     install -d -m 0700 -o worker -g users /home/worker/.ssh
     key=\"\$(cat)\"
     touch /home/worker/.ssh/authorized_keys
@@ -262,19 +309,9 @@ if [[ -n "$ssh_key_path" ]]; then
   '" < "$ssh_key_path"
 fi
 
-# wait for systemd inside the container before enrolling tailscale or starting T3.
-ssh "$hub_host" "incus exec '${container_name}' -- sh -eu -c '
-  for _ in \$(seq 1 60); do
-    state=\$(systemctl is-system-running 2>/dev/null || true)
-    if [ \"\$state\" = running ] || [ \"\$state\" = degraded ]; then exit 0; fi
-    sleep 1
-  done
-  exit 1
-'"
-
 # enroll tailscale over stdin when the container is not already connected to the tailnet.
 # Note: the auth key is written to a mode-0600 runtime file and removed immediately so it never enters incus config.
-tailscale_state="$(ssh "$hub_host" "incus exec '${container_name}' -- tailscale status --json" 2>/dev/null | jq -r '.BackendState // empty' || true)"
+tailscale_state="$(ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale status --json" 2>/dev/null | jq -r '.BackendState // empty' || true)"
 if [[ "$tailscale_state" != "Running" ]]; then
   if [[ -n "$authkey_file" ]]; then
     authkey_value="$(tr -d '\r\n' < "$authkey_file")"
@@ -287,7 +324,8 @@ if [[ "$tailscale_state" != "Running" ]]; then
     exit 1
   fi
 
-  printf '%s\n' "$authkey_value" | ssh "$hub_host" "incus exec '${container_name}' -- sh -eu -c '
+  printf '%s\n' "$authkey_value" | ssh_hub_stdin "incus exec '${container_name}' -- sh -eu -c '
+    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
     umask 077
     trap \"rm -f /run/tailscale-authkey\" EXIT
     cat > /run/tailscale-authkey
@@ -296,14 +334,15 @@ if [[ "$tailscale_state" != "Running" ]]; then
       --hostname=${container_name} \
       --advertise-tags=tag:worker \
       --accept-routes=false \
-      --ssh=false
+      --ssh=false \
+      </dev/null
   '"
 fi
 
 # wait for Tailscale MagicDNS FQDN to be assigned.
 tailscale_fqdn=""
 for _ in $(seq 1 30); do
-  tailscale_fqdn="$(ssh "$hub_host" "incus exec '${container_name}' -- tailscale status --json" 2>/dev/null | jq -r '.Self.DNSName // empty' | sed 's/\.$//' || true)"
+  tailscale_fqdn="$(ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale status --json" 2>/dev/null | jq -r '.Self.DNSName // empty' | sed 's/\.$//' || true)"
   if [[ -n "$tailscale_fqdn" ]]; then
     break
   fi
@@ -316,7 +355,8 @@ if [[ -z "$tailscale_fqdn" ]]; then
 fi
 
 # wait for the loopback T3 Code server inside the container before exposing it via Tailscale Serve.
-ssh "$hub_host" "incus exec '${container_name}' -- sh -eu -c '
+ssh_hub "incus exec '${container_name}' -- sh -eu -c '
+  export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
   for _ in \$(seq 1 60); do
     if curl --silent --fail --max-time 2 http://127.0.0.1:3773/ >/dev/null 2>&1; then exit 0; fi
     sleep 1
@@ -325,10 +365,10 @@ ssh "$hub_host" "incus exec '${container_name}' -- sh -eu -c '
 '"
 
 # expose the loopback T3 server over Tailscale HTTPS on port 443.
-ssh "$hub_host" "incus exec '${container_name}' -- tailscale serve --bg --https=443 http://127.0.0.1:3773" >/dev/null
+ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale serve --bg --https=443 http://127.0.0.1:3773" >/dev/null
 
 # mint a short-lived one-time pairing link bound to the container Tailscale HTTPS URL.
-pairing_json="$(ssh "$hub_host" "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \
+pairing_json="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \
   /etc/profiles/per-user/worker/bin/t3 auth pairing create \
     --base-dir /home/worker/.t3 \
     --base-url 'https://${tailscale_fqdn}' \
