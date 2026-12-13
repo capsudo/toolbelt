@@ -296,17 +296,27 @@ ssh_hub "set -euo pipefail
   '
 "
 
-# authorize the workstation SSH public key for the worker account without duplicating entries.
+# resolve workstation SSH public key(s) from the selected file, or fall back to ssh-add -L when using an SSH agent.
+ssh_public_keys=""
 if [[ -n "$ssh_key_path" ]]; then
-  ssh_hub_stdin "incus exec '${container_name}' -- sh -eu -c '
+  ssh_public_keys="$(cat "$ssh_key_path")"
+elif command -v ssh-add >/dev/null 2>&1; then
+  ssh_public_keys="$(ssh-add -L 2>/dev/null || true)"
+fi
+
+# authorize each workstation SSH public key for the worker account without duplicating entries.
+if [[ -n "$ssh_public_keys" ]]; then
+  printf '%s\n' "$ssh_public_keys" | ssh_hub_stdin "incus exec '${container_name}' -- sh -eu -c '
     export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
     install -d -m 0700 -o worker -g users /home/worker/.ssh
-    key=\"\$(cat)\"
     touch /home/worker/.ssh/authorized_keys
     chown worker:users /home/worker/.ssh/authorized_keys
     chmod 0600 /home/worker/.ssh/authorized_keys
-    grep -Fxq \"\$key\" /home/worker/.ssh/authorized_keys || printf \"%s\\n\" \"\$key\" >> /home/worker/.ssh/authorized_keys
-  '" < "$ssh_key_path"
+    while IFS= read -r key; do
+      [ -n \"\$key\" ] || continue
+      grep -Fxq \"\$key\" /home/worker/.ssh/authorized_keys || printf \"%s\\n\" \"\$key\" >> /home/worker/.ssh/authorized_keys
+    done
+  '"
 fi
 
 # enroll tailscale over stdin when the container is not already connected to the tailnet.
@@ -376,7 +386,7 @@ pairing_json="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/wor
     --label workstation \
     --json")"
 
-pairing_url="$(printf '%s' "$pairing_json" | jq -r '.pairingUrl // .url // .link // empty')"
+pairing_url="$(printf '%s' "$pairing_json" | jq -r '.pairUrl // .pairingUrl // .url // .link // empty')"
 if [[ -z "$pairing_url" ]]; then
   printf 'failed to parse pairing URL from t3 auth pairing create output\n' >&2
   exit 1
