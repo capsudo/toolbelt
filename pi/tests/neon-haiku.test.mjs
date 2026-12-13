@@ -46,7 +46,9 @@ test('both setups apply the shared GPT default and preserve existing worker and 
     const applied = run(['--setup', setup, '--model-definitions', '--pi-dir', dir]);
     assert.equal(applied.status, 0, applied.stderr);
     const models = JSON.parse(readFileSync(join(dir, 'models.json')));
-    assert.deepEqual(models.providers[gateway].models.map(model => model.id), [neon, haiku]);
+    assert.deepEqual(models.providers[gateway].models.map(({ id, name }) => [id, name]), [
+      [neon, 'Neon 4'], [haiku, 'Haiku 5.5'],
+    ]);
     const settings = JSON.parse(readFileSync(settingsPath));
     assert.equal(settings.defaultProvider, 'openai');
     assert.equal(settings.defaultModel, 'gpt-6.2-sol');
@@ -215,6 +217,41 @@ test('unlocked, ambiguous, or misplaced model ID overrides are refused', t => {
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, /virtual model|model-profile/);
     assert.deepEqual(readdirSync(dir), []);
+  }
+});
+
+test('existing virtual models are upgraded in place only if the previous label is the sole difference', t => {
+  const dir = fixture(t);
+  const exported = join(dir, 'profile.json');
+  const modelsPath = join(dir, 'models.json');
+  const args = ['--setup', 'worker', '--model-definitions', '--haiku-model-id', 'vmc/custom-haiku'];
+  const rendered = run([...args, '--output', exported]);
+  assert.equal(rendered.status, 0, rendered.stderr);
+  const [neonModel, haikuModel] = JSON.parse(readFileSync(exported))['models.json'].providers[gateway].models;
+  const oldNeon = { ...neonModel, name: 'Gemini 4 Neon (Toolbelt virtual model)' };
+  const oldHaiku = { ...haikuModel, name: 'Claude Haiku 5.5 (Toolbelt virtual model)' };
+  const unrelated = { id: 'vmc/existing', name: 'Keep me' };
+  const original = { providers: { [gateway]: { models: [oldHaiku, unrelated, oldNeon] } } };
+  writeFileSync(modelsPath, JSON.stringify(original));
+
+  const applied = run([...args, '--pi-dir', dir]);
+  assert.equal(applied.status, 0, applied.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(modelsPath)).providers[gateway].models, [
+    { ...haikuModel, name: 'Haiku 5.5' }, unrelated, { ...neonModel, name: 'Neon 4' },
+  ]);
+  const [backup] = readdirSync(join(dir, 'backups'));
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'backups', backup, 'models.json'))), original);
+  const repeated = run([...args, '--pi-dir', dir]);
+  assert.equal(repeated.status, 0, repeated.stderr);
+  assert.match(repeated.stdout, /Already configured/);
+
+  for (const conflicting of [{ ...oldNeon, name: 'My Neon' }, { ...oldNeon, reasoning: false }]) {
+    const saved = JSON.stringify({ providers: { [gateway]: { models: [oldHaiku, conflicting] } } });
+    writeFileSync(modelsPath, saved);
+    const refused = run([...args, '--pi-dir', dir]);
+    assert.equal(refused.status, 1, refused.stderr);
+    assert.match(refused.stderr, /conflicting Vercel virtual model vmc\/toolbelt-neon/);
+    assert.equal(readFileSync(modelsPath, 'utf8'), saved);
   }
 });
 

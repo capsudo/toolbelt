@@ -308,25 +308,35 @@ function mergeProfileModels(before, overlay) {
     throw new Error('models.json: review the custom Vercel Gateway URL or OAuth configuration before adding the virtual models');
   }
 
+  const previousLabels = new Map([
+    ['Neon 4', 'Gemini 4 Neon (Toolbelt virtual model)'],
+    ['Haiku 5.5', 'Claude Haiku 5.5 (Toolbelt virtual model)'],
+  ]);
+
   // keep unrelated entries and refuse to replace a differently configured model with the same virtual ID.
-  const additions = [];
+  const updatedModels = [...models];
 
   for (const model of overlay.providers[gatewayProvider].models) {
     const matches = models.filter(existing => existing?.id === model.id);
+    const [existing] = matches;
+    const previousLabel = previousLabels.get(model.name);
+    const labelUpgrade = previousLabel !== undefined && isDeepStrictEqual(existing, { ...model, name: previousLabel });
 
     if (Object.hasOwn(gateway.modelOverrides ?? {}, model.id) || matches.length > 1 ||
-      (matches.length === 1 && !isDeepStrictEqual(matches[0], model))) {
+      (existing && !labelUpgrade && !isDeepStrictEqual(existing, model))) {
       throw new Error(`models.json: conflicting Vercel virtual model ${model.id}; review the existing entry or choose a different ID`);
     }
 
-    if (matches.length === 0) {
-      additions.push(model);
+    if (!existing) {
+      updatedModels.push(model);
+    } else if (labelUpgrade) {
+      updatedModels[models.indexOf(existing)] = model;
     }
   }
 
   return {
     ...before,
-    providers: { ...providers, [gatewayProvider]: { ...gateway, models: [...models, ...additions] } },
+    providers: { ...providers, [gatewayProvider]: { ...gateway, models: updatedModels } },
   };
 }
 
