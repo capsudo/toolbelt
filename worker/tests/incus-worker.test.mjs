@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { applyT3Settings, defaultSettings } from '../nix/apply-t3-settings.mjs';
+
+const workerRoot = fileURLToPath(new URL('..', import.meta.url));
+const read = relativePath => readFileSync(join(workerRoot, relativePath), 'utf8');
+
+test('sandbox incus profile enforces isolated UID/GID, quotas, TUN, and bridge isolation without host mounts', () => {
+  const profile = JSON.parse(read('profiles/sandbox.json'));
+  assert.equal(profile.config['security.idmap.isolated'], 'true');
+  assert.equal(profile.config['limits.cpu'], '2');
+  assert.equal(profile.config['limits.memory'], '1536MiB');
+  assert.equal(profile.config['limits.processes'], '2000');
+  assert.equal(profile.config['security.nesting'], undefined);
+
+  assert.deepEqual(Object.keys(profile.devices).sort(), ['eth0', 'root', 'tun']);
+  assert.equal(profile.devices.root.pool, 'default');
+  assert.equal(profile.devices.root.size, '15GiB');
+  assert.equal(profile.devices.root.source, undefined);
+  assert.equal(profile.devices.eth0.network, 'incusbr0');
+  assert.equal(profile.devices.eth0['security.port_isolation'], 'true');
+  assert.equal(profile.devices.eth0['security.mac_filtering'], 'true');
+  assert.equal(profile.devices.eth0['security.ipv4_filtering'], 'true');
+  assert.equal(profile.devices.eth0['security.ipv6_filtering'], 'true');
+  assert.equal(profile.devices.tun.path, '/dev/net/tun');
+  assert.equal(profile.devices.tun.type, 'unix-char');
+});
+
+test('sandbox-docker add-on enables nested docker and syscall intercepts without extra devices', () => {
+  const profile = JSON.parse(read('profiles/sandbox-docker.json'));
+  assert.equal(profile.config['security.nesting'], 'true');
+  assert.equal(profile.config['security.syscalls.intercept.mknod'], 'true');
+  assert.equal(profile.config['security.syscalls.intercept.setxattr'], 'true');
+  assert.deepEqual(profile.devices, {});
+});
+
+test('tailscale ACL policy grants one-way SSH/HTTPS to tag:sandbox and blocks sandbox outbound grants', () => {
+  const policy = JSON.parse(read('config/tailscale-policy.example.json'));
+  assert.deepEqual(policy.tagOwners['tag:sandbox'], ['autogroup:admin']);
+  const sandboxGrant = policy.grants.find(grant => grant.dst.includes('tag:sandbox'));
+  assert.ok(sandboxGrant, 'expected grant targeting tag:sandbox');
+  assert.deepEqual(sandboxGrant.src, ['tag:workstation']);
+  assert.deepEqual(sandboxGrant.ip, ['tcp:22', 'tcp:443']);
+  assert.equal(policy.grants.some(grant => grant.src.includes('tag:sandbox')), false);
+});
+
+test('worker nix flake splits NixOS system services and Home Manager config cleanly', () => {
+  const flake = read('nix/flake.nix');
+  const nixos = read('nix/nixos.nix');
+  const hm = read('nix/hm.nix');
+  const dockerModule = read('nix/docker.nix');
+
+  assert.match(flake, /virtualisation\/lxc-container\.nix/);
+  assert.match(flake, /home-manager\.nixosModules\.home-manager/);
+  assert.match(flake, /\.\/nixos\.nix/);
+  assert.match(flake, /users\.worker = import \.\/hm\.nix;/);
+  assert.match(flake, /worker = mkWorkerSystem \[ \];/);
+  assert.match(flake, /worker-docker = mkWorkerSystem \[ \.\/docker\.nix \];/);
+
+  assert.match(nixos, /services\.tailscale = \{/);
+  assert.match(nixos, /services\.openssh = \{/);
+  assert.match(nixos, /interfaces\.tailscale0\.allowedTCPPorts = \[ 22 443 \];/);
+  assert.doesNotMatch(nixos, /home-manager|toolbelt-pi|t3-server/);
+
+  assert.match(hm, /upstreamT3Server/);
+  assert.match(hm, /pkgs\.pi-coding-agent/);
+  assert.match(hm, /pkgs\.antigravity-cli/);
+  assert.match(hm, /enableCodespaceBridge = false;/);
+  assert.match(hm, /apply-t3-settings\.mjs/);
+  assert.match(hm, /t3 serve --host 127\.0\.0\.1 --port 3773 --base-dir \/home\/worker\/\.t3 --no-browser --lan/);
+
+  assert.match(dockerModule, /virtualisation\.docker\.enable = true;/);
+});
+
+test('applyT3Settings merges managed launchers and preserves unmanaged saved settings', t => {
+  const temp = mkdtempSync(join(tmpdir(), 'toolbelt-worker-t3-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+
+  const settingsPath = join(temp, 'userdata', 'settings.json');
+  const managedPath = join(temp, 'managed.json');
+  writeFileSync(managedPath, JSON.stringify({
+    defaultModelSelection: { instanceId: 'pi', model: 'default' },
+    favorites: [{ provider: 'pi', model: 'openai/gpt-6.2-sol' }],
+    providerModelPreferences: { pi: { modelOrder: ['openai/gpt-6.2-sol'] } },
+    providerInstances: {
+      antigravity: { driver: 'antigravity', enabled: true, config: { binaryPath: '/etc/profiles/per-user/worker/bin/agy' } },
+      pi: { config: { binaryPath: '/etc/profiles/per-user/worker/bin/pi-launcher' } },
+    },
+  }));
+
+  applyT3Settings(settingsPath, managedPath, defaultSettings());
+  const first = JSON.parse(readFileSync(settingsPath, 'utf8'));
+  assert.equal(first.continueThreadsAfterServerUpdate, false);
+  assert.equal(first.providerInstances.pi.enabled, true);
+  assert.equal(first.providerInstances.antigravity.config.binaryPath, '/etc/profiles/per-user/worker/bin/agy');
+
+  writeFileSync(settingsPath, JSON.stringify({ ...first, theme: 'dark' }));
+  applyT3Settings(settingsPath, managedPath, defaultSettings());
+  const second = JSON.parse(readFileSync(settingsPath, 'utf8'));
+  assert.equal(second.theme, 'dark');
+});
+
+test('provision-worker.sh and build-template.sh require --host, validate arguments, and pass auth keys safely', () => {
+  const cleanEnv = { ...process.env };
+  delete cleanEnv.VPS_HOST;
+
+  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+  assert.throws(() => execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+
+  const dockerPlan = execFileSync('bash', [
+    join(workerRoot, 'provision-worker.sh'),
+    'demo-app',
+    '--host', 'vps-host',
+    '--docker',
+    '--cpu', '1',
+    '--memory', '1024MiB',
+    '--disk', '20GiB',
+    '--print-plan',
+  ], { encoding: 'utf8', env: cleanEnv });
+
+  assert.match(dockerPlan, /^container=demo-app-worker$/m);
+  assert.match(dockerPlan, /^host=vps-host$/m);
+  assert.match(dockerPlan, /^image=toolbelt-worker-docker$/m);
+  assert.match(dockerPlan, /^profiles=sandbox,sandbox-docker$/m);
+  assert.match(dockerPlan, /^cpu=1$/m);
+  assert.match(dockerPlan, /^memory=1024MiB$/m);
+  assert.match(dockerPlan, /^disk=20GiB$/m);
+
+  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'Bad_Name', '--host', 'vps-host', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--host', 'vps-host', '--memory', 'bad', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+
+  const templatePlan = execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--host', 'vps-host', '--docker', '--print-plan'], { encoding: 'utf8', env: cleanEnv });
+  assert.match(templatePlan, /^host=vps-host$/m);
+  assert.match(templatePlan, /^flake_target=worker-docker$/m);
+  assert.match(templatePlan, /^image_alias=toolbelt-worker-docker$/m);
+
+  const provisionScript = read('provision-worker.sh');
+  assert.match(provisionScript, /--authkey=file:\/run\/tailscale-authkey/);
+  assert.match(provisionScript, /trap .*rm -f \/run\/tailscale-authkey.* EXIT/);
+  assert.match(provisionScript, /--advertise-tags=tag:sandbox/);
+  assert.match(provisionScript, /tailscale serve --bg --https=443 http:\/\/127\.0\.0\.1:3773/);
+  assert.match(provisionScript, /t3 auth pairing create/);
+});

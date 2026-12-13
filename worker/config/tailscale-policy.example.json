@@ -1,0 +1,19 @@
+{
+  "tagOwners": {
+    "tag:workstation": ["autogroup:admin"],
+    "tag:vps": ["autogroup:admin"],
+    "tag:sandbox": ["autogroup:admin"]
+  },
+  "grants": [
+    {
+      "src": ["tag:workstation"],
+      "dst": ["tag:vps"],
+      "ip": ["tcp:22"]
+    },
+    {
+      "src": ["tag:workstation"],
+      "dst": ["tag:sandbox"],
+      "ip": ["tcp:22", "tcp:443"]
+    }
+  ]
+}

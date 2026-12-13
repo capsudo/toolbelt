@@ -69,10 +69,16 @@ in
       default = true;
       description = "Merge the profile into writable agent files during Home Manager activation.";
     };
+
+    enableCodespaceBridge = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Install the legacy Codespace bridge extension. Disabled by default for incus workers that keep source locally.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
-    home.activation.toolbeltPiCodespaces = lib.mkIf (cfg.setup == "worker" && cfg.applyOnActivation) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    home.activation.toolbeltPiCodespaces = lib.mkIf (cfg.enableCodespaceBridge && cfg.applyOnActivation) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       run ${pkgs.nodejs_24}/bin/node ${./scripts/install-codespace.mjs} \
         ${lib.escapeShellArg cfg.piDir} \
         ${./extensions/codespace-bridge.ts}

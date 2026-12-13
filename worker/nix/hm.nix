@@ -1,0 +1,77 @@
+# Home Manager configuration for the worker user (T3 server, coding agents, and toolbelt modules).
+{ config, pkgs, toolbelt, upstreamT3Server, ... }:
+{
+  imports = [
+    toolbelt.git
+    toolbelt.instructions
+    toolbelt.pi
+    toolbelt.rules
+    toolbelt.skills
+    toolbelt.t3
+    toolbelt.t3-pi-ai-memory
+  ];
+
+  home = {
+    username = "worker";
+    homeDirectory = "/home/worker";
+    stateVersion = "26.05";
+
+    packages = [
+      # latest t3 server package with the antigravity background-task fix.
+      upstreamT3Server
+      # coding agent CLIs launched by T3 providers.
+      pkgs.pi-coding-agent
+      pkgs.antigravity-cli
+    ];
+
+    # export managed T3 model and provider settings so apply-t3-settings.mjs merges them before t3-server starts.
+    file.".config/toolbelt/t3-settings.json".text = builtins.toJSON config.programs.toolbelt-t3.settings;
+  };
+
+  programs.home-manager.enable = true;
+  programs.toolbelt-rules.enable = true;
+
+  programs.toolbelt-instructions = {
+    enable = true;
+    setup = "worker";
+  };
+
+  programs.toolbelt-skills = {
+    enable = true;
+    setup = "worker";
+    agentDir = "/home/worker/.pi/agent";
+  };
+
+  programs.toolbelt-ruler.targetDir = "/home/worker/.pi/agent";
+
+  programs.toolbelt-t3-pi-ai-memory = {
+    enable = true;
+    clientTokenFile = "/home/worker/.pi/agent/ai-memory/client-token";
+    piPath = "${config.home.profileDirectory}/bin/pi";
+  };
+
+  programs.toolbelt-pi = {
+    enable = true;
+    setup = "worker";
+    piDir = "/home/worker/.pi/agent";
+    managePlugins = true;
+    modelDelegationInstructions = true;
+    enableCodespaceBridge = false;
+  };
+
+  # run T3 server on loopback only; tailscale serve exposes it over HTTPS after enrollment.
+  systemd.user.services.t3-server = {
+    Unit = {
+      Description = "T3 Code server";
+      After = [ "network-online.target" ];
+    };
+    Service = {
+      WorkingDirectory = "/home/worker/workspace";
+      ExecStartPre = "${pkgs.nodejs_24}/bin/node ${./apply-t3-settings.mjs} /home/worker/.t3/userdata/settings.json /home/worker/.config/toolbelt/t3-settings.json";
+      ExecStart = "${config.home.profileDirectory}/bin/t3 serve --host 127.0.0.1 --port 3773 --base-dir /home/worker/.t3 --no-browser --lan";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+}

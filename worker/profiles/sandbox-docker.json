@@ -1,0 +1,9 @@
+{
+  "config": {
+    "security.nesting": "true",
+    "security.syscalls.intercept.mknod": "true",
+    "security.syscalls.intercept.setxattr": "true"
+  },
+  "description": "Opt-in add-on profile enabling nested unprivileged docker inside a project worker",
+  "devices": {}
+}

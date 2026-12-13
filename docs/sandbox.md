@@ -2,44 +2,27 @@
 
 ## Current setup
 
-0. type = environment isolation
-1. tool = [codespace](https://github.com/codespaces)
-2. configuration = Single T3 server and single agent on host (worker), workspaces on sandboxes
-3. desktop connection = T3 connect.
-4. project provisioning = created/setup by agent on codespace using [worker-project skill](../skills/worker-project/SKILL.md)<sup>[1]</sup>.
-
-How it works:
-
-- each project source code is in the codespace
-- coding agent sends to the codespace<sup>[2]</sup> all file operations / shell commands, where they are executed<sup>[3]</sup> .
-
-[1] on host (worker) itself the project/workspace folder (/data/home/code/PROJECT_NAME) only contains codespace connection files or temp files.<br/>
-[2] using GH CLI (`gh ...`).<br/>
-[3] building also happens in codespace.<br/>
-
-## Target setup
-
-Each project runs in its own persistent unprivileged Incus container with `systemd` (`tailscaled`, T3 server, coding agents, and workspace inside).
+Each project runs in its own persistent unprivileged nixos [incus](https://github.com/lxc/incus) container (`<project>-worker`) with `systemd` (`tailscaled`, `sshd`, `T3` server, coding agents, and workspace inside).
 
 0. type = environment isolation
-1. tool = [Incus](https://github.com/lxc/incus) unprivileged system containers.
+1. tool = [incus](https://github.com/lxc/incus) unprivileged system containers (see [profiles](../worker/profiles/sandbox.json) and [nixos flake](../worker/nix/flake.nix)).
 2. configuration = [C. Multiple T3 servers + agents (one per sandbox), workspaces in sandboxes](#c-multiple-t3-servers--agents-one-per-sandbox-workspaces-in-sandboxes)
-3. desktop connection = direct pairing over Tailscale HTTPS.
-4. project provisioning = script on workstation that connects over SSH.
+3. desktop connection = direct pairing over tailscale HTTPS.
+4. project provisioning = [provision-worker.sh](../worker/provision-worker.sh) on workstation over SSH (see [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md)).
 
 How it works:
 
-![The workstation provisions project Incus containers on the VPS over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
+![The workstation provisions project incus containers on the VPS over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
 
 Security:
 
-- Access over Tailscale is one-way (HTTPS/SSH from workstation only); traffic from sandboxes to workstation, home LAN, or other sandboxes is blocked<sup>[1]</sup>.
+- Access over tailscale is one-way (HTTPS/SSH from workstation only); traffic from sandboxes to workstation, home LAN, VPS, or other sandboxes is blocked<sup>[1]</sup>.
 - Credentials (eg. github tokens, API keys, deploy keys) are scoped per project instead of shared on host.
-- Extra runtimes (eg. docker via `security.nesting=true`, nix) are installed only in containers that need them.
-- Each container is isolated with its own UID/GID range (`security.idmap.isolated=true`), CPU/RAM/disk limits, and no host mounts.
+- Extra runtimes (eg. docker via [sandbox-docker.json](../worker/profiles/sandbox-docker.json) with `security.nesting=true`) are installed only in containers that need them; multi-user `nix-daemon` is built into every nixos worker.
+- Each container is isolated with its own UID/GID range (`security.idmap.isolated=true`), CPU/RAM/disk limits, isolated bridge port, and no host mounts.
 - Host kernel security updates are installed automatically.
 
-[1] Enforced with Tailscale ACLs (`Workstation -> tag:sandbox`).
+[1] Enforced with [tailscale ACLs](../worker/config/tailscale-policy.example.json) (`tag:workstation -> tag:sandbox`).
 
 ## Environment isolation
 

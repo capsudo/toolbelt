@@ -23,7 +23,7 @@ Toolbelt describes and provides **config** for tools and machines used during so
 | [✔️&nbsp;Linter](docs/linter.md) | none yet | -- | enforce LLM output <sup>[3]</sup> deterministically <sup>[4]</sup> |
 | **Development** | | | |
 | [🏷️&nbsp;Version&nbsp;control](docs/version-control.md) | git + worktrees | [toolbelt.git](git/module.nix) | collaboration & concurrent work |
-| [🧱&nbsp;Sandbox](docs/sandbox.md) | Codespaces<sup>[6]</sup> | -- | coding agent isolation + environment |
+| [🧱&nbsp;Sandbox](docs/sandbox.md) | [incus](https://github.com/lxc/incus) containers<sup>[6]</sup> | [worker/](worker/) | coding agent isolation + environment |
 | [🧪&nbsp;Tests](docs/tests.md) | -- | -- |  |
 | **Agentic&nbsp;workflow** | | | |
 | [👀&nbsp;Review](docs/review.md) | -- | -- |  |
@@ -49,10 +49,8 @@ Toolbelt describes and provides **config** for tools and machines used during so
 | Type | Setup | Config module | Description |
 | --- | --- | --- | --- |
 | 💻&nbsp;workstation | nixos/GNOME | --- | user machine to control agents and review code |
-| [☁️&nbsp;worker](docs/worker.md) | docker container | [Dockerfile](/worker/Dockerfile) + [flake.nix](/worker/hm/flake.nix) | always-on machine that runs coding agents |
-| 📦&nbsp;dev&nbsp;container | codespaces<sup>[1]</sup> | [dotfiles](https://github.com/capsudo/dotfiles)| development, testing, building |
-
-[1] GitHub.<br/>
+| [⚙️&nbsp;worker](docs/worker.md) | incus container | [worker/profiles/](worker/profiles/) + [worker/nix/flake.nix](worker/nix/flake.nix) | isolated per-project sandbox with T3 and coding agents |
+| 💢&nbsp;ai-memory | docker container | [ai-memory/Dockerfile](ai-memory/Dockerfile) + [ai-memory/hm/flake.nix](ai-memory/hm/flake.nix) | server running `ai-memory` |
 
 > workstations also run machine specific config/debugging (nix-config), debugging and also setup/deployment of remote machines (toolbelt-setup + vps-setup).
 
