@@ -25,8 +25,8 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 |  |  |
 | --- | --- |
-| [sandbox.json](../worker/profiles/sandbox.json) | profile base container hardware limits (vCPU, RAM, UID/GID map...) |
-| [sandbox-docker.json](../worker/profiles/sandbox-docker.json) | add-on profile<sup>[1]</sup> enabling nested unprivileged docker. |
+| [worker.json](../worker/profiles/worker.json) | profile base container hardware limits (vCPU, RAM, UID/GID map...) |
+| [worker-docker.json](../worker/profiles/worker-docker.json) | add-on profile<sup>[1]</sup> enabling nested unprivileged docker. |
 | [flake.nix](../worker/nix/flake.nix) | Declares inputs and defines `worker` and `worker-docker` nixos outputs. |
 | [nixos.nix](../worker/nix/nixos.nix) | System-level nixos config (`tailscaled`, key-only `sshd`, firewall, `worker` user, base packages). |
 | [hm.nix](../worker/nix/hm.nix) | Home Manager config (`T3` server, coding agents, `toolbelt` modules, and `t3-server` user service). |

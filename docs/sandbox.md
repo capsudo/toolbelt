@@ -5,7 +5,7 @@
 Each project runs in its own persistent unprivileged nixos [incus](https://github.com/lxc/incus) container (`<project>-worker`) with `systemd` (`tailscaled`, `sshd`, `T3` server, coding agents, and workspace inside).
 
 0. type = environment isolation
-1. tool = [incus](https://github.com/lxc/incus) unprivileged system containers (see [profiles](../worker/profiles/sandbox.json) and [nixos flake](../worker/nix/flake.nix)).
+1. tool = [incus](https://github.com/lxc/incus) unprivileged system containers (see [profiles](../worker/profiles/worker.json) and [nixos flake](../worker/nix/flake.nix)).
 2. configuration = [C. Multiple T3 servers + agents (one per sandbox), workspaces in sandboxes](#c-multiple-t3-servers--agents-one-per-sandbox-workspaces-in-sandboxes)
 3. desktop connection = direct pairing over tailscale HTTPS.
 4. project provisioning = [provision-worker.sh](../worker/provision-worker.sh) on workstation over SSH, guided by the [create-worker skill](../skills/create-worker/SKILL.md) and [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md).
@@ -18,7 +18,7 @@ Security:
 
 - Access over tailscale is one-way (HTTPS/SSH from workstation only); traffic from sandboxes to workstation, home LAN, hub, or other sandboxes is blocked<sup>[1]</sup>.
 - Credentials (eg. github tokens, API keys, deploy keys) are scoped per project instead of shared on host.
-- Extra runtimes (eg. docker via [sandbox-docker.json](../worker/profiles/sandbox-docker.json) with `security.nesting=true`) are installed only in containers that need them; multi-user `nix-daemon` is built into every nixos worker.
+- Extra runtimes (eg. docker via [worker-docker.json](../worker/profiles/worker-docker.json) with `security.nesting=true`) are installed only in containers that need them; multi-user `nix-daemon` is built into every nixos worker.
 - Each container is isolated with its own UID/GID range (`security.idmap.isolated=true`), CPU/RAM/disk limits, isolated bridge port, and no host mounts.
 - Host kernel security updates are installed automatically.
 

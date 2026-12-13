@@ -25,7 +25,7 @@ Usage: provision-worker.sh <project> [options]
 
 Options:
   --host <ssh-host>                 hub SSH host alias (or set HUB_HOST)
-  --docker                          attach sandbox-docker profile and use toolbelt-worker-docker image
+  --docker                          attach worker-docker profile and use toolbelt-worker-docker image
   --image <alias>                   override local incus template image alias
   --cpu <limit>                     override limits.cpu for this project container
   --memory <limit>                  override limits.memory (eg. 1792MiB)
@@ -156,11 +156,11 @@ if [[ -z "$image_alias" ]]; then
 fi
 
 if [[ "$enable_docker" == true ]]; then
-  profile_list="sandbox,sandbox-docker"
-  profile_args=(-p sandbox -p sandbox-docker)
+  profile_list="worker,worker-docker"
+  profile_args=(-p worker -p worker-docker)
 else
-  profile_list="sandbox"
-  profile_args=(-p sandbox)
+  profile_list="worker"
+  profile_args=(-p worker)
 fi
 
 if [[ -n "$ssh_key_path" && ! -r "$ssh_key_path" ]]; then
@@ -215,9 +215,9 @@ sync_profile() {
 }
 
 if [[ "$sync_profiles" == true ]]; then
-  sync_profile sandbox "${profiles_directory}/sandbox.json"
+  sync_profile worker "${profiles_directory}/worker.json"
   if [[ "$enable_docker" == true ]]; then
-    sync_profile sandbox-docker "${profiles_directory}/sandbox-docker.json"
+    sync_profile worker-docker "${profiles_directory}/worker-docker.json"
   fi
 fi
 

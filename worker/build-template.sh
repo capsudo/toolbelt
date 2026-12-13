@@ -77,13 +77,13 @@ if [[ -z "$hub_host" ]]; then
 fi
 
 # check required local files before opening an SSH session.
-if [[ ! -f "${profiles_directory}/sandbox.json" ]]; then
-  printf 'missing base profile: %s/sandbox.json\n' "$profiles_directory" >&2
+if [[ ! -f "${profiles_directory}/worker.json" ]]; then
+  printf 'missing base profile: %s/worker.json\n' "$profiles_directory" >&2
   exit 1
 fi
 
-if [[ ! -f "${profiles_directory}/sandbox-docker.json" ]]; then
-  printf 'missing docker profile: %s/sandbox-docker.json\n' "$profiles_directory" >&2
+if [[ ! -f "${profiles_directory}/worker-docker.json" ]]; then
+  printf 'missing docker profile: %s/worker-docker.json\n' "$profiles_directory" >&2
   exit 1
 fi
 
@@ -96,12 +96,12 @@ if [[ "$enable_docker" == true ]]; then
   flake_target="worker-docker"
   image_alias="toolbelt-worker-docker"
   builder_name="toolbelt-worker-docker-build"
-  profile_args=(-p sandbox -p sandbox-docker)
+  profile_args=(-p worker -p worker-docker)
 else
   flake_target="worker"
   image_alias="toolbelt-worker"
   builder_name="toolbelt-worker-build"
-  profile_args=(-p sandbox)
+  profile_args=(-p worker)
 fi
 
 if [[ "$print_plan" == true ]]; then
@@ -131,8 +131,8 @@ sync_profile() {
 }
 
 # synchronize incus profiles from toolbelt before launching the builder container.
-sync_profile sandbox "${profiles_directory}/sandbox.json"
-sync_profile sandbox-docker "${profiles_directory}/sandbox-docker.json"
+sync_profile worker "${profiles_directory}/worker.json"
+sync_profile worker-docker "${profiles_directory}/worker-docker.json"
 
 # warn when the hub has no swap because nixos-rebuild can exceed 1.5 GiB RAM.
 swap_total_kb="$(ssh "$hub_host" "awk '/^SwapTotal:/ { print \$2 }' /proc/meminfo")"

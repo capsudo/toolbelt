@@ -28,7 +28,7 @@ worker/provision-worker.sh PROJECT \
   --open
 ```
 
-`worker/profiles/sandbox.json` (and `sandbox-docker.json` with `--docker`) is synced to the hub, `PROJECT-worker` is created or started from the local template image, the workstation SSH public key is authorized, `tailscaled` is enrolled with `tag:worker`, `tailscale serve` is enabled for HTTPS, and a one-time `T3` pairing link is printed.
+`worker/profiles/worker.json` (and `worker-docker.json` with `--docker`) is synced to the hub, `PROJECT-worker` is created or started from the local template image, the workstation SSH public key is authorized, `tailscaled` is enrolled with `tag:worker`, `tailscale serve` is enabled for HTTPS, and a one-time `T3` pairing link is printed.
 
 Add `--docker` for nested unprivileged docker, or `--cpu`, `--memory`, and `--disk` for per-project limits. Existing containers are reused and started without losing workspace or `T3` state.
 

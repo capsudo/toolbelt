@@ -37,7 +37,7 @@ Build or refresh the local nixos incus template image on the hub once before cre
 worker/build-template.sh --host <hub-host>
 ```
 
-Pass `--docker` to also publish `toolbelt-worker-docker` (pairs with [sandbox-docker.json](profiles/sandbox-docker.json) for nested unprivileged docker).
+Pass `--docker` to also publish `toolbelt-worker-docker` (pairs with [worker-docker.json](profiles/worker-docker.json) for nested unprivileged docker).
 
 ## Provision a project worker
 
@@ -50,8 +50,8 @@ worker/provision-worker.sh <project> \
 ```
 
 Optional flags:
-- `--docker`: attach `sandbox-docker` profile and launch from `toolbelt-worker-docker`.
-- `--cpu <n>`, `--memory <limit>`, `--disk <size>`: override base [sandbox.json](profiles/sandbox.json) quotas.
+- `--docker`: attach `worker-docker` profile and launch from `toolbelt-worker-docker`.
+- `--cpu <n>`, `--memory <limit>`, `--disk <size>`: override base [worker.json](profiles/worker.json) quotas.
 - `--ssh-key <path>`: authorize a specific public key for `worker` (defaults to `~/.ssh/id_ed25519.pub` or `~/.ssh/id_rsa.pub`).
 - `--tailscale-authkey-file <path>`: override the default `~/.config/toolbelt/worker-tailscale-authkey` path (or set `TAILSCALE_AUTHKEY`).
 

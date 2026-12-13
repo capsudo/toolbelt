@@ -33,5 +33,5 @@ test('create-worker skill remains readable through a Home Manager skill symlink'
   assert.match(plan, /^container=nax-settings-worker$/m);
   assert.match(plan, /^host=hub-host$/m);
   assert.match(plan, /^image=toolbelt-worker$/m);
-  assert.match(plan, /^profiles=sandbox$/m);
+  assert.match(plan, /^profiles=worker$/m);
 });

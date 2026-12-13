@@ -10,8 +10,8 @@ import { applyT3Settings, defaultSettings } from '../nix/apply-t3-settings.mjs';
 const workerRoot = fileURLToPath(new URL('..', import.meta.url));
 const read = relativePath => readFileSync(join(workerRoot, relativePath), 'utf8');
 
-test('sandbox incus profile enforces isolated UID/GID, quotas, TUN, and bridge isolation without host mounts', () => {
-  const profile = JSON.parse(read('profiles/sandbox.json'));
+test('worker incus profile enforces isolated UID/GID, quotas, TUN, and bridge isolation without host mounts', () => {
+  const profile = JSON.parse(read('profiles/worker.json'));
   assert.equal(profile.config['security.idmap.isolated'], 'true');
   assert.equal(profile.config['limits.cpu'], '2');
   assert.equal(profile.config['limits.memory'], '1536MiB');
@@ -31,8 +31,8 @@ test('sandbox incus profile enforces isolated UID/GID, quotas, TUN, and bridge i
   assert.equal(profile.devices.tun.type, 'unix-char');
 });
 
-test('sandbox-docker add-on enables nested docker and syscall intercepts without extra devices', () => {
-  const profile = JSON.parse(read('profiles/sandbox-docker.json'));
+test('worker-docker add-on enables nested docker and syscall intercepts without extra devices', () => {
+  const profile = JSON.parse(read('profiles/worker-docker.json'));
   assert.equal(profile.config['security.nesting'], 'true');
   assert.equal(profile.config['security.syscalls.intercept.mknod'], 'true');
   assert.equal(profile.config['security.syscalls.intercept.setxattr'], 'true');
@@ -128,7 +128,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(dockerPlan, /^container=demo-app-worker$/m);
   assert.match(dockerPlan, /^host=hub-host$/m);
   assert.match(dockerPlan, /^image=toolbelt-worker-docker$/m);
-  assert.match(dockerPlan, /^profiles=sandbox,sandbox-docker$/m);
+  assert.match(dockerPlan, /^profiles=worker,worker-docker$/m);
   assert.match(dockerPlan, /^cpu=1$/m);
   assert.match(dockerPlan, /^memory=1024MiB$/m);
   assert.match(dockerPlan, /^disk=20GiB$/m);
