@@ -1,93 +1,105 @@
 # Models setup
 
-Model setup with sub-agent delegation.
+Model setups and sub-agent delegation.
 
-## "Subscription" config
+## GPT Astra/Sol on pi [subscription]
 
-=> GPT-6.2 Sol (on ChatGPT subscription)
+The [shared pi setup](harness.md#settings) defaults to GPT-6.2 Sol (ChatGPT subscription).
 
-The [shared pi setup](pi-setup.md#settings) defaults to GPT-6.2 Sol.
+GPT-6.2 Sol/Astra are the best models usable on a subscription with pi.
 
-Main reasons for this models choice:
+> Neon 4 is available on Google AI Ultra plan but requires `agy`, not pi.<sup>[1]</sup><br/>
+> Opus 5.5 can be used with pi via [pi-claude-code](https://github.com/earendil-works/pi-claude-code)<sup>[2]</sup> or [pi-claude-bridge](https://github.com/elidickinson/pi-claude-bridge)<sup>[3]</sup>, but both rely on proprietary code.
 
-GPT-6.2 Sol/Astra are the best models that can be used on subscription with pi.
+[1] An [official integration](https://github.com/earendil-works/pi/pull/12614) exists, with a separate and more limited usage pool than antigravity.<br/>
+[2] Uses Claude Code CLI.<br/>
+[3] Uses [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-typescript), which wraps Claude Code.
 
-> Neon 4 is available on Google AI Ultra plan but it requires `agy`, can't be run through pi.<sup>[1]</sup> <br/>
-> Opus 5.5 can be used with pi with things such as [pi-claude-code](https://github.com/earendil-works/pi-claude-code)<sup>[2]</sup> or [pi-claude-bridge](https://github.com/elidickinson/pi-claude-bridge)<sup>[3]</sup> but both run proprietary code.
+### Sub-agent delegation
 
-[1] An [official integration](https://github.com/earendil-works/pi/pull/12614) exists but the quota is separate from AntiGravity, it's a more limited "usage pool".<br/>
-[2] it uses Clauce Code CLI.<br/>
-[3] it uses [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-typescript) which uses Claude Code under the hood.
+Not used in practice. `pi-subagents` is installed in pi but needs to be called explicitly.
 
-## "API" config 
+## Neon/Hydrogen on antigravity [subscription]
 
-=> Neon + Haiku (on Vercel AI gateway)
+Used through `agy` on Google AI subscription (main setup for Neon instead of API billing).
 
-- **Main thread:** Gemini 4 Neon (`low` default; `high` when needed).
-- **Worker<sup>[1]</sup> subagents:** Claude Haiku 5.5 (`medium`), using `pi-subagents` for delegation.
-- **Provider:** [Vercel AI Gateway](https://vercel.com/docs/ai-gateway).
+### Sub-agent delegation
 
-> The main model is responsible for documentation and comments, even when code is written by sub-agents.
+Delegation is available via [antigravity Orchestrator](https://antigravity.google/docs/models#orchestrator) (Neon for planning/review, Hydrogen for execution) that can be selected from model picker. Not tried so far.
 
-Main reasons for this setup and models choice:
+## Neon/Haiku on pi [API]
 
-**Prompt cache:** Changing the model mid-thread invalidates the prompt cache. Keeping one model on the main thread (changing only reasoning effort, which does not affect the cache) and delegating to a cheaper subagent avoids cache misses.
+> used only from time to time. API pricing is expensive, so [subscription](#neonhydrogen-on-antigravity-subscription) is used instead.
 
-**Writing quality:** Output from some models are more human-readable than others, cf. [Writing quality](#writing-quality), and they have different *usable* context windows cf. [Context window](#context-window). Larger window allows to stuff more rules in AGENTS.md, allowing to guiderail its output without scarifying too much power. Best model is used on the main thread for conversation and final review.
+**Provider:** [Vercel AI Gateway](gateway.md) (cheaper than OpenRouter; inference server is locked via virtual models so prompt cache is reused).
 
-**Quality/cost compromise:** Clearly defined tasks are delegated to cheaper Haiku 5.5 via `pi-subagents` while the more expensive model (Neon) is used on the main thread, cf. [Pricing](#pricing).
+### Sub-agent delegation
 
-> GPT-6.1 Terra can be added later as a middle worker<sup>[1]</sup> if the gap between Neon `low` and `high` matters (`medium` on Neon is not a good trade-off).
+- Neon (`low` default; `high` when needed) is used on the main thread
+- Haiku 5.5 (`medium`) via `pi-subagents` is used for clearly defined tasks delegated<sup>[1]</sup> by Neon.
 
-[1] *worker* means a delegated subagent. This is different then the "worker" machine type or `setup = "worker"`.
+> GPT-6.1 Terra can be added later as a middle worker<sup>[2]</sup> if the gap between Neon `low` and `high` matters (`medium` on Neon is not a good trade-off).
 
+Reasons for this models setup:
 
-## Vercel setup
+**Writing quality:** Best model is used on the main thread for conversation and final review<sup>[3]</sup>. Documentation and comments are handled by the main model, even when code is written by subagents.<br/>
+**Prompt cache:** Prompt cache is invalidated when the model is changed mid-thread. Keeping one model on the main thread (changing only reasoning effort, which does not affect the cache) avoids cache misses.
 
-### 1. Create API key
+> Not used in practice so far: `pi-subagents` needs to be called explicitly, and no heavy work was run before stopping this setup.
 
-Open [AI Gateway → API Keys](https://vercel.com/%3Cteam-name%3E/~/ai-gateway/api-keys), create an API key, and fund credits.
-
-> Replace `<team-name>` in the URL with the Vercel team slug.
-
-### 2. Virtual Models
-
-> [!NOTE]
-> Vercel provides more than one endpoint for selected models and can switch between them, which can break prompt caching. Therefore the provider needs to be *locked*.<br/>
-> Virtual Models are used for this because Vercel provider-lock option cannot be set from pi config (`models.json`).
-
-Open [AI Gateway → Virtual Models](https://vercel.com/%3Cteam-name%3E/~/ai-gateway/virtual-models)<sup>[[1]](#note-1)</sup> and create two virtual models (enter each slug without `vmc/`):
-
-| Slug | Model | Provider&nbsp;Only |
-| --- | --- | --- |
-| `toolbelt-neon` | `google/gemini-4-neon` | `vertex` (Google&nbsp;Vertex&nbsp;AI) |
-| `toolbelt-haiku` | `anthropic/claude-haiku-5.5` | `vertexAnthropic` (Google&nbsp;Vertex&nbsp;AI) |
-
-Use **Provider Only** (not Provider Order), leave **Model Fallbacks** empty, **Fast Mode** off, and **Provider Options** unset so effort is controlled on the pi side. Optionally set **Region** to `eu` on both.
-
-> With `eu` region pinned, Vertex AI is required because EU inference is not served on direct `google` or `anthropic` routes.
+[1] [Delegation instructions](harness.md#delegation-instructions) are enabled separately.<br/>
+[2] *worker* means a delegated subagent. This is different than the "worker" machine type or `setup = "worker"`.<br/>
+[3] Output readability varies by model, cf. [Writing quality](#writing-quality), as does *usable* context window, cf. [Context window](#context-window). With a larger window, more rules can be added to `AGENTS.md` without losing capability.<br/>
+[4] cf. [Pricing](#pricing).
 
 ## Enable
 
-Use this setup on pi
-
-The toolbelt Pi module merges [models-definitions.json](../pi/models-definitions.json) into `<pi-dir>/models.json` during Home Manager activation. This makes Neon and Haiku available without selecting either as the main or worker<sup>[1]</sup> model. To use custom virtual model slugs, set `programs.toolbelt-pi.modelProfileVirtualModels.neon` and `.haiku` to the corresponding `vmc/<slug>` IDs.
-
-The [delegation instructions](pi-setup.md#delegation-instructions) are enabled separately. If you also want to select Neon as the default and configure Haiku as the worker<sup>[1]</sup>, stop Pi and run `node pi/scripts/apply-config.mjs --model-profile neon-haiku --pi-dir /data/pi`. Substitute your Pi directory and pass `--neon-model-id` or `--haiku-model-id` if you use custom IDs. This command does not write `AGENTS.md`. To keep Neon as the pi default across subsequent Home Manager activations, set `defaultProvider` and `defaultModel` in `programs.toolbelt-pi.overrides."settings.json"`.
-
-[1] *worker* means a delegated subagent. This is different then the "worker" machine type or `setup = "worker"`.
-
-### Login
-
-Provide the key to pi via `/login` > "Vercel AI Gateway" (then paste the key) or by setting `AI_GATEWAY_API_KEY`.
-
-> Key saved with `/login` has priority over `AI_GATEWAY_API_KEY`.
-
-### Select the model
-
-Once pi config is [refreshed](# "In T3, open the server environment and refresh the pi provider; in pi CLI, start a new session"), start a new thread with **Gemini 4 Neon (Toolbelt virtual model)** at **Low**. Change to **High** if needed.
+1. Set up the gateway first, cf. [Gateway](gateway.md).
+2. [models-definitions.json](../pi/models-definitions.json) is merged into `<pi-dir>/models.json` on Home Manager activation, making Neon and Haiku available without changing defaults. Custom slugs can be set via `programs.toolbelt-pi.modelProfileVirtualModels.neon` and `.haiku` (`vmc/<slug>`).
+3. Optional: to also set Neon as default and Haiku as worker subagent, stop pi and run `node pi/scripts/apply-config.mjs --model-profile neon-haiku --pi-dir /data/pi` (pass `--neon-model-id` / `--haiku-model-id` for custom IDs; `AGENTS.md` is not modified). To keep Neon as default across Home Manager activations, set `defaultProvider` and `defaultModel` in `programs.toolbelt-pi.overrides."settings.json"`.
+4. Once pi config is [refreshed](# "In T3, open the server environment and refresh the pi provider; in pi CLI, start a new session"), start a new thread with **Gemini 4 Neon (Toolbelt virtual model)** at **Low** (change to **High** if needed).
 
 ## Investigations
+
+### Sub-agent delegation
+
+- **`pi-subagents` (strong parent + cheap worker):** bounded tasks are delegated to a fixed cheaper worker (eg. Haiku 5.5) so main thread cache is kept; needs explicit prompting to trigger reliably.
+- **Cheap parent + stronger second opinion:** a cheap model is used by default and a stronger model is called via a custom pi extension on key decisions; same drawback than auto routing: cheap LLM might not know it needs big boy.
+- **[antigravity Orchestrator](https://antigravity.google/docs/models#orchestrator):** built-in `agy` delegation (Neon for planning/review, Hydrogen for execution) on Google AI subscription; not used so far.
+
+### Auto routing
+
+#### Auto pick model
+
+Three approaches: 
+
+- **Top-down router**: big LLM assess each request, uses a cheaper one when possible.
+- **Bottom-up router**: cheap LLM assess each request, selects a bigger one if needed (can also switch to big if cheap repeatidly fails).
+- **Rule based router (no LLM)**: static presets/rules determine which model to call (eg. context length, images).
+
+Routing can either happen locally or gateway side.
+
+| Router | Notes | Apporach |
+| --- | --- | --- |
+| **Gateway‑side** | | |
+| [OpenRouter&nbsp;Auto&nbsp;Code](https://openrouter.ai/docs/guides/routing/routers/auto-code) | Bottom-up | Model and effort picked from thread context (can also escalate on repeated failures). |
+| [OpenRouter&nbsp;Jev&nbsp;Router](https://openrouter.ai/docs/guides/routing/routers/jev-router) |  Bottom-up| Model allowlist can be bypassed on fallback. |
+| [Radius](https://radius.earendil.com/docs/routing-rules) | Rule‑based | Presets are static by default, only simple signals (eg. context length, images) can be checked in custom rules, and external classifiers cannot be called. |
+| **Local‑side** | | |
+| [pi‑jev](https://github.com/iefnaf/pi-jev#model-routing)&nbsp;/&nbsp;[pi‑jev‑model‑router](https://github.com/da-vinci-noob/pi-jev-model-router) | Bottom-up | Model chosen by Jev from latest prompt only (no thread context). |
+
+#### Auto pick reasoning level
+
+- **[pi-autothink](https://pi.dev/packages/pi-autothink):** pi-side; effort is chosen by Jev from the latest prompt only, without reassessing after tool results.
+- **[pi-jev-model-router](https://github.com/da-vinci-noob/pi-jev-model-router):** pi-side; same model mapped to Low/Medium/High tiers (`stickiness: false`), scored by Jev from the latest prompt only.
+- **[pi-adaptive-thinking](https://pi.dev/packages/pi-adaptive-thinking):** pi-side; effort can be raised mid-turn when `set_thinking_level` is called by the model.
+- **Native adaptive reasoning** ([Claude](https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking), [OpenAI](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort)): reasoning varies within the chosen level, without switching level or model.
+
+#### Conclusion
+
+**Top-down router**: one upfront check can save cost on multi-step tasks (by using smaller model), but switching model mid-thread invalidates prompt cache so it costs more on long threads, therefore [Sub-agent delegation](#sub-agent-delegation-3) is preferred.<br/>
+**Bottom-up router**: cheap LLM might not know if it needs big boy, and same prompt cache invalidation problem if changing mid-thread.<br/>
+**Auto pick reasoning level**: same model is kept, so prompt cache is preserved but no option was found where cheapest sufficient model or effort is selected from full task context without cache misses or trade-offs.
 
 ### Writing quality
 
@@ -116,7 +128,7 @@ flowchart LR
 
 #### API vs Subscription
 
-At time of writing Neon is not available to Google AI Pro plan (only Ultra) and subscription provider in pi [has not been merged](https://github.com/earendil-works/pi/pull/12614s) yet.
+At time of writing Neon is not available to Google AI Pro plan (only Ultra) and subscription provider in pi [has not been merged](https://github.com/earendil-works/pi/pull/12614) yet.
 
 ### Context window
 
