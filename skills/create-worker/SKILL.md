@@ -20,7 +20,7 @@ Set `HUB_HOST` to omit `--host`, and pass `--ssh-config <path>` (or set `SSH_CON
 
 ## Provision or reuse a project worker
 
-Confirm the hub SSH alias (`<hub-host>`), the lowercase project slug (`PROJECT`), whether nested docker (`--docker`) or custom CPU/RAM/disk limits are needed, and that a scoped `tag:worker` tailscale auth key is present at `~/.config/toolbelt/worker-tailscale-authkey` (only needed on first creation; override with `--tailscale-authkey-file` or `TAILSCALE_AUTHKEY`). Never paste auth keys into chat, logs, or incus profile files.
+Confirm the hub SSH alias (`<hub-host>`), the lowercase project slug (`PROJECT`), whether nested docker (`--docker`) or custom CPU/RAM/disk limits are needed, and that a scoped `tag:worker` tailscale OAuth client secret (`<client-secret>?ephemeral=false&preauthorized=true`) is present at `~/.config/toolbelt/worker-tailscale-authkey` (only needed on first creation; override with `--tailscale-authkey-file` or `TAILSCALE_AUTHKEY`). Never paste auth keys into chat, logs, or incus profile files.
 
 ```sh
 worker/provision-worker.sh PROJECT \
