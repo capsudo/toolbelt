@@ -73,6 +73,7 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(nixos, /niks3\.numtide\.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc\/yaX7M4qK0g=/);
   assert.match(nixos, /services\.tailscale = \{/);
   assert.match(nixos, /services\.openssh = \{/);
+  assert.match(nixos, /programs\.nix-ld\.enable = true;/);
   assert.match(nixos, /interfaces\.tailscale0\.allowedTCPPorts = \[ 22 443 \];/);
   assert.doesNotMatch(nixos, /home-manager|toolbelt-pi|t3-server/);
 

@@ -60,6 +60,9 @@
 
   security.sudo.wheelNeedsPassword = false;
 
+  # allow dynamically-linked binaries such as VS Code Remote-SSH server and extensions to run on NixOS.
+  programs.nix-ld.enable = true;
+
   # create the per-project workspace and private T3 and SSH state directories.
   systemd.tmpfiles.rules = [
     "d /home/worker/workspace 0755 worker users -"
