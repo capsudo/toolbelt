@@ -23,7 +23,7 @@ Confirm that the hub has:
    - **Admin console:** open Tailscale Admin Console -> Access controls, merge `tagOwners` and `grants` from [tailscale-policy.example.json](config/tailscale-policy.example.json) into the existing policy, verify no broader grant allows `tag:worker` to initiate outbound tailnet connections, and save.
    - **Tailscale API:** fetch the current policy with `GET /api/v2/tailnet/<tailnet>/acl`, merge `tagOwners` and `grants` while keeping existing rules, and submit with `POST /api/v2/tailnet/<tailnet>/acl`.
 3. Create a non-expiring Tailscale OAuth client and save its secret outside git at `~/.config/toolbelt/worker-tailscale-authkey` (mode `0600`):
-   - In Tailscale Admin Console -> Settings -> OAuth clients, generate a client with `Auth Keys: Write` scoped to `tag:worker`.
+   - In Tailscale Admin Console -> Settings -> OAuth clients, "+ Credential" > Keys > `Auth Keys` > check "Write" then select tag `tag:worker` then "Generate credential".
    - Save `<client-secret>?ephemeral=false&preauthorized=true` to `~/.config/toolbelt/worker-tailscale-authkey` (`tailscale up --authkey` accepts it directly with `--advertise-tags=tag:worker` and keeps worker nodes persistent and auto-approved).
 
 > [!NOTE]
@@ -44,12 +44,14 @@ Pass `--docker` to also publish `toolbelt-worker-docker` (pairs with [worker-doc
 Create or reuse a persistent `<project>-worker` container from the workstation:
 
 ```sh
-worker/provision-worker.sh <project> \
+worker/provision-worker.sh [<project>] \
+  --repo <url-or-slug> \
   --host <hub-host> \
   --open
 ```
 
 Optional flags:
+- `--repo <url-or-slug>`: clone a github `OWNER/REPO` slug or git HTTPS/SSH URL into `~/workspace` before registering the `T3` project (derives `<project>` from the repository name when omitted, and verifies `origin` on reuse).
 - `--docker`: attach `worker-docker` profile and launch from `toolbelt-worker-docker`.
 - `--cpu <n>`, `--memory <limit>`, `--disk <size>`: override base [worker.json](profiles/worker.json) quotas.
 - `--ssh-key <path>`: authorize a specific public key for `worker` (defaults to `~/.ssh/id_ed25519.pub`, `~/.ssh/id_rsa.pub`, or `ssh-add -L`).

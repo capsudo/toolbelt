@@ -13,6 +13,7 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.match(skill, /^name: create-worker$/m);
   assert.match(skill, /worker\/build-template\.sh/);
   assert.match(skill, /worker\/provision-worker\.sh/);
+  assert.match(skill, /--repo/);
   assert.match(skill, /tag:worker/);
   assert.doesNotMatch(skill, /gh codespace|pcloud:codesync|netcup/i);
 });
@@ -34,4 +35,13 @@ test('create-worker skill remains readable through a Home Manager skill symlink'
   assert.match(plan, /^host=hub-host$/m);
   assert.match(plan, /^image=toolbelt-worker$/m);
   assert.match(plan, /^profiles=worker$/m);
+
+  const repoPlan = execFileSync('bash', [
+    join(repoRoot, 'worker/provision-worker.sh'),
+    '--repo', 'capsudo/nax-settings',
+    '--host', 'hub-host',
+    '--print-plan',
+  ], { encoding: 'utf8' });
+  assert.match(repoPlan, /^container=nax-settings-worker$/m);
+  assert.match(repoPlan, /^repo=https:\/\/github\.com\/capsudo\/nax-settings\.git$/m);
 });

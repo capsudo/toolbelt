@@ -134,6 +134,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(dockerPlan, /^memory=1024MiB$/m);
   assert.match(dockerPlan, /^disk=20GiB$/m);
   assert.match(dockerPlan, /^sync_auth=true$/m);
+  assert.match(dockerPlan, /^repo=none$/m);
 
   const noAuthPlan = execFileSync('bash', [
     join(workerRoot, 'provision-worker.sh'),

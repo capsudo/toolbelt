@@ -20,13 +20,16 @@ Set `HUB_HOST` to omit `--host`, and pass `--ssh-config <path>` (or set `SSH_CON
 
 ## Provision or reuse a project worker
 
-Confirm the hub SSH alias (`<hub-host>`), the lowercase project slug (`PROJECT`), whether nested docker (`--docker`) or custom CPU/RAM/disk limits are needed, and that a scoped `tag:worker` tailscale OAuth client secret (`<client-secret>?ephemeral=false&preauthorized=true`) is present at `~/.config/toolbelt/worker-tailscale-authkey` (only needed on first creation; override with `--tailscale-authkey-file` or `TAILSCALE_AUTHKEY`). Never paste auth keys into chat, logs, or incus profile files.
+Confirm the hub SSH alias (`<hub-host>`), the repository (`--repo` as a github `OWNER/REPO` slug or git HTTPS/SSH URL) or lowercase project slug (`PROJECT`), whether nested docker (`--docker`) or custom CPU/RAM/disk limits are needed, and that a scoped `tag:worker` tailscale OAuth client secret (`<client-secret>?ephemeral=false&preauthorized=true`) is present at `~/.config/toolbelt/worker-tailscale-authkey` (only needed on first creation; override with `--tailscale-authkey-file` or `TAILSCALE_AUTHKEY`). Never paste auth keys into chat, logs, or incus profile files.
 
 ```sh
-worker/provision-worker.sh PROJECT \
+worker/provision-worker.sh \
+  --repo OWNER/REPO \
   --host <hub-host> \
   --open
 ```
+
+Pass `--repo <url-or-slug>` to clone the repository into `~/workspace` before registering the `T3` project; `PROJECT` is derived from the repository name when omitted (pass `PROJECT` explicitly to override it, or omit `--repo` to start with an empty workspace). On reuse, the script verifies that the existing `~/workspace` origin matches `--repo` and refuses mismatched repositories or non-empty non-git directories.
 
 `worker/profiles/worker.json` (and `worker-docker.json` with `--docker`) is synced to the hub, `PROJECT-worker` is created or started from the local template image, the workstation SSH public key is authorized, `tailscaled` is enrolled with `tag:worker`, `tailscale serve` is enabled for HTTPS, and a one-time `T3` pairing link is printed.
 
@@ -35,7 +38,7 @@ Add `--docker` for nested unprivileged docker, or `--cpu`, `--memory`, and `--di
 ## Connect and scope credentials
 
 - Open the printed `T3` HTTPS pairing link in `T3` Desktop (or pass `--open`).
-- Connect over SSH with `ssh worker@PROJECT-worker` (or the printed MagicDNS FQDN) to clone the repository into `~/workspace` and configure project-scoped credentials (deploy keys, github tokens, provider auth).
+- Connect over SSH with `ssh worker@PROJECT-worker` (or the printed MagicDNS FQDN) to configure project-scoped credentials (deploy keys, github tokens, provider auth); for private repositories that failed initial clone or when `--repo` was omitted, configure credentials first and clone into `~/workspace` (or re-run `provision-worker.sh --repo ...`).
 
 > [!NOTE]
 > `tag:worker` devices are blocked by tailscale ACLs from reaching the workstation, home LAN, hub, or other project workers.

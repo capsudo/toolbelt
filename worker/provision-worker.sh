@@ -6,6 +6,8 @@ script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 profiles_directory="${script_directory}/profiles"
 
 project_name=""
+repo_input=""
+repo_url=""
 hub_host="${HUB_HOST:-}"
 ssh_config="${SSH_CONFIG:-}"
 enable_docker=false
@@ -23,11 +25,12 @@ print_plan=false
 
 usage() {
   cat <<'USAGE'
-Usage: provision-worker.sh <project> [options]
+Usage: provision-worker.sh [<project>] [options]
 
 Options:
   --host <ssh-host>                 hub SSH host alias (or set HUB_HOST)
   --ssh-config <path>               SSH config file passed via ssh -F (or set SSH_CONFIG)
+  --repo <url-or-slug>              clone repository into ~/workspace (OWNER/REPO or git URL); derives <project> when omitted
   --docker                          attach worker-docker profile and use toolbelt-worker-docker image
   --image <alias>                   override local incus template image alias
   --cpu <limit>                     override limits.cpu for this project container
@@ -53,6 +56,11 @@ while [[ $# -gt 0 ]]; do
     --ssh-config)
       if [[ $# -lt 2 ]]; then printf 'missing value for --ssh-config\n' >&2; exit 1; fi
       ssh_config="$2"
+      shift 2
+      ;;
+    --repo)
+      if [[ $# -lt 2 ]]; then printf 'missing value for --repo\n' >&2; exit 1; fi
+      repo_input="$2"
       shift 2
       ;;
     --docker)
@@ -136,9 +144,28 @@ if [[ -n "$ssh_config" && ! -r "$ssh_config" ]]; then
   exit 1
 fi
 
+# shellcheck source=worker/worker-repo.sh
+source "${script_directory}/worker-repo.sh"
+
+if [[ -n "$repo_input" ]]; then
+  if ! repo_url="$(resolve_repo_url "$repo_input")"; then
+    printf 'invalid --repo value (use OWNER/REPO or a git HTTPS/SSH URL): %s\n' "$repo_input" >&2
+    exit 1
+  fi
+fi
+
+# derive the project slug from --repo when no positional project name is supplied.
+if [[ -z "$project_name" && -n "$repo_url" ]]; then
+  project_name="$(derive_project_name_from_repo "$repo_url")"
+  if [[ ! "$project_name" =~ ^[a-z0-9][a-z0-9-]{0,48}$ ]]; then
+    printf 'could not derive a valid project name from --repo (%s); pass <project> explicitly\n' "$repo_input" >&2
+    exit 1
+  fi
+fi
+
 # validate the project slug so it is safe as both an incus instance name and a tailscale hostname.
 if [[ -z "$project_name" ]]; then
-  printf 'project name is required\n' >&2
+  printf 'project name or --repo is required\n' >&2
   usage >&2
   exit 1
 fi
@@ -201,9 +228,9 @@ if [[ -n "$authkey_file" && ! -r "$authkey_file" ]]; then
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'project=%s\ncontainer=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\n' \
+  printf 'project=%s\ncontainer=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\nrepo=%s\n' \
     "$project_name" "$container_name" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
-    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth"
+    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "${repo_url:-none}"
   exit 0
 fi
 
@@ -434,6 +461,10 @@ if [[ "$sync_auth" == true ]]; then
   sync_worker_auth
 fi
 
+if [[ -n "$repo_url" ]]; then
+  clone_or_verify_worker_repo
+fi
+
 # register /home/worker/workspace as a T3 project named after the project slug when missing.
 project_add_output=""
 if ! project_add_output="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \
@@ -482,6 +513,9 @@ encoded_pairing_url="$(printf '%s' "$pairing_url" | jq -sRr @uri)"
 desktop_pair_url="t3code://pair?pairingUrl=${encoded_pairing_url}"
 
 printf 'container: %s\n' "$container_name"
+if [[ -n "$repo_url" ]]; then
+  printf 'repo: %s\n' "$repo_url"
+fi
 printf 'ssh: ssh worker@%s\n' "$tailscale_fqdn"
 printf 'https: https://%s\n' "$tailscale_fqdn"
 printf 'pairing: %s\n' "$pairing_url"
