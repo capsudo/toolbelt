@@ -1,0 +1,242 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const workerRoot = fileURLToPath(new URL('..', import.meta.url));
+
+test('antigravity_profile_hash matches sha256("antigravity")', () => {
+  const expected = createHash('sha256').update('antigravity').digest('hex');
+  const syncAuthSource = readFileSync(join(workerRoot, 'sync-worker-auth.sh'), 'utf8');
+  assert.match(syncAuthSource, new RegExp(`antigravity_profile_hash="${expected}"`));
+});
+
+const AGY_PROFILE_HASH = 'ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32';
+
+function writeExecutable(filePath, content) {
+  mkdirSync(dirname(filePath), { recursive: true });
+  writeFileSync(filePath, content, { mode: 0o755 });
+  chmodSync(filePath, 0o755);
+}
+
+function runProvisionWithMocks(t, options = {}) {
+  const temp = mkdtempSync(join(tmpdir(), 'toolbelt-provision-test-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+
+  const homeDir = join(temp, 'home');
+  const binDir = join(temp, 'bin');
+  const logFile = join(temp, 'ssh-calls.jsonl');
+  mkdirSync(join(homeDir, '.ssh'), { recursive: true });
+  mkdirSync(binDir, { recursive: true });
+
+  writeFileSync(join(homeDir, '.ssh', 'id_ed25519.pub'), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKey test@workstation\n');
+
+  const t3BaseDir = options.t3CodeHome ?? join(homeDir, '.t3');
+  if (options.t3AgyToken !== undefined) {
+    const p = join(t3BaseDir, 'userdata', 'providers', 'antigravity', AGY_PROFILE_HASH, 'antigravity-acp', 'antigravity-oauth-token');
+    mkdirSync(dirname(p), { recursive: true });
+    writeFileSync(p, options.t3AgyToken);
+  }
+
+  if (options.cliAgyToken !== undefined) {
+    const p = join(homeDir, '.gemini', 'antigravity-cli', 'antigravity-oauth-token');
+    mkdirSync(dirname(p), { recursive: true });
+    writeFileSync(p, options.cliAgyToken);
+  }
+
+  if (options.piAuthJson !== undefined) {
+    const p = join(homeDir, '.pi', 'agent', 'auth.json');
+    mkdirSync(dirname(p), { recursive: true });
+    writeFileSync(p, options.piAuthJson);
+  }
+
+  // mock ssh records every remote command and piped stdin while simulating a running worker container.
+  writeExecutable(join(binDir, 'ssh'), `#!${process.execPath}
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+const usesDevNull = args.includes('-n');
+const stdin = usesDevNull ? '' : fs.readFileSync(0, 'utf8');
+const remoteCmd = args[args.length - 1] || '';
+fs.appendFileSync(${JSON.stringify(logFile)}, JSON.stringify({ args, remoteCmd, stdin }) + '\\n');
+
+if (remoteCmd.includes("incus info '")) {
+  process.stdout.write('yes\\n');
+} else if (remoteCmd.includes("incus list '") && remoteCmd.includes('-c s --format csv')) {
+  process.stdout.write('RUNNING\\n');
+} else if (remoteCmd.includes('tailscale status --json')) {
+  process.stdout.write(JSON.stringify({ BackendState: 'Running', Self: { DNSName: 'demo-worker.tailnet.ts.net.' } }) + '\\n');
+} else if (remoteCmd.includes('t3 auth pairing create')) {
+  process.stdout.write(JSON.stringify({ pairUrl: 'https://demo-worker.tailnet.ts.net/pair?token=demo-pair' }) + '\\n');
+} else if (remoteCmd.includes('node --input-type=module -') && process.env.MOCK_REFRESH_FAIL === '1') {
+  process.stderr.write('warning: simulated refresh timeout\\n');
+  process.exit(1);
+}
+`);
+
+  if (options.keyringToken !== undefined) {
+    writeExecutable(join(binDir, 'secret-tool'), `#!${process.execPath}
+const args = process.argv.slice(2).join(' ');
+if (args === 'lookup service gemini username antigravity') {
+  process.stdout.write(${JSON.stringify(options.keyringToken)});
+  process.exit(0);
+}
+process.exit(1);
+`);
+  }
+
+  // restrict PATH when testing absence of secret-tool so a host secret-tool cannot leak into the test.
+  const basePathDirs = (process.env.PATH || '').split(':').filter(Boolean);
+  let testPath = `${binDir}:${process.env.PATH || ''}`;
+  if (options.hideHostSecretTool) {
+    const cleanBin = join(temp, 'clean-bin');
+    mkdirSync(cleanBin, { recursive: true });
+    for (const tool of ['bash', 'sh', 'cat', 'jq', 'sed', 'seq', 'tr', 'awk', 'dirname', 'env', 'sleep']) {
+      for (const dir of basePathDirs) {
+        const candidate = join(dir, tool);
+        try {
+          if (readFileSync(candidate, { flag: 'r' }).length >= 0) {
+            writeExecutable(join(cleanBin, tool), `#!/bin/sh\nexec ${JSON.stringify(candidate)} "$@"\n`);
+            break;
+          }
+        } catch {}
+      }
+    }
+    testPath = `${binDir}:${cleanBin}`;
+  }
+
+  const env = {
+    ...process.env,
+    HOME: homeDir,
+    PATH: testPath,
+    ...(options.t3CodeHome ? { T3CODE_HOME: options.t3CodeHome } : {}),
+    ...(options.mockRefreshFail ? { MOCK_REFRESH_FAIL: '1' } : {}),
+  };
+  delete env.HUB_HOST;
+  if (!options.t3CodeHome) delete env.T3CODE_HOME;
+
+  const result = spawnSync(
+    'bash',
+    [
+      join(workerRoot, 'provision-worker.sh'),
+      'demo',
+      '--host', 'mock-hub',
+      '--no-sync-profiles',
+      ...(options.extraArgs ?? []),
+    ],
+    { encoding: 'utf8', env },
+  );
+
+  const calls = readFileSync(logFile, 'utf8')
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map(line => JSON.parse(line));
+
+  return { ...result, calls };
+}
+
+test('provision-worker.sh copies Antigravity token by priority order, copies Pi auth over stdin, and triggers refresh', t => {
+  // Priority 1: T3CODE_HOME isolated ACP token beats CLI file and GNOME Keyring.
+  const customT3Home = mkdtempSync(join(tmpdir(), 'toolbelt-t3home-'));
+  t.after(() => rmSync(customT3Home, { recursive: true, force: true }));
+
+  const prio1 = runProvisionWithMocks(t, {
+    t3CodeHome: customT3Home,
+    t3AgyToken: 'fake-agy-token-from-t3-home',
+    cliAgyToken: 'fake-agy-token-from-cli',
+    keyringToken: 'fake-agy-token-from-keyring',
+    piAuthJson: '{"anthropic":{"type":"api_key","key":"fake-pi-secret"}}',
+  });
+  assert.equal(prio1.status, 0, prio1.stderr);
+
+  const agyCall1 = prio1.calls.find(c => c.remoteCmd.includes('antigravity-oauth-token'));
+  assert.ok(agyCall1, 'expected SSH call copying Antigravity token');
+  assert.equal(agyCall1.stdin, 'fake-agy-token-from-t3-home');
+  assert.match(agyCall1.remoteCmd, new RegExp(`/home/worker/\\.t3/userdata/providers/antigravity/${AGY_PROFILE_HASH}/antigravity-acp/antigravity-oauth-token`));
+  assert.match(agyCall1.remoteCmd, /\/home\/worker\/\.gemini\/antigravity-cli\/antigravity-oauth-token/);
+  assert.match(agyCall1.remoteCmd, /install -d -m 0700 -o 1000 -g 100/);
+  assert.match(agyCall1.remoteCmd, /install -d -m 0755 -o 1000 -g 100/);
+  assert.match(agyCall1.remoteCmd, /chown 1000:100/);
+  assert.match(agyCall1.remoteCmd, /chmod 0600/);
+
+  const piCall = prio1.calls.find(c => c.remoteCmd.includes('/home/worker/.pi/agent/auth.json'));
+  assert.ok(piCall, 'expected SSH call copying Pi auth.json');
+  assert.equal(piCall.stdin, '{"anthropic":{"type":"api_key","key":"fake-pi-secret"}}');
+  assert.match(piCall.remoteCmd, /install -d -m 0755 -o 1000 -g 100 \/home\/worker\/\.pi \/home\/worker\/\.pi\/agent/);
+  assert.match(piCall.remoteCmd, /chown 1000:100/);
+  assert.match(piCall.remoteCmd, /chmod 0600/);
+
+  const extractShBody = remoteCmd => {
+    const match = remoteCmd.match(/-- sh -eu -c '([\s\S]*)'$/);
+    assert.ok(match, `expected sh -eu -c payload in: ${remoteCmd}`);
+    return match[1];
+  };
+  assert.equal(spawnSync('sh', ['-n'], { input: extractShBody(agyCall1.remoteCmd), encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('sh', ['-n'], { input: extractShBody(piCall.remoteCmd), encoding: 'utf8' }).status, 0);
+
+  const refreshCall = prio1.calls.find(c => c.remoteCmd.includes('node --input-type=module -'));
+  assert.ok(refreshCall, 'expected headless Antigravity refresh SSH call');
+  assert.match(refreshCall.remoteCmd, /incus exec --user 1000 --group 100 --env HOME=\/home\/worker/);
+  assert.match(refreshCall.stdin, /server\.refreshProviders/);
+
+  // verify secrets never leak into SSH args, stdout, or stderr.
+  const allArgsText = prio1.calls.map(c => c.args.join(' ')).join('\n');
+  for (const secret of ['fake-agy-token-from-t3-home', 'fake-pi-secret']) {
+    assert.equal(allArgsText.includes(secret), false, 'secret must not appear in SSH argv');
+    assert.equal(prio1.stdout.includes(secret), false, 'secret must not appear in stdout');
+    assert.equal(prio1.stderr.includes(secret), false, 'secret must not appear in stderr');
+  }
+
+  // Priority 2: CLI token file beats GNOME Keyring when T3 ACP token file is absent.
+  const prio2 = runProvisionWithMocks(t, {
+    cliAgyToken: 'fake-agy-token-from-cli',
+    keyringToken: 'fake-agy-token-from-keyring',
+  });
+  assert.equal(prio2.status, 0, prio2.stderr);
+  const agyCall2 = prio2.calls.find(c => c.remoteCmd.includes('antigravity-oauth-token'));
+  assert.equal(agyCall2?.stdin, 'fake-agy-token-from-cli');
+
+  // Priority 3: GNOME Keyring fallback via secret-tool when both files are absent.
+  const prio3 = runProvisionWithMocks(t, {
+    keyringToken: 'fake-agy-token-from-keyring',
+  });
+  assert.equal(prio3.status, 0, prio3.stderr);
+  const agyCall3 = prio3.calls.find(c => c.remoteCmd.includes('antigravity-oauth-token'));
+  assert.equal(agyCall3?.stdin, 'fake-agy-token-from-keyring');
+});
+
+test('provision-worker.sh warns and continues when local auth is missing, refresh fails, or --no-sync-auth is passed', t => {
+  // Missing local auth warns and skips refresh without failing provisioning.
+  const missing = runProvisionWithMocks(t, { hideHostSecretTool: true });
+  assert.equal(missing.status, 0, missing.stderr);
+  assert.match(missing.stderr, /warning: no Antigravity OAuth token found/);
+  assert.match(missing.stderr, /warning: Pi auth file not found/);
+  assert.equal(missing.calls.some(c => c.remoteCmd.includes('antigravity-oauth-token')), false);
+  assert.equal(missing.calls.some(c => c.remoteCmd.includes('/home/worker/.pi/agent/auth.json')), false);
+  assert.equal(missing.calls.some(c => c.remoteCmd.includes('node --input-type=module -')), false);
+  assert.match(missing.stdout, /^pairing: https:\/\/demo-worker\.tailnet\.ts\.net\/pair\?token=demo-pair$/m);
+
+  // Refresh failure logs a warning and still completes provisioning.
+  const refreshFail = runProvisionWithMocks(t, {
+    cliAgyToken: 'fake-agy-token',
+    mockRefreshFail: true,
+  });
+  assert.equal(refreshFail.status, 0, refreshFail.stderr);
+  assert.match(refreshFail.stderr, /warning: Antigravity provider refresh failed/);
+  assert.match(refreshFail.stdout, /^pairing: https:\/\/demo-worker\.tailnet\.ts\.net\/pair\?token=demo-pair$/m);
+
+  // --no-sync-auth skips all auth copy and refresh calls even when credentials exist locally.
+  const optOut = runProvisionWithMocks(t, {
+    t3AgyToken: 'fake-agy-token',
+    piAuthJson: '{"key":"fake"}',
+    extraArgs: ['--no-sync-auth'],
+  });
+  assert.equal(optOut.status, 0, optOut.stderr);
+  assert.equal(optOut.calls.some(c => c.remoteCmd.includes('antigravity-oauth-token')), false);
+  assert.equal(optOut.calls.some(c => c.remoteCmd.includes('/home/worker/.pi/agent/auth.json')), false);
+  assert.equal(optOut.calls.some(c => c.remoteCmd.includes('node --input-type=module -')), false);
+});

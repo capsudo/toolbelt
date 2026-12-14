@@ -17,6 +17,7 @@ ssh_key_path=""
 authkey_file=""
 default_authkey_file="${HOME}/.config/toolbelt/worker-tailscale-authkey"
 sync_profiles=true
+sync_auth=true
 open_pairing_link=false
 print_plan=false
 
@@ -35,6 +36,7 @@ Options:
   --ssh-key <path>                  workstation SSH public key to authorize for worker
   --tailscale-authkey-file <path>   scoped tag:worker auth key file (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
+  --no-sync-auth                    skip copying local provider auth tokens and refreshing providers
   --open                            open the T3 Desktop pairing dialog via t3code://pair
   --print-plan                      validate arguments and print planned values without connecting
   -h, --help                        show this help message
@@ -89,6 +91,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --no-sync-profiles)
       sync_profiles=false
+      shift
+      ;;
+    --no-sync-auth)
+      sync_auth=false
       shift
       ;;
     --open)
@@ -195,9 +201,9 @@ if [[ -n "$authkey_file" && ! -r "$authkey_file" ]]; then
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'project=%s\ncontainer=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\n' \
+  printf 'project=%s\ncontainer=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\n' \
     "$project_name" "$container_name" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
-    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}"
+    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth"
   exit 0
 fi
 
@@ -376,6 +382,13 @@ ssh_hub "incus exec '${container_name}' -- sh -eu -c '
 
 # expose the loopback T3 server over Tailscale HTTPS on port 443.
 ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale serve --bg --https=443 http://127.0.0.1:3773" >/dev/null
+
+# shellcheck source=worker/sync-worker-auth.sh
+source "${script_directory}/sync-worker-auth.sh"
+
+if [[ "$sync_auth" == true ]]; then
+  sync_worker_auth
+fi
 
 # mint a short-lived one-time pairing link bound to the container Tailscale HTTPS URL.
 pairing_json="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \

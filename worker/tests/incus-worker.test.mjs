@@ -132,6 +132,16 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(dockerPlan, /^cpu=1$/m);
   assert.match(dockerPlan, /^memory=1024MiB$/m);
   assert.match(dockerPlan, /^disk=20GiB$/m);
+  assert.match(dockerPlan, /^sync_auth=true$/m);
+
+  const noAuthPlan = execFileSync('bash', [
+    join(workerRoot, 'provision-worker.sh'),
+    'demo-app',
+    '--host', 'hub-host',
+    '--no-sync-auth',
+    '--print-plan',
+  ], { encoding: 'utf8', env: cleanEnv });
+  assert.match(noAuthPlan, /^sync_auth=false$/m);
 
   assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'Bad_Name', '--host', 'hub-host', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
   assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--host', 'hub-host', '--memory', 'bad', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
