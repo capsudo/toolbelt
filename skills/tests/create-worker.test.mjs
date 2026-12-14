@@ -12,7 +12,10 @@ test('create-worker skill instructs workstation incus provisioning without codes
   const skill = readFileSync(join(repoRoot, 'skills/create-worker/SKILL.md'), 'utf8');
   assert.match(skill, /^name: create-worker$/m);
   assert.match(skill, /worker\/build-template\.sh/);
-  assert.match(skill, /worker\/provision-worker\.sh/);
+  assert.match(skill, /scripts\/provision-worker\.sh/);
+  assert.match(skill, /worker\/AGENT-SETUP\.md/);
+  assert.match(skill, /known_hosts/);
+  assert.match(skill, /does not apply or verify tailnet ACLs/);
   assert.match(skill, /--repo/);
   assert.match(skill, /private key stays in the worker/);
   assert.match(skill, /--no-deploy-key/);

@@ -8,41 +8,36 @@ compatibility: SSH access to the hub (incus-admin user), bash and jq on the work
 
 Each project runs inside its own persistent unprivileged nixos incus container (`<project>-worker`) on the hub. Source files, `T3` server, coding agents, and scoped credentials stay inside that container.
 
-## Build or refresh the template image
-
-Run the following from the `toolbelt` repository on the workstation when `toolbelt-worker` (or `toolbelt-worker-docker` with `--docker`) does not exist yet on the hub or needs updated `toolbelt` config:
-
-```sh
-worker/build-template.sh --host <hub-host>
-```
-
-Set `HUB_HOST` to omit `--host`, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is outside `~/.ssh/config`. Add `--docker` to publish the docker-enabled template image (`toolbelt-worker-docker`). Check that swap is enabled on the hub if `nixos-rebuild switch` runs out of RAM during the build.
+One-time hub/tailscale setup, template image builds (`worker/build-template.sh`), and in-place container updates are documented in `worker/AGENT-SETUP.md` in the `toolbelt` repository.
 
 ## Provision or reuse a project worker
 
-Confirm the hub SSH alias (`<hub-host>`), the repository (`--repo` as a github `OWNER/REPO` slug or git HTTPS/SSH URL) or lowercase project slug (`PROJECT`), whether nested docker (`--docker`) or custom CPU/RAM/disk limits are needed, and that a scoped `tag:worker` tailscale OAuth client secret (`<client-secret>?ephemeral=false&preauthorized=true`) is present at `~/.config/toolbelt/worker-tailscale-authkey` (only needed on first creation; override with `--tailscale-authkey-file` or `TAILSCALE_AUTHKEY`). Never paste auth keys into chat, logs, or incus profile files.
+Confirm the hub SSH alias (`<hub-host>`), the repository (`--repo` as a github `OWNER/REPO` slug or git HTTPS/SSH URL) or lowercase project slug (`PROJECT`), whether nested docker (`--docker`) or custom `--cpu`, `--memory`, or `--disk` limits are needed, and that a scoped `tag:worker` tailscale OAuth client secret (`<client-secret>?ephemeral=false&preauthorized=true`) is present at `~/.config/toolbelt/worker-tailscale-authkey` on first creation (override with `--tailscale-authkey-file` or `TAILSCALE_AUTHKEY`). Never paste auth keys into chat, logs, or incus profile files.
+
+Resolve the script path from this skill directory:
 
 ```sh
-worker/provision-worker.sh \
+scripts/provision-worker.sh \
   --repo OWNER/REPO \
   --host <hub-host> \
   --open-ade \
   --open-ide
 ```
 
-Pass `--repo <url-or-slug>` to clone the repository into `/PROJECT` before registering the `T3` project; `PROJECT` is derived from the repository name when omitted (pass `PROJECT` explicitly to override it, or omit `--repo` to start with an empty `/PROJECT` directory). On reuse, the script verifies that the existing `/PROJECT` origin matches `--repo` and refuses mismatched repositories or non-empty non-git directories.
+Set `HUB_HOST` to omit `--host`, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`. Pass `--repo <url-or-slug>` to clone into `/PROJECT` before registering the `T3` project; `PROJECT` is derived from the repository name when omitted (pass `PROJECT` explicitly to override it, or omit `--repo` for an empty `/PROJECT`). On reuse, existing `/PROJECT` origin is verified against `--repo`, and mismatched repositories or non-empty non-git directories are refused.
 
-For github.com repositories, sign in with `gh` on the workstation as a repository admin. The private key stays in the worker; workstation `gh` uploads only the public key as a write-enabled deploy key for that repository. The worker uses the key for git over SSH, not for `gh` login. Pass `--no-deploy-key` for a public HTTPS clone or to use separately managed git credentials.
+For `github.com` repositories, sign in with `gh auth login --hostname github.com` on the workstation as a repository admin. An Ed25519 key pair is generated inside the worker; the private key stays in the worker, and only the public key is uploaded via `gh` as a write-enabled deploy key for that repository (used for git over SSH, not `gh` login). On rerun, an existing write-enabled key is reused and matching checkouts are switched to SSH without recloning. Pass `--no-deploy-key` for a public HTTPS clone or separately managed git credentials. Remove the deploy key under **Settings → Deploy keys** on github when retiring a worker.
 
-`worker/profiles/worker.json` (and `worker-docker.json` with `--docker`) is synced to the hub, `PROJECT-worker` is created or started from the local template image, `/PROJECT` and `/PROJECT.worktrees` are created and configured for `T3` worktrees, the workstation SSH public key is authorized, `tailscaled` is enrolled with `tag:worker`, `tailscale serve` is enabled for HTTPS, a workstation SSH host entry is written to `~/.ssh/config.d/PROJECT-worker.conf`, `/PROJECT` and `/PROJECT.worktrees` are added to VS Code Workspace Trust (opt-out with `--no-vscode-trust`), and both a `code --folder-uri` command and one-time `T3` pairing link are printed.
+`profiles/worker.json` (and `profiles/worker-docker.json` with `--docker`) is synced to the hub, `PROJECT-worker` is created or started from the local template image (`toolbelt-worker` or `toolbelt-worker-docker`), `/PROJECT` and `/PROJECT.worktrees` are configured for `T3` and VS Code worktrees, the workstation SSH public key is authorized (`--ssh-key` to override), `tailscaled` is enrolled with `tag:worker`, `tailscale serve` is enabled for HTTPS, provider auth is synced (`--no-sync-auth` to skip), a workstation SSH host entry (`~/.ssh/config.d/PROJECT-worker.conf`) and `~/.ssh/known_hosts` entries are written (`--no-ssh-config` to skip), `/PROJECT` and `/PROJECT.worktrees` are added to VS Code Workspace Trust (`--no-vscode-trust` to skip), and both a `code --folder-uri` command and one-time `T3` pairing link are printed. Existing containers are reused without losing workspace or `T3` state.
 
-Add `--docker` for nested unprivileged docker, or `--cpu`, `--memory`, and `--disk` for per-project limits. Existing containers are reused and started without losing workspace or `T3` state.
+If the template image is missing on the hub, rebuild it from a `toolbelt` checkout per `worker/AGENT-SETUP.md`. If an existing `~/.ssh/known_hosts` entry conflicts with the worker host keys, provisioning stops without replacing it; after an intentional recreation, verify the worker identity before removing the stale entry and rerunning.
 
-## Connect and scope credentials
+## Connect and verify
 
 - Open the printed `T3` HTTPS pairing link in `T3` Desktop (or pass `--open-ade`).
-- Open `/PROJECT` directly in VS Code using the printed `code --folder-uri` command (or pass `--open-ide`). Restart VS Code if it was already running so the new Workspace Trust entries take effect.
-- Connect with `ssh worker@PROJECT-worker` to set up any additional project-scoped credentials. If `--repo` was omitted, rerun provisioning with `--repo` or clone manually into `/PROJECT`.
+- Open `/PROJECT` in VS Code using the printed `code --folder-uri` command (or pass `--open-ide`; restart VS Code if already running).
+- Connect with `ssh worker@PROJECT-worker` to configure any additional project-scoped credentials.
+- Verify `tag:worker` enrollment (`tailscale status --json`) and that tailnet ACLs block outbound access to other tailnet hosts.
 
 > [!NOTE]
-> `tag:worker` devices are blocked by tailscale ACLs from reaching the workstation, home LAN, hub, or other project workers.
+> `provision-worker.sh` does not apply or verify tailnet ACLs. Blocking `tag:worker` devices from reaching the workstation, home LAN, hub, and other project workers depends on the tailscale ACL policy in `worker/AGENT-SETUP.md` being applied on the tailnet.
