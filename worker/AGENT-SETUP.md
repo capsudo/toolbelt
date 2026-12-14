@@ -47,7 +47,8 @@ Create or reuse a persistent `<project>-worker` container from the workstation:
 worker/provision-worker.sh [<project>] \
   --repo <url-or-slug> \
   --host <hub-host> \
-  --open
+  --open-ade \
+  --open-ide
 ```
 
 Optional flags:
@@ -57,6 +58,8 @@ Optional flags:
 - `--ssh-key <path>`: authorize a specific public key for `worker` (defaults to `~/.ssh/id_ed25519.pub`, `~/.ssh/id_rsa.pub`, or `ssh-add -L`).
 - `--tailscale-authkey-file <path>`: override the default `~/.config/toolbelt/worker-tailscale-authkey` path (or set `TAILSCALE_AUTHKEY`).
 - `--no-ssh-config`: skip writing `~/.ssh/config.d/<project>-worker.conf` on the workstation.
+- `--open-ade`: open the `T3` Desktop pairing dialog via `t3code://pair`.
+- `--open-ide`: open `/<project>` directly in VS Code via `code --folder-uri`.
 
 Set `HUB_HOST` to omit `--host` on repeated calls, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`. After pairing `T3` over HTTPS, connect with `ssh worker@<project>-worker` to clone the project repository into `/<project>` (if `--repo` was omitted) and add project-scoped credentials; both `T3` and VS Code place git worktrees under `/<project>.worktrees`.
 

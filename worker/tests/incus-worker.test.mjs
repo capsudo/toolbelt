@@ -147,6 +147,8 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(dockerPlan, /^project_dir=\/demo-app$/m);
   assert.match(dockerPlan, /^worktrees_dir=\/demo-app\.worktrees$/m);
   assert.match(dockerPlan, /^write_ssh_config=true$/m);
+  assert.match(dockerPlan, /^open_ade=false$/m);
+  assert.match(dockerPlan, /^open_ide=false$/m);
   assert.match(dockerPlan, /^repo=none$/m);
 
   const noAuthPlan = execFileSync('bash', [
@@ -180,6 +182,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(provisionScript, /--title '\$\{project_name\}'/);
   assert.match(provisionScript, /'\$\{project_dir\}'/);
   assert.doesNotMatch(provisionScript, /\/home\/worker\/workspace/);
+  assert.match(provisionScript, /env -u ELECTRON_RUN_AS_NODE code --folder-uri "\$vscode_folder_uri"/);
   assert.match(provisionScript, /https:\/\/\$\{tailscale_fqdn\}\/\.well-known\/t3\/environment/);
   assert.match(provisionScript, /t3 auth pairing create/);
   assert.match(provisionScript, /\.pairUrl /);

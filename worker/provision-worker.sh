@@ -21,7 +21,8 @@ default_authkey_file="${HOME}/.config/toolbelt/worker-tailscale-authkey"
 sync_profiles=true
 sync_auth=true
 write_ssh_config=true
-open_pairing_link=false
+open_ade=false
+open_ide=false
 print_plan=false
 
 usage() {
@@ -42,7 +43,8 @@ Options:
   --no-sync-profiles                skip updating incus profiles on the hub before launch
   --no-sync-auth                    skip copying local provider auth tokens and refreshing providers
   --no-ssh-config                   skip writing ~/.ssh/config.d/<project>-worker.conf on the workstation
-  --open                            open the T3 Desktop pairing dialog via t3code://pair
+  --open-ade                        open the T3 Desktop pairing dialog via t3code://pair
+  --open-ide                        open /<project> in VS Code over Remote - SSH
   --print-plan                      validate arguments and print planned values without connecting
   -h, --help                        show this help message
 USAGE
@@ -111,8 +113,12 @@ while [[ $# -gt 0 ]]; do
       write_ssh_config=false
       shift
       ;;
-    --open)
-      open_pairing_link=true
+    --open-ade)
+      open_ade=true
+      shift
+      ;;
+    --open-ide)
+      open_ide=true
       shift
       ;;
     --print-plan)
@@ -192,6 +198,7 @@ esac
 container_name="${project_name}-worker"
 project_dir="/${project_name}"
 worktrees_dir="/${project_name}.worktrees"
+vscode_folder_uri="vscode-remote://ssh-remote+${container_name}${project_dir}"
 
 if [[ -n "$cpu_limit" && ! "$cpu_limit" =~ ^[0-9]+$ ]]; then
   printf 'invalid --cpu value (expected positive integer): %s\n' "$cpu_limit" >&2
@@ -244,9 +251,9 @@ if [[ -n "$authkey_file" && ! -r "$authkey_file" ]]; then
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\nwrite_ssh_config=%s\nrepo=%s\n' \
+  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\nwrite_ssh_config=%s\nopen_ade=%s\nopen_ide=%s\nrepo=%s\n' \
     "$project_name" "$container_name" "$project_dir" "$worktrees_dir" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
-    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "$write_ssh_config" "${repo_url:-none}"
+    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "$write_ssh_config" "$open_ade" "$open_ide" "${repo_url:-none}"
   exit 0
 fi
 
@@ -561,12 +568,6 @@ fi
 encoded_pairing_url="$(printf '%s' "$pairing_url" | jq -sRr @uri)"
 desktop_pair_url="t3code://pair?pairingUrl=${encoded_pairing_url}"
 
-printf 'container: %s\n' "$container_name"
-printf 'project_dir: %s\n' "$project_dir"
-printf 'worktrees_dir: %s\n' "$worktrees_dir"
-if [[ -n "$repo_url" ]]; then
-  printf 'repo: %s\n' "$repo_url"
-fi
 # shellcheck source=worker/worker-ssh-config.sh
 source "${script_directory}/worker-ssh-config.sh"
 
@@ -575,21 +576,36 @@ if [[ "$write_ssh_config" == true ]]; then
   worker_ssh_config_file="$(write_worker_ssh_config "$container_name" "$tailscale_fqdn")"
 fi
 
+printf 'container: %s\n' "$container_name"
+printf 'project_dir: %s\n' "$project_dir"
+printf 'worktrees_dir: %s\n' "$worktrees_dir"
+if [[ -n "$repo_url" ]]; then
+  printf 'repo: %s\n' "$repo_url"
+fi
 printf 'ssh: ssh worker@%s\n' "$tailscale_fqdn"
 if [[ -n "$worker_ssh_config_file" ]]; then
   printf 'ssh_config: %s\n' "$worker_ssh_config_file"
 fi
+printf 'vscode: code --folder-uri %s\n' "$vscode_folder_uri"
 printf 'https: https://%s\n' "$tailscale_fqdn"
 printf 'pairing: %s\n' "$pairing_url"
 printf 'desktop: %s\n' "$desktop_pair_url"
 
-# unset ELECTRON_RUN_AS_NODE so launching t3code-desktop from an Electron shell/agent does not boot Electron in Node mode.
-if [[ "$open_pairing_link" == true ]]; then
+# unset ELECTRON_RUN_AS_NODE so launching Electron desktop apps from an Electron shell/agent does not boot Electron in Node mode.
+if [[ "$open_ade" == true ]]; then
   if command -v xdg-open >/dev/null 2>&1; then
     env -u ELECTRON_RUN_AS_NODE xdg-open "$desktop_pair_url" >/dev/null 2>&1 &
   elif command -v open >/dev/null 2>&1; then
     env -u ELECTRON_RUN_AS_NODE open "$desktop_pair_url"
   else
     printf 'no desktop opener found (xdg-open or open); paste the pairing URL into T3 Desktop manually\n' >&2
+  fi
+fi
+
+if [[ "$open_ide" == true ]]; then
+  if command -v code >/dev/null 2>&1; then
+    env -u ELECTRON_RUN_AS_NODE code --folder-uri "$vscode_folder_uri" >/dev/null 2>&1 &
+  else
+    printf 'no VS Code CLI found (code); open manually with: code --folder-uri %s\n' "$vscode_folder_uri" >&2
   fi
 fi
