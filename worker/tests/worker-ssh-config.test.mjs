@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const workerRoot = fileURLToPath(new URL('..', import.meta.url));
-const helperPath = join(workerRoot, 'worker-ssh-config.sh');
+const scriptsDirectory = fileURLToPath(new URL('../../skills/create-worker/scripts/', import.meta.url));
+const helperPath = join(scriptsDirectory, 'worker-ssh-config.sh');
 
 function runWrite(hostAlias, hostName, sshDir) {
   return spawnSync('bash', [
@@ -198,7 +198,7 @@ test('provision-worker.sh exposes --no-ssh-config in --print-plan', () => {
   delete cleanEnv.HUB_HOST;
 
   const defaultPlan = execFileSync('bash', [
-    join(workerRoot, 'provision-worker.sh'),
+    join(scriptsDirectory, 'provision-worker.sh'),
     'demo',
     '--host', 'hub-host',
     '--print-plan',
@@ -206,7 +206,7 @@ test('provision-worker.sh exposes --no-ssh-config in --print-plan', () => {
   assert.match(defaultPlan, /^write_ssh_config=true$/m);
 
   const disabledPlan = execFileSync('bash', [
-    join(workerRoot, 'provision-worker.sh'),
+    join(scriptsDirectory, 'provision-worker.sh'),
     'demo',
     '--host', 'hub-host',
     '--no-ssh-config',

@@ -7,8 +7,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const workerRoot = fileURLToPath(new URL('..', import.meta.url));
-const helperPath = join(workerRoot, 'worker-vscode-trust.sh');
+const scriptsDirectory = fileURLToPath(new URL('../../skills/create-worker/scripts/', import.meta.url));
+const helperPath = join(scriptsDirectory, 'worker-vscode-trust.sh');
 
 function createStateDb(dbPath, initialValue = null) {
   mkdirSync(dirname(dbPath), { recursive: true });
@@ -225,7 +225,7 @@ printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify
   delete env.HUB_HOST;
 
   const provision = (...extraArgs) => spawnSync('bash', [
-    join(workerRoot, 'provision-worker.sh'),
+    join(scriptsDirectory, 'provision-worker.sh'),
     'demo',
     '--host', 'mock-hub',
     '--no-sync-profiles',
@@ -277,7 +277,7 @@ printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify
 test('provision-worker.sh --print-plan reflects renamed --open-ade, --open-ide, --no-vscode-trust, and rejects reserved root names', () => {
   const cleanEnv = { ...process.env };
   delete cleanEnv.HUB_HOST;
-  const script = join(workerRoot, 'provision-worker.sh');
+  const script = join(scriptsDirectory, 'provision-worker.sh');
 
   const plan = execFileSync('bash', [
     script,

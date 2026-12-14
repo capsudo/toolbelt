@@ -3,7 +3,7 @@
 set -euo pipefail
 
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-profiles_directory="${script_directory}/profiles"
+profiles_directory="${script_directory}/../skills/create-worker/profiles"
 nix_directory="${script_directory}/nix"
 
 hub_host="${HUB_HOST:-}"

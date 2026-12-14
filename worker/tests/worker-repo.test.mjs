@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const workerRoot = fileURLToPath(new URL('..', import.meta.url));
+const scriptsDirectory = fileURLToPath(new URL('../../skills/create-worker/scripts/', import.meta.url));
 const workerPublicKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl';
 
 function writeExecutable(filePath, content) {
@@ -85,7 +85,7 @@ process.stdout.write('{"label":"toolbelt-worker"}\\n');
   const result = spawnSync(
     'bash',
     [
-      join(workerRoot, 'provision-worker.sh'),
+      join(scriptsDirectory, 'provision-worker.sh'),
       ...projectArgs,
       '--host', 'mock-hub',
       '--no-sync-profiles',
@@ -109,7 +109,7 @@ process.stdout.write('{"label":"toolbelt-worker"}\\n');
 test('worker-repo.sh normalizes --repo slugs and URLs, derives project names, and rejects invalid values', () => {
   const cleanEnv = { ...process.env };
   delete cleanEnv.HUB_HOST;
-  const script = join(workerRoot, 'provision-worker.sh');
+  const script = join(scriptsDirectory, 'provision-worker.sh');
   const plan = (...args) => execFileSync('bash', [script, '--host', 'hub-host', ...args, '--print-plan'], { encoding: 'utf8', env: cleanEnv });
 
   // github slug derives project name and expands to a clone URL.

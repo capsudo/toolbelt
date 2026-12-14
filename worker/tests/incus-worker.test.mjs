@@ -8,10 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { applyT3Settings, defaultSettings } from '../nix/apply-t3-settings.mjs';
 
 const workerRoot = fileURLToPath(new URL('..', import.meta.url));
+const skillRoot = fileURLToPath(new URL('../../skills/create-worker/', import.meta.url));
+const provisionScriptPath = join(skillRoot, 'scripts/provision-worker.sh');
 const read = relativePath => readFileSync(join(workerRoot, relativePath), 'utf8');
 
 test('worker incus profile enforces isolated UID/GID, quotas, TUN, and bridge isolation without host mounts', () => {
-  const profile = JSON.parse(read('profiles/worker.json'));
+  const profile = JSON.parse(readFileSync(join(skillRoot, 'profiles/worker.json'), 'utf8'));
   assert.equal(profile.config['security.idmap.isolated'], 'true');
   assert.equal(profile.config['limits.cpu'], '2');
   assert.equal(profile.config['limits.memory'], '1536MiB');
@@ -32,7 +34,7 @@ test('worker incus profile enforces isolated UID/GID, quotas, TUN, and bridge is
 });
 
 test('worker-docker add-on enables nested docker and syscall intercepts without extra devices', () => {
-  const profile = JSON.parse(read('profiles/worker-docker.json'));
+  const profile = JSON.parse(readFileSync(join(skillRoot, 'profiles/worker-docker.json'), 'utf8'));
   assert.equal(profile.config['security.nesting'], 'true');
   assert.equal(profile.config['security.syscalls.intercept.mknod'], 'true');
   assert.equal(profile.config['security.syscalls.intercept.setxattr'], 'true');
@@ -122,11 +124,11 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   const cleanEnv = { ...process.env };
   delete cleanEnv.HUB_HOST;
 
-  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+  assert.throws(() => execFileSync('bash', [provisionScriptPath, 'demo', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
   assert.throws(() => execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
 
   const dockerPlan = execFileSync('bash', [
-    join(workerRoot, 'provision-worker.sh'),
+    provisionScriptPath,
     'demo-app',
     '--host', 'hub-host',
     '--docker',
@@ -153,7 +155,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(dockerPlan, /^repo=none$/m);
 
   const noAuthPlan = execFileSync('bash', [
-    join(workerRoot, 'provision-worker.sh'),
+    provisionScriptPath,
     'demo-app',
     '--host', 'hub-host',
     '--no-sync-auth',
@@ -161,15 +163,15 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   ], { encoding: 'utf8', env: cleanEnv });
   assert.match(noAuthPlan, /^sync_auth=false$/m);
 
-  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'Bad_Name', '--host', 'hub-host', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
-  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--host', 'hub-host', '--memory', 'bad', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+  assert.throws(() => execFileSync('bash', [provisionScriptPath, 'Bad_Name', '--host', 'hub-host', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+  assert.throws(() => execFileSync('bash', [provisionScriptPath, 'demo', '--host', 'hub-host', '--memory', 'bad', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
 
   const templatePlan = execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--host', 'hub-host', '--docker', '--print-plan'], { encoding: 'utf8', env: cleanEnv });
   assert.match(templatePlan, /^host=hub-host$/m);
   assert.match(templatePlan, /^flake_target=worker-docker$/m);
   assert.match(templatePlan, /^image_alias=toolbelt-worker-docker$/m);
 
-  const provisionScript = read('provision-worker.sh');
+  const provisionScript = readFileSync(provisionScriptPath, 'utf8');
   assert.match(provisionScript, /default_authkey_file="\$\{HOME\}\/\.config\/toolbelt\/worker-tailscale-authkey"/);
   assert.match(provisionScript, /--authkey=file:\/run\/tailscale-authkey/);
   assert.match(provisionScript, /trap .*rm -f \/run\/tailscale-authkey.* EXIT/);
@@ -210,5 +212,5 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(buildScript, /rm -rf \/var\/lib\/tailscale\/\* \/etc\/ssh\/ssh_host_\* \/home\/worker\/\.ssh\/authorized_keys \/home\/worker\/\.t3\/\*/);
 
   assert.throws(() => execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--host', 'hub-host', '--ssh-config', '/nonexistent/ssh-config', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
-  assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--host', 'hub-host', '--ssh-config', '/nonexistent/ssh-config', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
+  assert.throws(() => execFileSync('bash', [provisionScriptPath, 'demo', '--host', 'hub-host', '--ssh-config', '/nonexistent/ssh-config', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
 });

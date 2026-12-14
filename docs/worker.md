@@ -25,8 +25,8 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 |  |  |
 | --- | --- |
-| [worker.json](../worker/profiles/worker.json) | profile base container hardware limits (vCPU, RAM, UID/GID map...) |
-| [worker-docker.json](../worker/profiles/worker-docker.json) | add-on profile<sup>[1]</sup> enabling nested unprivileged docker. |
+| [worker.json](../skills/create-worker/profiles/worker.json) | profile base container hardware limits (vCPU, RAM, UID/GID map...) |
+| [worker-docker.json](../skills/create-worker/profiles/worker-docker.json) | add-on profile<sup>[1]</sup> enabling nested unprivileged docker. |
 | [flake.nix](../worker/nix/flake.nix) | Declares inputs and defines `worker` and `worker-docker` nixos outputs. |
 | [nixos.nix](../worker/nix/nixos.nix) | System-level nixos config (`tailscaled`, key-only `sshd`, firewall, `worker` user, base packages). |
 | [hm.nix](../worker/nix/hm.nix) | Home Manager config (`T3` server, coding agents, `toolbelt` modules, and `t3-server` user service). |
@@ -42,7 +42,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | --- | --- |
 | [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) | Merges managed `toolbelt` `T3` model and provider settings into saved `T3` settings<sup>[1]</sup>. |
 | [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `toolbelt-worker` (and optional `toolbelt-worker-docker`) nixos image on the hub. |
-| [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker`, enables HTTPS, and prints a `T3` pairing link. |
+| [provision-worker.sh](../skills/create-worker/scripts/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker`, enables HTTPS, and prints a `T3` pairing link. |
 
 [1] before `t3-server` starts, preserving unmanaged fields.<br/>
 
@@ -50,7 +50,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 ## How it works
 
 0. A local nixos template image (`toolbelt-worker`) is built on the hub with `nixos-rebuild switch` and saved via `incus publish`<sup>[1]</sup>.
-1. workstation creates incus `<project>-worker` container on the hub over SSH via [provisionning script](../worker/provision-worker.sh)<sup>[Z]</sup>.
+1. workstation creates incus `<project>-worker` container on the hub over SSH via [provisionning script](../skills/create-worker/scripts/provision-worker.sh)<sup>[Z]</sup>.
 2. Each container has source code in `/<project>` and git worktrees in `/<project>.worktrees` inside the container.
 3. workstation pairs/connects to this T3 server (over Tailscale HTTPS).
 4. container's T3 server controls coding agents working on `/<project>`.

@@ -28,7 +28,7 @@ test('create-worker skill remains readable through a Home Manager skill symlink'
   assert.match(readFileSync(join(installed, 'SKILL.md'), 'utf8'), /^name: create-worker$/m);
 
   const plan = execFileSync('bash', [
-    join(repoRoot, 'worker/provision-worker.sh'),
+    join(installed, 'scripts/provision-worker.sh'),
     'nax-settings',
     '--host', 'hub-host',
     '--print-plan',
@@ -39,7 +39,7 @@ test('create-worker skill remains readable through a Home Manager skill symlink'
   assert.match(plan, /^profiles=worker$/m);
 
   const repoPlan = execFileSync('bash', [
-    join(repoRoot, 'worker/provision-worker.sh'),
+    join(installed, 'scripts/provision-worker.sh'),
     '--repo', 'capsudo/nax-settings',
     '--host', 'hub-host',
     '--print-plan',
