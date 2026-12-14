@@ -58,6 +58,7 @@ Optional flags:
 - `--ssh-key <path>`: authorize a specific public key for `worker` (defaults to `~/.ssh/id_ed25519.pub`, `~/.ssh/id_rsa.pub`, or `ssh-add -L`).
 - `--tailscale-authkey-file <path>`: override the default `~/.config/toolbelt/worker-tailscale-authkey` path (or set `TAILSCALE_AUTHKEY`).
 - `--no-ssh-config`: skip writing `~/.ssh/config.d/<project>-worker.conf` on the workstation.
+- `--no-vscode-trust`: skip adding `/<project>` and `/<project>.worktrees` to VS Code Workspace Trust in `state.vscdb`.
 - `--open-ade`: open the `T3` Desktop pairing dialog via `t3code://pair`.
 - `--open-ide`: open `/<project>` directly in VS Code via `code --folder-uri`.
 

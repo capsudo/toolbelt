@@ -1,0 +1,177 @@
+# Workstation VS Code Workspace Trust helper sourced by provision-worker.sh.
+
+# add remote SSH folder paths as trusted in VS Code globalStorage/state.vscdb.
+# Note: VS Code loads state.vscdb into memory at startup, so changes take effect immediately when closed or after a restart.
+write_worker_vscode_trust() {
+  local host_alias="$1"
+  local project_dir="$2"
+  local worktrees_dir="$3"
+  local state_db="${4:-${VSCODE_STATE_DB:-}}"
+  local host_pattern='^[a-z0-9][a-z0-9-]{0,62}$'
+  local path_pattern='^/[A-Za-z0-9._/-]+$'
+  local dotdot_pattern='(^|/)\.\.(/|$)'
+
+  if [[ -z "$host_alias" || ! "$host_alias" =~ $host_pattern ]]; then
+    printf 'invalid SSH host alias: %s\n' "$host_alias" >&2
+    return 1
+  fi
+
+  local target_path
+  for target_path in "$project_dir" "$worktrees_dir"; do
+    if [[ -z "$target_path" || "$target_path" == "/" || ! "$target_path" =~ $path_pattern || "$target_path" =~ $dotdot_pattern ]]; then
+      printf 'invalid remote trust path: %s\n' "$target_path" >&2
+      return 1
+    fi
+  done
+
+  if [[ -z "$state_db" ]]; then
+    if [[ "$(uname -s)" == "Darwin" ]]; then
+      state_db="${HOME}/Library/Application Support/Code/User/globalStorage/state.vscdb"
+    else
+      state_db="${XDG_CONFIG_HOME:-${HOME}/.config}/Code/User/globalStorage/state.vscdb"
+    fi
+  fi
+
+  # do not create a partial state.vscdb when VS Code has not initialized its database yet.
+  if [[ ! -f "$state_db" ]]; then
+    printf 'warning: VS Code state database not found at %s; skipping Workspace Trust update\n' "$state_db" >&2
+    return 0
+  fi
+
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$state_db" "$host_alias" "$project_dir" "$worktrees_dir" <<'PY'
+import json
+import sqlite3
+import sys
+
+db_path, host_alias, project_dir, worktrees_dir = sys.argv[1:5]
+key = "content.trust.model.key"
+authority = f"ssh-remote+{host_alias}"
+
+conn = sqlite3.connect(db_path, timeout=5.0)
+try:
+    cur = conn.cursor()
+    row = cur.execute("SELECT value FROM ItemTable WHERE key = ?", (key,)).fetchone()
+    if row and row[0]:
+        data = json.loads(row[0])
+        if not isinstance(data, dict):
+            data = {}
+    else:
+        data = {}
+
+    entries = data.get("uriTrustInfo")
+    if not isinstance(entries, list):
+        entries = []
+        data["uriTrustInfo"] = entries
+
+    changed = False
+    for target_path in (project_dir, worktrees_dir):
+        matched = None
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            uri = entry.get("uri")
+            if not isinstance(uri, dict):
+                continue
+            if (
+                uri.get("scheme") == "vscode-remote"
+                and str(uri.get("authority", "")).lower() == authority.lower()
+                and uri.get("path") == target_path
+            ):
+                matched = entry
+                break
+
+        if matched is not None:
+            if matched.get("trusted") is not True:
+                matched["trusted"] = True
+                changed = True
+        else:
+            entries.append({
+                "uri": {
+                    "$mid": 1,
+                    "path": target_path,
+                    "scheme": "vscode-remote",
+                    "authority": authority,
+                },
+                "trusted": True,
+            })
+            changed = True
+
+    if changed:
+        cur.execute(
+            "INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)",
+            (key, json.dumps(data, separators=(",", ":"))),
+        )
+        conn.commit()
+finally:
+    conn.close()
+PY
+  elif command -v node >/dev/null 2>&1; then
+    node --no-warnings - "$state_db" "$host_alias" "$project_dir" "$worktrees_dir" <<'JS'
+const { DatabaseSync } = require('node:sqlite');
+
+const [dbPath, hostAlias, projectDir, worktreesDir] = process.argv.slice(2);
+const key = 'content.trust.model.key';
+const authority = `ssh-remote+${hostAlias}`;
+
+const db = new DatabaseSync(dbPath, { timeout: 5000 });
+try {
+  const row = db.prepare('SELECT value FROM ItemTable WHERE key = ?').get(key);
+  let data = {};
+  if (row && row.value) {
+    const parsed = JSON.parse(row.value);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      data = parsed;
+    }
+  }
+  if (!Array.isArray(data.uriTrustInfo)) {
+    data.uriTrustInfo = [];
+  }
+
+  let changed = false;
+  for (const targetPath of [projectDir, worktreesDir]) {
+    const matched = data.uriTrustInfo.find(entry => {
+      if (!entry || typeof entry !== 'object' || !entry.uri || typeof entry.uri !== 'object') {
+        return false;
+      } else {
+        return (
+          entry.uri.scheme === 'vscode-remote' &&
+          String(entry.uri.authority || '').toLowerCase() === authority.toLowerCase() &&
+          entry.uri.path === targetPath
+        );
+      }
+    });
+
+    if (matched) {
+      if (matched.trusted !== true) {
+        matched.trusted = true;
+        changed = true;
+      }
+    } else {
+      data.uriTrustInfo.push({
+        uri: {
+          $mid: 1,
+          path: targetPath,
+          scheme: 'vscode-remote',
+          authority,
+        },
+        trusted: true,
+      });
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    db.prepare('INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)').run(key, JSON.stringify(data));
+  }
+} finally {
+  db.close();
+}
+JS
+  else
+    printf 'warning: neither python3 nor node is available; skipping VS Code Workspace Trust update for %s\n' "$state_db" >&2
+    return 0
+  fi
+
+  printf '%s\n' "$state_db"
+}
