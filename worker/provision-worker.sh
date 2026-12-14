@@ -370,15 +370,46 @@ if [[ -z "$tailscale_fqdn" ]]; then
   exit 1
 fi
 
-# wait for the loopback T3 Code server inside the container before exposing it via Tailscale Serve.
-ssh_hub "incus exec '${container_name}' -- sh -eu -c '
+wait_for_t3_server() {
+  ssh_hub "incus exec '${container_name}' -- sh -eu -c '
+    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
+    for _ in \$(seq 1 60); do
+      if curl --silent --fail --max-time 2 http://127.0.0.1:3773/ >/dev/null 2>&1; then exit 0; fi
+      sleep 1
+    done
+    exit 1
+  '"
+}
+
+# wait for the loopback T3 Code server inside the container before configuring its label and exposing it via Tailscale Serve.
+wait_for_t3_server
+
+# set PRETTY_HOSTNAME in /etc/machine-info so T3 reports the worker as <project>-worker instead of the NixOS default hostname.
+label_changed="$(ssh_hub "incus exec '${container_name}' -- sh -eu -c '
   export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
-  for _ in \$(seq 1 60); do
-    if curl --silent --fail --max-time 2 http://127.0.0.1:3773/ >/dev/null 2>&1; then exit 0; fi
-    sleep 1
-  done
-  exit 1
-'"
+  target=/etc/machine-info
+  desired=\"PRETTY_HOSTNAME=${container_name}\"
+  if [ -f \"\$target\" ] && grep -Fxq \"\$desired\" \"\$target\"; then
+    printf no
+    exit 0
+  fi
+  tmp=\"\$target.tmp.\$\$\"
+  trap \"rm -f \$tmp\" EXIT
+  if [ -f \"\$target\" ]; then
+    grep -v \"^PRETTY_HOSTNAME=\" \"\$target\" > \"\$tmp\" || true
+  fi
+  printf \"%s\\n\" \"\$desired\" >> \"\$tmp\"
+  chmod 0644 \"\$tmp\"
+  mv -f \"\$tmp\" \"\$target\"
+  printf yes
+'")"
+
+# restart t3-server when the label changed because T3 caches the environment label at server startup.
+if [[ "$label_changed" == "yes" ]]; then
+  ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker --env XDG_RUNTIME_DIR=/run/user/1000 --env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '${container_name}' -- \
+    /run/current-system/sw/bin/systemctl --user restart t3-server.service"
+  wait_for_t3_server
+fi
 
 # expose the loopback T3 server over Tailscale HTTPS on port 443.
 ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale serve --bg --https=443 http://127.0.0.1:3773" >/dev/null

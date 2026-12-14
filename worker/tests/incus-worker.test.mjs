@@ -64,6 +64,7 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(flake, /worker = mkWorkerSystem \[ \];/);
   assert.match(flake, /worker-docker = mkWorkerSystem \[ \.\/docker\.nix \];/);
 
+  assert.match(nixos, /hostName = "";/);
   assert.match(nixos, /services\.tailscale = \{/);
   assert.match(nixos, /services\.openssh = \{/);
   assert.match(nixos, /interfaces\.tailscale0\.allowedTCPPorts = \[ 22 443 \];/);
@@ -157,6 +158,9 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(provisionScript, /trap .*rm -f \/run\/tailscale-authkey.* EXIT/);
   assert.match(provisionScript, /--advertise-tags=tag:worker/);
   assert.match(provisionScript, /tailscale serve --bg --https=443 http:\/\/127\.0\.0\.1:3773/);
+  assert.match(provisionScript, /PRETTY_HOSTNAME=\$\{container_name\}/);
+  assert.match(provisionScript, /\/etc\/machine-info/);
+  assert.match(provisionScript, /systemctl --user restart t3-server\.service/);
   assert.match(provisionScript, /t3 project add/);
   assert.match(provisionScript, /--title '\$\{project_name\}'/);
   assert.match(provisionScript, /\/home\/worker\/workspace/);

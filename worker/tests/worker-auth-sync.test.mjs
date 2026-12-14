@@ -71,6 +71,8 @@ if (remoteCmd.includes("incus info '")) {
   process.stdout.write(JSON.stringify({ BackendState: 'Running', Self: { DNSName: 'demo-worker.tailnet.ts.net.' } }) + '\\n');
 } else if (remoteCmd.includes('t3 auth pairing create')) {
   process.stdout.write(JSON.stringify({ pairUrl: 'https://demo-worker.tailnet.ts.net/pair?token=demo-pair' }) + '\\n');
+} else if (remoteCmd.includes('/etc/machine-info')) {
+  process.stdout.write((process.env.MOCK_LABEL_CHANGED ?? 'no') + '\\n');
 } else if (remoteCmd.includes('t3 project add')) {
   if (process.env.MOCK_PROJECT_ADD_MODE === 'exists') {
     process.stderr.write("ERROR: ProjectAlreadyExistsError: An active project already exists for '/home/worker/workspace'.\\n");
@@ -124,6 +126,7 @@ process.exit(1);
     ...(options.t3CodeHome ? { T3CODE_HOME: options.t3CodeHome } : {}),
     ...(options.mockRefreshFail ? { MOCK_REFRESH_FAIL: '1' } : {}),
     ...(options.mockProjectAddMode ? { MOCK_PROJECT_ADD_MODE: options.mockProjectAddMode } : {}),
+    ...(options.mockLabelChanged !== undefined ? { MOCK_LABEL_CHANGED: options.mockLabelChanged } : {}),
   };
   delete env.HUB_HOST;
   if (!options.t3CodeHome) delete env.T3CODE_HOME;
@@ -275,4 +278,36 @@ test('provision-worker.sh registers the worker T3 project idempotently and fails
   assert.notEqual(failed.status, 0);
   assert.match(failed.stderr, /failed to register T3 project demo in demo-worker/);
   assert.match(failed.stderr, /simulated project add failure/);
+});
+
+test('provision-worker.sh sets PRETTY_HOSTNAME in /etc/machine-info and restarts t3-server only when it changes', t => {
+  const extractShBody = remoteCmd => {
+    const match = remoteCmd.match(/-- sh -eu -c '([\s\S]*)'$/);
+    assert.ok(match, `expected sh -eu -c payload in: ${remoteCmd}`);
+    return match[1];
+  };
+
+  const changed = runProvisionWithMocks(t, {
+    extraArgs: ['--no-sync-auth'],
+    mockLabelChanged: 'yes',
+  });
+  assert.equal(changed.status, 0, changed.stderr);
+  const labelCall = changed.calls.find(c => c.remoteCmd.includes('/etc/machine-info'));
+  assert.ok(labelCall, 'expected SSH call setting /etc/machine-info');
+  assert.match(labelCall.remoteCmd, /PRETTY_HOSTNAME=demo-worker/);
+  assert.equal(spawnSync('sh', ['-n'], { input: extractShBody(labelCall.remoteCmd), encoding: 'utf8' }).status, 0);
+
+  const restartCall = changed.calls.find(c => c.remoteCmd.includes('systemctl --user restart t3-server.service'));
+  assert.ok(restartCall, 'expected t3-server restart when PRETTY_HOSTNAME changed');
+  assert.match(restartCall.remoteCmd, /--user 1000 --group 100 --env HOME=\/home\/worker --env XDG_RUNTIME_DIR=\/run\/user\/1000/);
+
+  const waitCallsAfterChange = changed.calls.filter(c => c.remoteCmd.includes('http://127.0.0.1:3773/') && !c.remoteCmd.includes('tailscale serve'));
+  assert.equal(waitCallsAfterChange.length, 2, 'expected readiness wait before and after restarting t3-server');
+
+  const unchanged = runProvisionWithMocks(t, {
+    extraArgs: ['--no-sync-auth'],
+    mockLabelChanged: 'no',
+  });
+  assert.equal(unchanged.status, 0, unchanged.stderr);
+  assert.equal(unchanged.calls.some(c => c.remoteCmd.includes('systemctl --user restart t3-server.service')), false);
 });

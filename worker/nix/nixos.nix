@@ -18,6 +18,8 @@
 
   # use DHCP on incusbr0 and allow inbound SSH and HTTPS only over tailscale0.
   networking = {
+    # leave hostName empty so the container inherits its Incus name (<project>-worker) instead of defaulting to "nixos".
+    hostName = "";
     useDHCP = lib.mkDefault true;
     firewall = {
       enable = true;
