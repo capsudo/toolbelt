@@ -409,8 +409,16 @@ label_changed="$(ssh_hub "incus exec '${container_name}' -- sh -eu -c '
   printf yes
 '")"
 
-# restart t3-server when the label changed because T3 caches the environment label at server startup.
-if [[ "$label_changed" == "yes" ]]; then
+# reset any baked-in T3 identity on brand-new containers (and restart t3-server when identity or label changed).
+if [[ "$exists" == "no" ]]; then
+  ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker --env XDG_RUNTIME_DIR=/run/user/1000 --env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '${container_name}' -- sh -eu -c '
+    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
+    systemctl --user stop t3-server.service
+    rm -rf /home/worker/.t3/userdata/environment-id /home/worker/.t3/userdata/anonymous-id /home/worker/.t3/userdata/secrets /home/worker/.t3/userdata/server-runtime.json /home/worker/.t3/userdata/statev2.sqlite*
+    systemctl --user start t3-server.service
+  '"
+  wait_for_t3_server
+elif [[ "$label_changed" == "yes" ]]; then
   ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker --env XDG_RUNTIME_DIR=/run/user/1000 --env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '${container_name}' -- \
     /run/current-system/sw/bin/systemctl --user restart t3-server.service"
   wait_for_t3_server

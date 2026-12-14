@@ -161,6 +161,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(provisionScript, /PRETTY_HOSTNAME=\$\{container_name\}/);
   assert.match(provisionScript, /\/etc\/machine-info/);
   assert.match(provisionScript, /systemctl --user restart t3-server\.service/);
+  assert.match(provisionScript, /\/home\/worker\/\.t3\/userdata\/environment-id/);
   assert.match(provisionScript, /t3 project add/);
   assert.match(provisionScript, /--title '\$\{project_name\}'/);
   assert.match(provisionScript, /\/home\/worker\/workspace/);
@@ -182,6 +183,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(buildScript, /limits\.memory\.enforce=soft/);
   assert.match(buildScript, /--option max-jobs 1/);
   assert.match(buildScript, /--option cores 1/);
+  assert.match(buildScript, /rm -rf \/var\/lib\/tailscale\/\* \/etc\/ssh\/ssh_host_\* \/home\/worker\/\.ssh\/authorized_keys \/home\/worker\/\.t3\/\*/);
 
   assert.throws(() => execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--host', 'hub-host', '--ssh-config', '/nonexistent/ssh-config', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
   assert.throws(() => execFileSync('bash', [join(workerRoot, 'provision-worker.sh'), 'demo', '--host', 'hub-host', '--ssh-config', '/nonexistent/ssh-config', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));

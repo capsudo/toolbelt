@@ -64,7 +64,7 @@ const remoteCmd = args[args.length - 1] || '';
 fs.appendFileSync(${JSON.stringify(logFile)}, JSON.stringify({ args, remoteCmd, stdin }) + '\\n');
 
 if (remoteCmd.includes("incus info '")) {
-  process.stdout.write('yes\\n');
+  process.stdout.write((process.env.MOCK_CONTAINER_EXISTS ?? 'yes') + '\\n');
 } else if (remoteCmd.includes("incus list '") && remoteCmd.includes('-c s --format csv')) {
   process.stdout.write('RUNNING\\n');
 } else if (remoteCmd.includes('tailscale status --json')) {
@@ -147,6 +147,7 @@ process.exit(1);
     ...(options.mockProjectAddMode ? { MOCK_PROJECT_ADD_MODE: options.mockProjectAddMode } : {}),
     ...(options.mockLabelChanged !== undefined ? { MOCK_LABEL_CHANGED: options.mockLabelChanged } : {}),
     ...(options.mockCurlFailCount !== undefined ? { MOCK_CURL_FAIL_COUNT: String(options.mockCurlFailCount) } : {}),
+    ...(options.mockContainerExists !== undefined ? { MOCK_CONTAINER_EXISTS: options.mockContainerExists } : {}),
   };
   delete env.HUB_HOST;
   if (!options.t3CodeHome) delete env.T3CODE_HOME;
@@ -355,4 +356,33 @@ test('provision-worker.sh warms up the Tailscale HTTPS endpoint before pairing a
   assert.notEqual(unreachable.status, 0);
   assert.match(unreachable.stderr, /T3 HTTPS endpoint did not become ready: https:\/\/demo-worker\.tailnet\.ts\.net\/\.well-known\/t3\/environment/);
   assert.equal(unreachable.calls.some(c => c.remoteCmd.includes('t3 auth pairing create')), false);
+});
+
+test('provision-worker.sh resets baked T3 identity only on newly created containers', t => {
+  const extractShBody = remoteCmd => {
+    const match = remoteCmd.match(/-- sh -eu -c '([\s\S]*)'$/);
+    assert.ok(match, `expected sh -eu -c payload in: ${remoteCmd}`);
+    return match[1];
+  };
+
+  const fresh = runProvisionWithMocks(t, {
+    extraArgs: ['--no-sync-auth'],
+    mockContainerExists: 'no',
+    mockLabelChanged: 'yes',
+  });
+  assert.equal(fresh.status, 0, fresh.stderr);
+  const resetCall = fresh.calls.find(c => c.remoteCmd.includes('/home/worker/.t3/userdata/environment-id'));
+  assert.ok(resetCall, 'expected fresh container to reset baked T3 identity');
+  assert.match(resetCall.remoteCmd, /systemctl --user stop t3-server\.service/);
+  assert.match(resetCall.remoteCmd, /systemctl --user start t3-server\.service/);
+  assert.equal(spawnSync('sh', ['-n'], { input: extractShBody(resetCall.remoteCmd), encoding: 'utf8' }).status, 0);
+  assert.equal(fresh.calls.some(c => c.remoteCmd.includes('systemctl --user restart t3-server.service')), false);
+
+  const existing = runProvisionWithMocks(t, {
+    extraArgs: ['--no-sync-auth'],
+    mockContainerExists: 'yes',
+    mockLabelChanged: 'no',
+  });
+  assert.equal(existing.status, 0, existing.stderr);
+  assert.equal(existing.calls.some(c => c.remoteCmd.includes('/home/worker/.t3/userdata/environment-id')), false);
 });

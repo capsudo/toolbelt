@@ -195,7 +195,8 @@ ssh_hub "set -euo pipefail
       --option max-jobs 1 \
       --option cores 1
     nix-collect-garbage -d
-    rm -rf /var/lib/tailscale/* /etc/ssh/ssh_host_* /home/worker/.ssh/authorized_keys /home/worker/.t3/userdata/statev2.sqlite*
+    systemctl stop user@1000.service 2>/dev/null || true
+    rm -rf /var/lib/tailscale/* /etc/ssh/ssh_host_* /home/worker/.ssh/authorized_keys /home/worker/.t3/*
     truncate -s 0 /etc/machine-id
   '
   incus stop '${builder_name}'
