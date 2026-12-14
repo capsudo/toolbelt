@@ -14,6 +14,8 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.match(skill, /worker\/build-template\.sh/);
   assert.match(skill, /worker\/provision-worker\.sh/);
   assert.match(skill, /--repo/);
+  assert.match(skill, /private key stays in the worker/);
+  assert.match(skill, /--no-deploy-key/);
   assert.match(skill, /tag:worker/);
   assert.doesNotMatch(skill, /gh codespace|pcloud:codesync|netcup/i);
 });
@@ -43,5 +45,6 @@ test('create-worker skill remains readable through a Home Manager skill symlink'
     '--print-plan',
   ], { encoding: 'utf8' });
   assert.match(repoPlan, /^container=nax-settings-worker$/m);
-  assert.match(repoPlan, /^repo=https:\/\/github\.com\/capsudo\/nax-settings\.git$/m);
+  assert.match(repoPlan, /^repo=git@github\.com:capsudo\/nax-settings\.git$/m);
+  assert.match(repoPlan, /^github_deploy_key=capsudo\/nax-settings$/m);
 });

@@ -8,6 +8,8 @@ profiles_directory="${script_directory}/profiles"
 project_name=""
 repo_input=""
 repo_url=""
+github_deploy_key=true
+github_repository=""
 hub_host="${HUB_HOST:-}"
 ssh_config="${SSH_CONFIG:-}"
 enable_docker=false
@@ -33,7 +35,8 @@ Usage: provision-worker.sh [<project>] [options]
 Options:
   --host <ssh-host>                 hub SSH host alias (or set HUB_HOST)
   --ssh-config <path>               SSH config file passed via ssh -F (or set SSH_CONFIG)
-  --repo <url-or-slug>              clone repository into /<project> (OWNER/REPO or git URL); derives <project> when omitted
+  --repo <url-or-slug>              clone into /<project> (derived from repo if omitted); github.com uses a write deploy key
+  --no-deploy-key                   skip deploy-key setup (OWNER/REPO uses HTTPS for new clones)
   --docker                          attach worker-docker profile and use toolbelt-worker-docker image
   --image <alias>                   override local incus template image alias
   --cpu <limit>                     override limits.cpu for this project container
@@ -68,6 +71,10 @@ while [[ $# -gt 0 ]]; do
       if [[ $# -lt 2 ]]; then printf 'missing value for --repo\n' >&2; exit 1; fi
       repo_input="$2"
       shift 2
+      ;;
+    --no-deploy-key)
+      github_deploy_key=false
+      shift
       ;;
     --docker)
       enable_docker=true
@@ -170,6 +177,9 @@ if [[ -n "$repo_input" ]]; then
     printf 'invalid --repo value (use OWNER/REPO or a git HTTPS/SSH URL): %s\n' "$repo_input" >&2
     exit 1
   fi
+  if [[ "$github_deploy_key" == true ]] && github_repository="$(github_repository_from_url "$repo_url")"; then
+    repo_url="git@github.com:${github_repository}.git"
+  fi
 fi
 
 # derive the project slug from --repo when no positional project name is supplied.
@@ -257,9 +267,9 @@ if [[ -n "$authkey_file" && ! -r "$authkey_file" ]]; then
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\nwrite_ssh_config=%s\nwrite_vscode_trust=%s\nopen_ade=%s\nopen_ide=%s\nrepo=%s\n' \
+  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\nwrite_ssh_config=%s\nwrite_vscode_trust=%s\nopen_ade=%s\nopen_ide=%s\nrepo=%s\ngithub_deploy_key=%s\n' \
     "$project_name" "$container_name" "$project_dir" "$worktrees_dir" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
-    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "$write_ssh_config" "$write_vscode_trust" "$open_ade" "$open_ide" "${repo_url:-none}"
+    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "$write_ssh_config" "$write_vscode_trust" "$open_ade" "$open_ide" "${repo_url:-none}" "${github_repository:-none}"
   exit 0
 fi
 
@@ -276,6 +286,11 @@ fi
 
 if ! command -v curl >/dev/null 2>&1; then
   printf 'required command is missing: curl\n' >&2
+  exit 1
+fi
+
+if [[ -n "$github_repository" ]] && ! command -v gh >/dev/null 2>&1; then
+  printf 'required command is missing: gh (install and sign in on the workstation, or pass --no-deploy-key)\n' >&2
   exit 1
 fi
 
@@ -524,7 +539,10 @@ if [[ "$sync_auth" == true ]]; then
 fi
 
 if [[ -n "$repo_url" ]]; then
-  clone_or_verify_worker_repo
+  if [[ -n "$github_repository" ]]; then
+    register_worker_deploy_key
+  fi
+  clone_or_verify_worker_repo clone
 fi
 
 # register /<project> as a T3 project named after the project slug when missing.

@@ -40,6 +40,18 @@ resolve_repo_url() {
   return 1
 }
 
+# extract OWNER/REPO only for github.com URLs that can use the standard SSH endpoint.
+github_repository_from_url() {
+  local url="${1%.git}"
+  local pattern='^(https://github\.com/|git@github\.com:|ssh://git@github\.com(:22)?/)([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$'
+
+  if [[ "$url" =~ $pattern && "${BASH_REMATCH[3]}" != . && "${BASH_REMATCH[4]}" != . ]]; then
+    printf '%s/%s' "${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}"
+  else
+    return 1
+  fi
+}
+
 derive_project_name_from_repo() {
   local url="$1"
   local trimmed="${url%/}"
@@ -54,27 +66,111 @@ derive_project_name_from_repo() {
 
 # clone --repo into /<project> on first run, or verify the existing checkout origin on reuse.
 # Note: the repository URL is piped over stdin so remote shell layers never interpret URL characters.
+# Note: prepare-key checks the workspace before returning a public key; clone runs after registration.
 clone_or_verify_worker_repo() {
-  printf '%s\n' "$repo_url" | ssh_hub_stdin "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- sh -eu -c '
+  local mode="$1" key_repository
+  key_repository="$(printf '%s' "$github_repository" | tr '[:upper:]' '[:lower:]')"
+  printf '%s\n' "$mode" "$repo_url" "$key_repository" | ssh_hub_stdin "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- sh -eu -c '
     export PATH=/etc/profiles/per-user/worker/bin:/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
+    IFS= read -r mode
     IFS= read -r repo_url
+    IFS= read -r github_repository
     workspace=${project_dir}
     normalize_repo() {
       printf \"%s\" \"\$1\" | tr \"[:upper:]\" \"[:lower:]\" | sed -E -e \"s|^[a-z][a-z0-9+.-]*://([^/@]+@)?||\" -e \"s|^[^/@:]+@([^:/]+):|\\1/|\" -e \"s|^([^/:]+):[0-9]+/|\\1/|\" -e \"s|/+\\$||\" -e \"s|\\.git\\$||\"
     }
+    checkout_exists=no
     if [ -e \"\$workspace/.git\" ]; then
-      existing_origin=\$(git -C \"\$workspace\" remote get-url origin 2>/dev/null || true)
+      checkout_exists=yes
+      existing_origin=\$(git -C \"\$workspace\" remote get-url --all origin 2>/dev/null || true)
       if [ -z \"\$existing_origin\" ] || [ \"\$(normalize_repo \"\$existing_origin\")\" != \"\$(normalize_repo \"\$repo_url\")\" ]; then
         printf \"workspace origin does not match requested --repo (existing: %s, requested: %s)\\n\" \"\${existing_origin:-none}\" \"\$repo_url\" >&2
         exit 1
       fi
-      exit 0
-    fi
-    mkdir -p \"\$workspace\"
-    if [ -n \"\$(ls -A \"\$workspace\")\" ]; then
+    elif [ -d \"\$workspace\" ] && [ -n \"\$(ls -A \"\$workspace\")\" ]; then
       printf \"%s is not empty and not a git repository; refusing to clone\\n\" \"\$workspace\" >&2
       exit 1
     fi
-    GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND=\"\${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new}\" git clone -- \"\$repo_url\" \"\$workspace\" >&2
+
+    if [ -n \"\$github_repository\" ]; then
+      key_dir=\"\$HOME/.ssh/toolbelt-github-deploy/\$github_repository\"
+      key_file=\"\$key_dir/id_ed25519\"
+      # configure Git only in this checkout and its worktrees, without changing worker SSH defaults.
+      ssh_command=\"ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile=\\\"\$key_dir/known_hosts\\\" -i \\\"\$key_file\\\"\"
+      if [ \"\$checkout_exists\" = yes ]; then
+        existing_ssh_command=\$(git -C \"\$workspace\" config --local --get-all core.sshCommand || true)
+        if [ -n \"\$existing_ssh_command\" ] && [ \"\$existing_ssh_command\" != \"\$ssh_command\" ]; then
+          printf \"workspace has a custom core.sshCommand; use --no-deploy-key to keep it\\n\" >&2
+          exit 1
+        fi
+        if git -C \"\$workspace\" config --local --get-all remote.origin.pushurl >/dev/null; then
+          printf \"workspace has a separate origin push URL; use --no-deploy-key to keep it\\n\" >&2
+          exit 1
+        fi
+      fi
+
+      if [ \"\$mode\" = prepare-key ]; then
+        umask 077
+        install -d -m 0700 \"\$key_dir\"
+        if [ ! -f \"\$key_file\" ]; then
+          ssh-keygen -q -t ed25519 -N \"\" -f \"\$key_file\" </dev/null
+        fi
+        # inherited filesystem ACLs can grant permissions despite umask.
+        chmod 0600 \"\$key_file\"
+        # trust the published github.com Ed25519 host key, not the first key received over the network.
+        printf \"%s\\n\" \"github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\" > \"\$key_dir/known_hosts\"
+        exec ssh-keygen -y -P \"\" -f \"\$key_file\"
+      fi
+
+      if [ \"\$checkout_exists\" = yes ]; then
+        git -C \"\$workspace\" config --local core.sshCommand \"\$ssh_command\"
+        git -C \"\$workspace\" remote set-url origin \"\$repo_url\"
+      else
+        GIT_TERMINAL_PROMPT=0 git clone --config \"core.sshCommand=\$ssh_command\" -- \"\$repo_url\" \"\$workspace\" >&2
+      fi
+    elif [ \"\$checkout_exists\" = no ]; then
+      GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND=\"\${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new}\" git clone -- \"\$repo_url\" \"\$workspace\" >&2
+    fi
   '"
+}
+
+# register only the public key using workstation gh so no github account token is copied into the worker.
+register_worker_deploy_key() {
+  local worker_public_key key_status
+  local ed25519_pattern='^(ssh-ed25519 [A-Za-z0-9+/]{68})([[:blank:]][^[:cntrl:]]*)?$'
+
+  if ! worker_public_key="$(clone_or_verify_worker_repo prepare-key)"; then
+    printf 'cannot prepare a deploy key in %s\n' "$container_name" >&2
+    return 1
+  fi
+  if [[ ! "$worker_public_key" =~ $ed25519_pattern ]]; then
+    printf 'invalid Ed25519 public key returned by %s\n' "$container_name" >&2
+    return 1
+  fi
+  worker_public_key="${BASH_REMATCH[1]}"
+
+  # use the API list because gh repo deploy-key list exits nonzero when no keys exist.
+  if ! key_status="$(gh api --hostname github.com --paginate "repos/${github_repository}/keys" \
+    | jq -sr --arg key "$worker_public_key" '
+      [.[][] | select((.key | split(" ")[:2] | join(" ")) == $key)]
+      | if any(.[]; .read_only == false) then "write" elif length > 0 then "read-only" else "missing" end
+    ')"; then
+    printf 'cannot list deploy keys for %s; check workstation gh login and repository admin access\n' "$github_repository" >&2
+    return 1
+  fi
+
+  case "$key_status" in
+    write) return 0 ;;
+    read-only)
+      printf 'the key for %s is read-only on %s; remove it from github Deploy keys and rerun to grant write access\n' "$container_name" "$github_repository" >&2
+      return 1
+      ;;
+    missing)
+      if ! printf '%s\n' "$worker_public_key" | gh repo deploy-key add - \
+        --repo "github.com/${github_repository}" --allow-write --title "$container_name" 1>&2; then
+        printf 'cannot add a write deploy key for %s; check repository admin access and deploy-key policy\n' "$github_repository" >&2
+        return 1
+      fi
+      ;;
+  esac
 }

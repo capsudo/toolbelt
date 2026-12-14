@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const workerRoot = fileURLToPath(new URL('..', import.meta.url));
+const workerPublicKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl';
 
 function writeExecutable(filePath, content) {
   mkdirSync(dirname(filePath), { recursive: true });
@@ -23,6 +24,7 @@ function runProvisionWithRepoMocks(t, options = {}) {
   const logFile = join(temp, 'ssh-calls.jsonl');
   mkdirSync(join(homeDir, '.ssh'), { recursive: true });
   mkdirSync(binDir, { recursive: true });
+  writeFileSync(logFile, '');
 
   writeFileSync(join(homeDir, '.ssh', 'id_ed25519.pub'), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKey test@workstation\n');
 
@@ -47,8 +49,23 @@ if (remoteCmd.includes("incus info '")) {
 } else if (remoteCmd.includes('git clone --') && process.env.MOCK_REPO_FAIL === '1') {
   process.stderr.write('workspace origin does not match requested --repo\\n');
   process.exit(1);
+} else if (stdin.startsWith('prepare-key\\n')) {
+  process.stdout.write(${JSON.stringify(workerPublicKey + ' worker-comment\n')});
 } else if (remoteCmd.includes('t3 project add')) {
   process.stdout.write('Added project mock-id at /toolbelt.\\n');
+}
+`);
+
+  writeExecutable(join(binDir, 'gh'), `#!${process.execPath}
+const fs = require('node:fs');
+const ghArgs = process.argv.slice(2);
+const stdin = ghArgs.includes('add') ? fs.readFileSync(0, 'utf8') : '';
+fs.appendFileSync(${JSON.stringify(logFile)}, JSON.stringify({ ghArgs, stdin }) + '\\n');
+if (ghArgs[0] === 'api') {
+  process.stdout.write(${JSON.stringify(JSON.stringify(options.deployKeys ?? []))});
+} else if (ghArgs.includes('add') && ${Boolean(options.mockAddFail)}) {
+  process.stderr.write('HTTP 403\\n');
+  process.exit(1);
 }
 `);
 
@@ -73,6 +90,7 @@ process.stdout.write('{"label":"toolbelt-worker"}\\n');
       '--host', 'mock-hub',
       '--no-sync-profiles',
       '--no-sync-auth',
+      '--no-vscode-trust',
       ...(options.extraArgs ?? []),
     ],
     { encoding: 'utf8', env },
@@ -84,7 +102,7 @@ process.stdout.write('{"label":"toolbelt-worker"}\\n');
     .filter(Boolean)
     .map(line => JSON.parse(line));
 
-  return { ...result, calls };
+  return { ...result, calls: calls.filter(c => c.remoteCmd), allCalls: calls };
 }
 
 test('worker-repo.sh normalizes --repo slugs and URLs, derives project names, and rejects invalid values', () => {
@@ -93,23 +111,28 @@ test('worker-repo.sh normalizes --repo slugs and URLs, derives project names, an
   const script = join(workerRoot, 'provision-worker.sh');
   const plan = (...args) => execFileSync('bash', [script, '--host', 'hub-host', ...args, '--print-plan'], { encoding: 'utf8', env: cleanEnv });
 
-  // github slug derives project name and expands to HTTPS clone URL.
+  // github slug derives project name and expands to a clone URL.
   const fromSlug = plan('--repo', 'capsudo/toolbelt');
   assert.match(fromSlug, /^project=toolbelt$/m);
   assert.match(fromSlug, /^container=toolbelt-worker$/m);
-  assert.match(fromSlug, /^repo=https:\/\/github\.com\/capsudo\/toolbelt\.git$/m);
+  assert.match(fromSlug, /^repo=git@github\.com:capsudo\/toolbelt\.git$/m);
+  assert.match(fromSlug, /^github_deploy_key=capsudo\/toolbelt$/m);
+
+  const withoutDeployKey = plan('--repo', 'capsudo/toolbelt', '--no-deploy-key');
+  assert.match(withoutDeployKey, /^repo=https:\/\/github\.com\/capsudo\/toolbelt\.git$/m);
+  assert.match(withoutDeployKey, /^github_deploy_key=none$/m);
 
   // explicit project name overrides the derived slug.
   const withExplicitProject = plan('custom-proj', '--repo', 'capsudo/toolbelt.git/');
   assert.match(withExplicitProject, /^project=custom-proj$/m);
   assert.match(withExplicitProject, /^container=custom-proj-worker$/m);
-  assert.match(withExplicitProject, /^repo=https:\/\/github\.com\/capsudo\/toolbelt\.git$/m);
+  assert.match(withExplicitProject, /^repo=git@github\.com:capsudo\/toolbelt\.git$/m);
 
   // HTTPS URL normalizes uppercase and punctuation when deriving the project slug and trims trailing slash.
   const fromHttps = plan('--repo', 'https://github.com/Capsudo/My_Cool.App.git/');
   assert.match(fromHttps, /^project=my-cool-app$/m);
   assert.match(fromHttps, /^container=my-cool-app-worker$/m);
-  assert.match(fromHttps, /^repo=https:\/\/github\.com\/Capsudo\/My_Cool\.App\.git$/m);
+  assert.match(fromHttps, /^repo=git@github\.com:Capsudo\/My_Cool\.App\.git$/m);
 
   // SCP-style SSH URL and explicit ssh:// URL are accepted unchanged.
   const fromScp = plan('--repo', 'git@github.com:capsudo/nax-settings.git');
@@ -150,7 +173,7 @@ test('worker-repo.sh normalizes --repo slugs and URLs, derives project names, an
 test('provision-worker.sh clones --repo over stdin before registering T3 project and stops on clone failure', t => {
   const withRepo = runProvisionWithRepoMocks(t, {
     projectArg: null,
-    extraArgs: ['--repo', 'capsudo/toolbelt'],
+    extraArgs: ['--repo', 'capsudo/toolbelt', '--no-deploy-key'],
   });
   assert.equal(withRepo.status, 0, withRepo.stderr);
   assert.match(withRepo.stdout, /^container: toolbelt-worker$/m);
@@ -162,7 +185,7 @@ test('provision-worker.sh clones --repo over stdin before registering T3 project
   assert.ok(addCallIndex > repoCallIndex, 'expected --repo clone before t3 project add');
 
   const repoCall = withRepo.calls[repoCallIndex];
-  assert.equal(repoCall.stdin, 'https://github.com/capsudo/toolbelt.git\n');
+  assert.match(repoCall.stdin, /^https:\/\/github\.com\/capsudo\/toolbelt\.git$/m);
   assert.match(repoCall.remoteCmd, /incus exec --user 1000 --group 100 --env HOME=\/home\/worker 'toolbelt-worker'/);
 
   const match = repoCall.remoteCmd.match(/-- sh -eu -c '([\s\S]*)'$/);
@@ -173,12 +196,14 @@ test('provision-worker.sh clones --repo over stdin before registering T3 project
   const withoutRepo = runProvisionWithRepoMocks(t);
   assert.equal(withoutRepo.status, 0, withoutRepo.stderr);
   assert.equal(withoutRepo.calls.some(c => c.remoteCmd.includes('git clone --')), false);
+  assert.equal(withoutRepo.allCalls.some(c => c.ghArgs), false);
+  assert.equal(withRepo.allCalls.some(c => c.ghArgs), false);
   assert.doesNotMatch(withoutRepo.stdout, /^repo:/m);
 
   // clone/verification failure aborts before t3 project add and pairing.
   const failed = runProvisionWithRepoMocks(t, {
     projectArg: null,
-    extraArgs: ['--repo', 'capsudo/toolbelt'],
+    extraArgs: ['--repo', 'capsudo/toolbelt', '--no-deploy-key'],
     mockRepoFail: true,
   });
   assert.notEqual(failed.status, 0);
@@ -190,7 +215,7 @@ test('provision-worker.sh clones --repo over stdin before registering T3 project
 test('worker-repo.sh remote script clones into empty workspace, verifies origin across URL formats, and rejects mismatches', t => {
   const withRepo = runProvisionWithRepoMocks(t, {
     projectArg: null,
-    extraArgs: ['--repo', 'capsudo/toolbelt'],
+    extraArgs: ['--repo', 'capsudo/toolbelt', '--no-deploy-key'],
   });
   assert.equal(withRepo.status, 0, withRepo.stderr);
   const repoCall = withRepo.calls.find(c => c.remoteCmd.includes('git clone --'));
@@ -221,7 +246,7 @@ test('worker-repo.sh remote script clones into empty workspace, verifies origin 
   const runRemoteScript = (targetWorkspace, repoUrl) => {
     const scriptBody = match[1].replace('workspace=/toolbelt', `workspace=${targetWorkspace}`);
     return spawnSync('sh', ['-eu', '-c', scriptBody], {
-      input: `${repoUrl}\n`,
+      input: repoCall.stdin.replace('https://github.com/capsudo/toolbelt.git', repoUrl),
       encoding: 'utf8',
     });
   };
@@ -252,4 +277,123 @@ test('worker-repo.sh remote script clones into empty workspace, verifies origin 
   const refused = runRemoteScript(nonEmpty, bare);
   assert.notEqual(refused.status, 0);
   assert.match(refused.stderr, /is not empty and not a git repository; refusing to clone/);
+});
+
+test('provisioning uploads only the worker public key to the requested github repository before cloning', t => {
+  const result = runProvisionWithRepoMocks(t, {
+    projectArg: null,
+    extraArgs: ['--repo', 'capsudo/toolbelt'],
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^repo: git@github\.com:capsudo\/toolbelt\.git$/m);
+
+  const keyIndex = result.allCalls.findIndex(c => c.stdin.startsWith('prepare-key\n'));
+  const addIndex = result.allCalls.findIndex(c => c.ghArgs?.includes('add'));
+  const cloneIndex = result.allCalls.findIndex(c => c.stdin.startsWith('clone\n'));
+  assert.ok(keyIndex >= 0 && addIndex > keyIndex && cloneIndex > addIndex);
+  assert.deepEqual(result.allCalls.find(c => c.ghArgs?.[0] === 'api').ghArgs,
+    ['api', '--hostname', 'github.com', '--paginate', 'repos/capsudo/toolbelt/keys']);
+  assert.match(result.allCalls[keyIndex].remoteCmd, /incus exec --user 1000 --group 100 --env HOME=\/home\/worker 'toolbelt-worker'/);
+  assert.deepEqual(result.allCalls[addIndex], {
+    ghArgs: ['repo', 'deploy-key', 'add', '-', '--repo', 'github.com/capsudo/toolbelt', '--allow-write', '--title', 'toolbelt-worker'],
+    stdin: `${workerPublicKey}\n`,
+  });
+  assert.match(result.allCalls[cloneIndex].stdin, /git@github\.com:capsudo\/toolbelt\.git/);
+});
+
+test('provisioning reuses a matching write key and refuses to replace a read-only key', t => {
+  const extraArgs = ['--repo', 'capsudo/toolbelt'];
+  for (const readOnly of [false, true]) {
+    const result = runProvisionWithRepoMocks(t, {
+      extraArgs,
+      deployKeys: [{ key: `${workerPublicKey} saved-comment`, read_only: readOnly, title: 'renamed key' }],
+    });
+    assert.equal(result.status, readOnly ? 1 : 0, result.stderr);
+    assert.equal(result.allCalls.some(c => c.ghArgs?.includes('add')), false);
+    assert.equal(result.calls.some(c => c.stdin.startsWith('clone\n')), !readOnly);
+    if (readOnly) {
+      assert.match(result.stderr, /read-only/);
+    }
+  }
+});
+
+test('provisioning does not clone or pair after a failed deploy-key upload', t => {
+  const result = runProvisionWithRepoMocks(t, {
+    extraArgs: ['--repo', 'capsudo/toolbelt'],
+    mockAddFail: true,
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /HTTP 403/);
+  assert.equal(result.allCalls.filter(c => c.ghArgs?.includes('add')).length, 1);
+  assert.equal(result.calls.some(c => c.stdin.startsWith('clone\n') || c.remoteCmd.includes('t3 auth pairing create')), false);
+});
+
+test('a non-github SSH repository uses the supplied URL without running gh', t => {
+  const url = 'ssh://git@example.com:2222/group/project.git';
+  const result = runProvisionWithRepoMocks(t, { extraArgs: ['--repo', url] });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.allCalls.some(c => c.ghArgs), false);
+  assert.ok(result.calls.some(c => c.stdin.includes(url) && c.remoteCmd.includes('git clone --')));
+});
+
+test('the worker reuses its private key and configures the same SSH identity in linked worktrees', t => {
+  const result = runProvisionWithRepoMocks(t, { projectArg: null, extraArgs: ['--repo', 'capsudo/toolbelt'] });
+  assert.equal(result.status, 0, result.stderr);
+  const prepareCall = result.calls.find(c => c.stdin.startsWith('prepare-key\n'));
+  const cloneCall = result.calls.find(c => c.stdin.startsWith('clone\n'));
+
+  const home = mkdtempSync(join(tmpdir(), 'toolbelt-deploy-key-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const workspace = join(home, 'checkout');
+  const worktree = join(home, 'worktree');
+  const keyDir = join(home, '.ssh/toolbelt-github-deploy/capsudo/toolbelt');
+  const keyFile = join(keyDir, 'id_ed25519');
+  const binDir = join(home, 'bin');
+  const sshLog = join(home, 'git-ssh-args');
+  writeExecutable(join(binDir, 'ssh'), '#!/bin/sh\nprintf "%s\\n" "$@" > "$MOCK_SSH_LOG"\nexec git upload-pack "$MOCK_GIT_ORIGIN"\n');
+
+  const env = { ...process.env, HOME: home, PATH: `${binDir}:${process.env.PATH}`, MOCK_GIT_ORIGIN: workspace, MOCK_SSH_LOG: sshLog };
+  const git = (...args) => execFileSync('git', ['-C', workspace, ...args], { encoding: 'utf8', env, stdio: 'pipe' }).trim();
+  const runRemote = (call, target = workspace) => spawnSync('sh', ['-eu', '-c', call.remoteCmd.match(/-- sh -eu -c '([^']*)'$/)[1]
+    .replace('workspace=/toolbelt', `workspace="${target}"`)], { env, input: call.stdin, encoding: 'utf8' });
+
+  mkdirSync(workspace);
+  git('init', '-b', 'main');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--allow-empty', '-m', 'init');
+  git('remote', 'add', 'origin', 'https://github.com/capsudo/other.git');
+
+  const mismatch = runRemote(prepareCall);
+  assert.notEqual(mismatch.status, 0);
+  assert.match(mismatch.stderr, /workspace origin does not match/);
+  assert.throws(() => statSync(keyDir), { code: 'ENOENT' });
+
+  git('remote', 'set-url', 'origin', 'https://github.com/capsudo/toolbelt.git');
+  const first = runRemote(prepareCall);
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /^ssh-ed25519 /);
+  assert.equal(statSync(keyFile).mode & 0o777, 0o600);
+  assert.match(readFileSync(join(keyDir, 'known_hosts'), 'utf8'), /^github\.com ssh-ed25519 /);
+  assert.equal(git('remote', 'get-url', 'origin'), 'https://github.com/capsudo/toolbelt.git');
+
+  const reuse = runRemote(prepareCall);
+  assert.equal(reuse.status, 0, reuse.stderr);
+  assert.equal(reuse.stdout, first.stdout);
+
+  const updated = runRemote(cloneCall);
+  assert.equal(updated.status, 0, updated.stderr);
+  assert.equal(git('remote', 'get-url', '--push', 'origin'), 'git@github.com:capsudo/toolbelt.git');
+  assert.equal(runRemote(prepareCall).status, 0);
+  git('worktree', 'add', '--detach', worktree);
+  const sshCommand = git('-C', worktree, 'config', '--local', 'core.sshCommand');
+  assert.match(sshCommand, /StrictHostKeyChecking=yes/);
+  assert.ok(sshCommand.includes(`-i "${keyFile}"`));
+
+  const freshCheckout = join(home, 'fresh-checkout');
+  const cloned = runRemote(cloneCall, freshCheckout);
+  assert.equal(cloned.status, 0, cloned.stderr);
+  assert.equal(git('-C', freshCheckout, 'remote', 'get-url', 'origin'), 'git@github.com:capsudo/toolbelt.git');
+  assert.equal(git('-C', freshCheckout, 'config', '--local', 'core.sshCommand'), sshCommand);
+  const sshArgs = readFileSync(sshLog, 'utf8').trim().split('\n');
+  assert.equal(sshArgs[sshArgs.indexOf('-i') + 1], keyFile);
+  assert.ok(sshArgs.includes('git@github.com'));
 });

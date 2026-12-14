@@ -64,6 +64,8 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 Follow [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md) or use the [create-worker skill](../skills/create-worker/SKILL.md) from a workstation.
 
+> For `--repo OWNER/REPO`, worker [creates its SSH key](../worker/AGENT-SETUP.md#github-repository-access) for that github repository. The worker keeps the private key and gets no github account token. and workstation registers it on GitHub (scoped to that repo) using `gh`.
+
 ## Update the configuration
 
 - **New containers:** rebuild the local template image on the hub with `worker/build-template.sh --host <hub-host>` (add `--docker` for `toolbelt-worker-docker`).

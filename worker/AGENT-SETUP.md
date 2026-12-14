@@ -52,7 +52,8 @@ worker/provision-worker.sh [<project>] \
 ```
 
 Optional flags:
-- `--repo <url-or-slug>`: clone a github `OWNER/REPO` slug or git HTTPS/SSH URL into `/<project>` before registering the `T3` project (derives `<project>` from the repository name when omitted, and verifies `origin` on reuse).
+- `--repo <url-or-slug>`: clone into `/<project>` before registering the T3 project; derive `<project>` from the repository name if omitted.
+- `--no-deploy-key`: skip [automatic github deploy keys](#github-repository-access).
 - `--docker`: attach `worker-docker` profile and launch from `toolbelt-worker-docker`.
 - `--cpu <n>`, `--memory <limit>`, `--disk <size>`: override base [worker.json](profiles/worker.json) quotas.
 - `--ssh-key <path>`: authorize a specific public key for `worker` (defaults to `~/.ssh/id_ed25519.pub`, `~/.ssh/id_rsa.pub`, or `ssh-add -L`).
@@ -62,7 +63,17 @@ Optional flags:
 - `--open-ade`: open the `T3` Desktop pairing dialog via `t3code://pair`.
 - `--open-ide`: open `/<project>` directly in VS Code via `code --folder-uri`.
 
-Set `HUB_HOST` to omit `--host` on repeated calls, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`. After pairing `T3` over HTTPS, connect with `ssh worker@<project>-worker` to clone the project repository into `/<project>` (if `--repo` was omitted) and add project-scoped credentials; both `T3` and VS Code place git worktrees under `/<project>.worktrees`.
+Set `HUB_HOST` to omit `--host` on repeated calls, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`. Both T3 and VS Code place git worktrees under `/<project>.worktrees`.
+
+### github repository access
+
+For `--repo OWNER/REPO` or a standard `github.com` HTTPS/SSH URL, sign in with `gh auth login --hostname github.com` on the workstation. The account must have repository admin access, and the repository must allow write-enabled [deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys#deploy-keys).
+
+An Ed25519 key pair is generated inside the worker. The private key stays there; only the public key is sent to workstation via `gh`, which registers it under **Settings → Deploy keys** for that repository. Git uses the key for clone, pull, and push over SSH. No github account token is copied into the worker, and the deploy key does not sign in the worker `gh` CLI.
+
+On rerun, an existing key with write access is reused. A matching checkout is switched to SSH without recloning; custom `core.sshCommand` settings and separate push URLs are not overwritten. Pass `--no-deploy-key` for a public HTTPS clone or credentials managed separately. With this flag, `OWNER/REPO` resolves to HTTPS, and existing checkouts are only checked for a matching origin. URLs on other hosts use their supplied transport and credentials.
+
+> Remove the deploy key from **Settings → Deploy keys** when retiring a worker; deleting the container does not revoke the key on github.
 
 ## T3 settings and updates
 
