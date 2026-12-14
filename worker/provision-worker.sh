@@ -218,6 +218,11 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! command -v curl >/dev/null 2>&1; then
+  printf 'required command is missing: curl\n' >&2
+  exit 1
+fi
+
 ssh_base_args=()
 if [[ -n "$ssh_config" ]]; then
   ssh_base_args=(-F "$ssh_config")
@@ -432,6 +437,22 @@ if ! project_add_output="$(ssh_hub "incus exec --user 1000 --group 100 --env HOM
     printf 'failed to register T3 project %s in %s:\n%s\n' "$project_name" "$container_name" "$project_add_output" >&2
     exit 1
   fi
+fi
+
+# warm up Tailscale MagicDNS, WireGuard, and on-demand HTTPS certificate provisioning before opening T3 Desktop.
+# Note: first-time Let's Encrypt cert issuance can exceed T3 Desktop's 10s pairing timeout.
+https_ready=false
+for _ in $(seq 1 12); do
+  if curl --silent --fail --max-time 30 "https://${tailscale_fqdn}/.well-known/t3/environment" >/dev/null 2>&1; then
+    https_ready=true
+    break
+  fi
+  sleep 2
+done
+
+if [[ "$https_ready" != true ]]; then
+  printf 'T3 HTTPS endpoint did not become ready: https://%s/.well-known/t3/environment\n' "$tailscale_fqdn" >&2
+  exit 1
 fi
 
 # mint a short-lived one-time pairing link bound to the container Tailscale HTTPS URL.

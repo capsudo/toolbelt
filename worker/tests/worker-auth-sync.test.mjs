@@ -88,7 +88,22 @@ if (remoteCmd.includes("incus info '")) {
 }
 `);
 
-  if (options.keyringToken !== undefined) {
+  const curlCountFile = join(temp, 'curl-count.txt');
+  writeExecutable(join(binDir, 'curl'), `#!${process.execPath}
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+const url = args[args.length - 1] || '';
+fs.appendFileSync(${JSON.stringify(logFile)}, JSON.stringify({ tool: 'curl', args, remoteCmd: url, stdin: '' }) + '\\n');
+const count = fs.existsSync(${JSON.stringify(curlCountFile)}) ? Number(fs.readFileSync(${JSON.stringify(curlCountFile)}, 'utf8')) : 0;
+fs.writeFileSync(${JSON.stringify(curlCountFile)}, String(count + 1));
+const failCount = Number(process.env.MOCK_CURL_FAIL_COUNT || '0');
+if (count < failCount) {
+  process.exit(28);
+}
+process.stdout.write('{"label":"demo-worker"}\\n');
+`);
+
+    if (options.keyringToken !== undefined) {
     writeExecutable(join(binDir, 'secret-tool'), `#!${process.execPath}
 const args = process.argv.slice(2).join(' ');
 if (args === 'lookup service gemini username antigravity') {
@@ -119,7 +134,11 @@ process.exit(1);
     testPath = `${binDir}:${cleanBin}`;
   }
 
-  const env = {
+  if (options.fastSleep) {
+    writeExecutable(join(binDir, 'sleep'), '#!/bin/sh\nexit 0\n');
+  }
+
+    const env = {
     ...process.env,
     HOME: homeDir,
     PATH: testPath,
@@ -127,6 +146,7 @@ process.exit(1);
     ...(options.mockRefreshFail ? { MOCK_REFRESH_FAIL: '1' } : {}),
     ...(options.mockProjectAddMode ? { MOCK_PROJECT_ADD_MODE: options.mockProjectAddMode } : {}),
     ...(options.mockLabelChanged !== undefined ? { MOCK_LABEL_CHANGED: options.mockLabelChanged } : {}),
+    ...(options.mockCurlFailCount !== undefined ? { MOCK_CURL_FAIL_COUNT: String(options.mockCurlFailCount) } : {}),
   };
   delete env.HUB_HOST;
   if (!options.t3CodeHome) delete env.T3CODE_HOME;
@@ -310,4 +330,29 @@ test('provision-worker.sh sets PRETTY_HOSTNAME in /etc/machine-info and restarts
   });
   assert.equal(unchanged.status, 0, unchanged.stderr);
   assert.equal(unchanged.calls.some(c => c.remoteCmd.includes('systemctl --user restart t3-server.service')), false);
+});
+
+test('provision-worker.sh warms up the Tailscale HTTPS endpoint before pairing and fails if it stays unreachable', t => {
+  const retried = runProvisionWithMocks(t, {
+    extraArgs: ['--no-sync-auth'],
+    mockCurlFailCount: 2,
+    fastSleep: true,
+  });
+  assert.equal(retried.status, 0, retried.stderr);
+  const curlCalls = retried.calls.filter(c => c.tool === 'curl');
+  assert.equal(curlCalls.length, 3, 'expected curl warmup to retry transient failures until HTTP 200');
+  assert.equal(curlCalls[0].remoteCmd, 'https://demo-worker.tailnet.ts.net/.well-known/t3/environment');
+
+  const lastCurlIndex = retried.calls.findLastIndex(c => c.tool === 'curl');
+  const pairingIndex = retried.calls.findIndex(c => c.remoteCmd.includes('t3 auth pairing create'));
+  assert.ok(lastCurlIndex >= 0 && pairingIndex > lastCurlIndex, 'expected HTTPS warmup before minting the pairing link');
+
+  const unreachable = runProvisionWithMocks(t, {
+    extraArgs: ['--no-sync-auth'],
+    mockCurlFailCount: 99,
+    fastSleep: true,
+  });
+  assert.notEqual(unreachable.status, 0);
+  assert.match(unreachable.stderr, /T3 HTTPS endpoint did not become ready: https:\/\/demo-worker\.tailnet\.ts\.net\/\.well-known\/t3\/environment/);
+  assert.equal(unreachable.calls.some(c => c.remoteCmd.includes('t3 auth pairing create')), false);
 });
