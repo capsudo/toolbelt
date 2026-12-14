@@ -192,6 +192,7 @@ ssh_hub "set -euo pipefail
     export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
     nixos-rebuild switch \
       --flake /etc/nixos/toolbelt-worker#${flake_target} \
+      --accept-flake-config \
       --option max-jobs 1 \
       --option cores 1
     nix-collect-garbage -d

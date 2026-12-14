@@ -57,6 +57,10 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   const hm = read('nix/hm.nix');
   const dockerModule = read('nix/docker.nix');
 
+  assert.match(flake, /https:\/\/cache\.numtide\.com/);
+  assert.match(flake, /niks3\.numtide\.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc\/yaX7M4qK0g=/);
+  assert.match(flake, /llm-agents\.url = "github:numtide\/llm-agents\.nix\/74eb504725e496cc94f6b8d9092ec09bda4a009e";/);
+  assert.match(flake, /extraSpecialArgs = \{ inherit toolbelt llm-agents upstreamT3Server; \};/);
   assert.match(flake, /virtualisation\/lxc-container\.nix/);
   assert.match(flake, /home-manager\.nixosModules\.home-manager/);
   assert.match(flake, /\.\/nixos\.nix/);
@@ -65,13 +69,16 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(flake, /worker-docker = mkWorkerSystem \[ \.\/docker\.nix \];/);
 
   assert.match(nixos, /hostName = "";/);
+  assert.match(nixos, /https:\/\/cache\.numtide\.com/);
+  assert.match(nixos, /niks3\.numtide\.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc\/yaX7M4qK0g=/);
   assert.match(nixos, /services\.tailscale = \{/);
   assert.match(nixos, /services\.openssh = \{/);
   assert.match(nixos, /interfaces\.tailscale0\.allowedTCPPorts = \[ 22 443 \];/);
   assert.doesNotMatch(nixos, /home-manager|toolbelt-pi|t3-server/);
 
   assert.match(hm, /upstreamT3Server/);
-  assert.match(hm, /pkgs\.pi-coding-agent/);
+  assert.match(hm, /llm-agents\.packages\.\$\{pkgs\.stdenv\.hostPlatform\.system\}\.pi/);
+  assert.doesNotMatch(hm, /pkgs\.pi-coding-agent/);
   assert.match(hm, /pkgs\.antigravity-cli/);
   assert.match(hm, /enableCodespaceBridge = false;/);
   assert.match(hm, /apply-t3-settings\.mjs/);
@@ -182,6 +189,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(buildScript, /incus profile create \${profile_name} <\/dev\/null/);
   assert.match(buildScript, /mkdir -p \/etc\/nixos\/toolbelt-worker && tar -C \/etc\/nixos\/toolbelt-worker -xf - --no-same-owner/);
   assert.match(buildScript, /limits\.memory\.enforce=soft/);
+  assert.match(buildScript, /--accept-flake-config/);
   assert.match(buildScript, /--option max-jobs 1/);
   assert.match(buildScript, /--option cores 1/);
   assert.match(buildScript, /rm -rf \/var\/lib\/tailscale\/\* \/etc\/ssh\/ssh_host_\* \/home\/worker\/\.ssh\/authorized_keys \/home\/worker\/\.t3\/\*/);

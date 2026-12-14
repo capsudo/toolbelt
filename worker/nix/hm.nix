@@ -1,5 +1,5 @@
 # Home Manager configuration for the worker user (T3 server, coding agents, and toolbelt modules).
-{ config, pkgs, toolbelt, upstreamT3Server, ... }:
+{ config, pkgs, toolbelt, llm-agents, upstreamT3Server, ... }:
 {
   imports = [
     toolbelt.git
@@ -20,7 +20,7 @@
       # latest t3 server package with the antigravity background-task fix.
       upstreamT3Server
       # coding agent CLIs launched by T3 providers.
-      pkgs.pi-coding-agent
+      llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi
       pkgs.antigravity-cli
     ];
 

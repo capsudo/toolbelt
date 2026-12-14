@@ -1,6 +1,11 @@
 {
   description = "NixOS incus container configuration for project workers";
 
+  nixConfig = {
+    extra-substituters = [ "https://cache.numtide.com" ];
+    extra-trusted-public-keys = [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     home-manager = {
@@ -8,9 +13,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     toolbelt.url = "github:capsudo/toolbelt/master";
+    # pin numtide/llm-agents.nix to a revision shipping pi 1.10.0; keep its locked nixpkgs for binary cache hits.
+    llm-agents.url = "github:numtide/llm-agents.nix/74eb504725e496cc94f6b8d9092ec09bda4a009e";
   };
 
-  outputs = { nixpkgs, home-manager, toolbelt, ... }:
+  outputs = { nixpkgs, home-manager, toolbelt, llm-agents, ... }:
     let
       system = "x86_64-linux";
       # allow only antigravity-cli as unfree instead of enabling all unfree packages.
@@ -35,7 +42,7 @@
           home-manager = {
             useGlobalPkgs = true;
             useUserPackages = true;
-            extraSpecialArgs = { inherit toolbelt upstreamT3Server; };
+            extraSpecialArgs = { inherit toolbelt llm-agents upstreamT3Server; };
             users.worker = import ./hm.nix;
           };
         }
