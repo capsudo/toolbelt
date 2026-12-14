@@ -51,9 +51,9 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 0. A local nixos template image (`toolbelt-worker`) is built on the hub with `nixos-rebuild switch` and saved via `incus publish`<sup>[1]</sup>.
 1. workstation creates incus `<project>-worker` container on the hub over SSH via [provisionning script](../worker/provision-worker.sh)<sup>[Z]</sup>.
-2. Each container has source code in `~/workspace` inside the container
+2. Each container has source code in `/<project>` and git worktrees in `/<project>.worktrees` inside the container.
 3. workstation pairs/connects to this T3 server (over Tailscale HTTPS).
-4. container's T3 server controls coding agents working on `~/workspace`.
+4. container's T3 server controls coding agents working on `/<project>`.
 
 ![The workstation provisions project incus containers on the hub over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
 

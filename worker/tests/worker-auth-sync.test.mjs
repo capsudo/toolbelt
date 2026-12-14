@@ -73,15 +73,17 @@ if (remoteCmd.includes("incus info '")) {
   process.stdout.write(JSON.stringify({ pairUrl: 'https://demo-worker.tailnet.ts.net/pair?token=demo-pair' }) + '\\n');
 } else if (remoteCmd.includes('/etc/machine-info')) {
   process.stdout.write((process.env.MOCK_LABEL_CHANGED ?? 'no') + '\\n');
+} else if (remoteCmd.includes('worktreesDirectory')) {
+  process.stdout.write((process.env.MOCK_WORKTREES_CHANGED ?? 'no') + '\\n');
 } else if (remoteCmd.includes('t3 project add')) {
   if (process.env.MOCK_PROJECT_ADD_MODE === 'exists') {
-    process.stderr.write("ERROR: ProjectAlreadyExistsError: An active project already exists for '/home/worker/workspace'.\\n");
+    process.stderr.write("ERROR: ProjectAlreadyExistsError: An active project already exists for '/demo'.\\n");
     process.exit(1);
   } else if (process.env.MOCK_PROJECT_ADD_MODE === 'fail') {
     process.stderr.write('ERROR: simulated project add failure\\n');
     process.exit(1);
   }
-  process.stdout.write('Added project mock-id (demo) at /home/worker/workspace.\\n');
+  process.stdout.write('Added project mock-id (demo) at /demo.\\n');
 } else if (remoteCmd.includes('node --input-type=module -') && process.env.MOCK_REFRESH_FAIL === '1') {
   process.stderr.write('warning: simulated refresh timeout\\n');
   process.exit(1);
@@ -146,6 +148,7 @@ process.exit(1);
     ...(options.mockRefreshFail ? { MOCK_REFRESH_FAIL: '1' } : {}),
     ...(options.mockProjectAddMode ? { MOCK_PROJECT_ADD_MODE: options.mockProjectAddMode } : {}),
     ...(options.mockLabelChanged !== undefined ? { MOCK_LABEL_CHANGED: options.mockLabelChanged } : {}),
+    ...(options.mockWorktreesChanged !== undefined ? { MOCK_WORKTREES_CHANGED: options.mockWorktreesChanged } : {}),
     ...(options.mockCurlFailCount !== undefined ? { MOCK_CURL_FAIL_COUNT: String(options.mockCurlFailCount) } : {}),
     ...(options.mockContainerExists !== undefined ? { MOCK_CONTAINER_EXISTS: options.mockContainerExists } : {}),
   };
@@ -283,7 +286,7 @@ test('provision-worker.sh registers the worker T3 project idempotently and fails
   assert.match(addCall.remoteCmd, /incus exec --user 1000 --group 100 --env HOME=\/home\/worker 'demo-worker'/);
   assert.match(addCall.remoteCmd, /--base-dir \/home\/worker\/\.t3/);
   assert.match(addCall.remoteCmd, /--title 'demo'/);
-  assert.match(addCall.remoteCmd, /\/home\/worker\/workspace/);
+  assert.match(addCall.remoteCmd, /'\/demo'/);
 
   const existing = runProvisionWithMocks(t, {
     extraArgs: ['--no-sync-auth'],
@@ -385,4 +388,58 @@ test('provision-worker.sh resets baked T3 identity only on newly created contain
   });
   assert.equal(existing.status, 0, existing.stderr);
   assert.equal(existing.calls.some(c => c.remoteCmd.includes('/home/worker/.t3/userdata/environment-id')), false);
+});
+
+test('provision-worker.sh creates /<project> and /<project>.worktrees, sets T3 worktreesDirectory, and restarts when changed', t => {
+  const extractShBody = remoteCmd => {
+    const match = remoteCmd.match(/-- sh -eu -c '([\s\S]*)'$/);
+    assert.ok(match, `expected sh -eu -c payload in: ${remoteCmd}`);
+    return match[1];
+  };
+
+  const changed = runProvisionWithMocks(t, {
+    extraArgs: ['--no-sync-auth'],
+    mockLabelChanged: 'no',
+    mockWorktreesChanged: 'yes',
+  });
+  assert.equal(changed.status, 0, changed.stderr);
+
+  const mkdirCall = changed.calls.find(c => c.remoteCmd.includes('install -d -m 0755 -o worker -g users'));
+  assert.ok(mkdirCall, 'expected SSH call creating /demo and /demo.worktrees');
+  assert.match(mkdirCall.remoteCmd, /"\/demo" "\/demo\.worktrees"/);
+  assert.equal(spawnSync('sh', ['-n'], { input: extractShBody(mkdirCall.remoteCmd), encoding: 'utf8' }).status, 0);
+
+  const wtCall = changed.calls.find(c => c.remoteCmd.includes('worktreesDirectory'));
+  assert.ok(wtCall, 'expected SSH call configuring T3 worktreesDirectory');
+  const wtBody = extractShBody(wtCall.remoteCmd);
+  assert.equal(spawnSync('sh', ['-n'], { input: wtBody, encoding: 'utf8' }).status, 0);
+
+  // execute the remote shell snippet against a temp settings file to verify jq quoting and idempotency.
+  const temp = mkdtempSync(join(tmpdir(), 'toolbelt-wt-settings-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const localBody = wtBody.replaceAll('/home/worker/.t3/userdata', temp);
+
+  const firstRun = spawnSync('sh', ['-eu', '-c', localBody], { encoding: 'utf8' });
+  assert.equal(firstRun.status, 0, firstRun.stderr);
+  assert.equal(firstRun.stdout, 'yes');
+  assert.deepEqual(JSON.parse(readFileSync(join(temp, 'settings.json'), 'utf8')), {
+    worktreesDirectory: '/demo.worktrees',
+  });
+
+  // second run preserves unrelated keys and returns no when already set.
+  writeFileSync(join(temp, 'settings.json'), JSON.stringify({ theme: 'dark', worktreesDirectory: '/old' }));
+  const updatedRun = spawnSync('sh', ['-eu', '-c', localBody], { encoding: 'utf8' });
+  assert.equal(updatedRun.status, 0, updatedRun.stderr);
+  assert.equal(updatedRun.stdout, 'yes');
+  assert.deepEqual(JSON.parse(readFileSync(join(temp, 'settings.json'), 'utf8')), {
+    theme: 'dark',
+    worktreesDirectory: '/demo.worktrees',
+  });
+
+  const noopRun = spawnSync('sh', ['-eu', '-c', localBody], { encoding: 'utf8' });
+  assert.equal(noopRun.status, 0, noopRun.stderr);
+  assert.equal(noopRun.stdout, 'no');
+
+  // changing worktreesDirectory restarts t3-server.
+  assert.equal(changed.calls.some(c => c.remoteCmd.includes('systemctl --user restart t3-server.service')), true);
 });

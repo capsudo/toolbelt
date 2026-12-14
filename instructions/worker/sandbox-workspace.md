@@ -1,1 +1,1 @@
-Work directly inside `~/workspace` in this incus worker container. Keep project credentials scoped to this container; do not expect host mounts or codespaces.
+Work directly inside `/<project>` (and `/<project>.worktrees` for git worktrees) in this incus worker container. Keep project credentials scoped to this container; do not expect host mounts or codespaces.

@@ -75,6 +75,7 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(nixos, /services\.openssh = \{/);
   assert.match(nixos, /programs\.nix-ld\.enable = true;/);
   assert.match(nixos, /interfaces\.tailscale0\.allowedTCPPorts = \[ 22 443 \];/);
+  assert.doesNotMatch(nixos, /\/home\/worker\/workspace/);
   assert.doesNotMatch(nixos, /home-manager|toolbelt-pi|t3-server/);
 
   assert.match(hm, /upstreamT3Server/);
@@ -83,6 +84,7 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(hm, /pkgs\.antigravity-cli/);
   assert.match(hm, /enableCodespaceBridge = false;/);
   assert.match(hm, /apply-t3-settings\.mjs/);
+  assert.match(hm, /WorkingDirectory = "\/home\/worker";/);
   assert.match(hm, /t3 serve --host 127\.0\.0\.1 --port 3773 --base-dir \/home\/worker\/\.t3 --no-browser --lan/);
 
   assert.match(dockerModule, /virtualisation\.docker\.enable = true;/);
@@ -142,6 +144,8 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(dockerPlan, /^memory=1024MiB$/m);
   assert.match(dockerPlan, /^disk=20GiB$/m);
   assert.match(dockerPlan, /^sync_auth=true$/m);
+  assert.match(dockerPlan, /^project_dir=\/demo-app$/m);
+  assert.match(dockerPlan, /^worktrees_dir=\/demo-app\.worktrees$/m);
   assert.match(dockerPlan, /^write_ssh_config=true$/m);
   assert.match(dockerPlan, /^repo=none$/m);
 
@@ -174,7 +178,8 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(provisionScript, /\/home\/worker\/\.t3\/userdata\/environment-id/);
   assert.match(provisionScript, /t3 project add/);
   assert.match(provisionScript, /--title '\$\{project_name\}'/);
-  assert.match(provisionScript, /\/home\/worker\/workspace/);
+  assert.match(provisionScript, /'\$\{project_dir\}'/);
+  assert.doesNotMatch(provisionScript, /\/home\/worker\/workspace/);
   assert.match(provisionScript, /https:\/\/\$\{tailscale_fqdn\}\/\.well-known\/t3\/environment/);
   assert.match(provisionScript, /t3 auth pairing create/);
   assert.match(provisionScript, /\.pairUrl /);

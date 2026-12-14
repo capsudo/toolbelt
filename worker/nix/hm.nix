@@ -66,7 +66,7 @@
       After = [ "network-online.target" ];
     };
     Service = {
-      WorkingDirectory = "/home/worker/workspace";
+      WorkingDirectory = "/home/worker";
       ExecStartPre = "${pkgs.nodejs_24}/bin/node ${./apply-t3-settings.mjs} /home/worker/.t3/userdata/settings.json /home/worker/.config/toolbelt/t3-settings.json";
       ExecStart = "${config.home.profileDirectory}/bin/t3 serve --host 127.0.0.1 --port 3773 --base-dir /home/worker/.t3 --no-browser --lan";
       Restart = "on-failure";

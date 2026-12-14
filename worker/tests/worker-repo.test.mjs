@@ -42,13 +42,13 @@ if (remoteCmd.includes("incus info '")) {
   process.stdout.write(JSON.stringify({ BackendState: 'Running', Self: { DNSName: 'toolbelt-worker.tailnet.ts.net.' } }) + '\\n');
 } else if (remoteCmd.includes('t3 auth pairing create')) {
   process.stdout.write(JSON.stringify({ pairUrl: 'https://toolbelt-worker.tailnet.ts.net/pair?token=demo-pair' }) + '\\n');
-} else if (remoteCmd.includes('/etc/machine-info')) {
+} else if (remoteCmd.includes('/etc/machine-info') || remoteCmd.includes('worktreesDirectory')) {
   process.stdout.write('no\\n');
 } else if (remoteCmd.includes('git clone --') && process.env.MOCK_REPO_FAIL === '1') {
   process.stderr.write('workspace origin does not match requested --repo\\n');
   process.exit(1);
 } else if (remoteCmd.includes('t3 project add')) {
-  process.stdout.write('Added project mock-id at /home/worker/workspace.\\n');
+  process.stdout.write('Added project mock-id at /toolbelt.\\n');
 }
 `);
 
@@ -219,7 +219,7 @@ test('worker-repo.sh remote script clones into empty workspace, verifies origin 
   gitRun(temp, ['clone', '--bare', seed, bare]);
 
   const runRemoteScript = (targetWorkspace, repoUrl) => {
-    const scriptBody = match[1].replace('workspace=/home/worker/workspace', `workspace=${targetWorkspace}`);
+    const scriptBody = match[1].replace('workspace=/toolbelt', `workspace=${targetWorkspace}`);
     return spawnSync('sh', ['-eu', '-c', scriptBody], {
       input: `${repoUrl}\n`,
       encoding: 'utf8',

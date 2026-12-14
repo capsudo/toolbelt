@@ -51,14 +51,14 @@ worker/provision-worker.sh [<project>] \
 ```
 
 Optional flags:
-- `--repo <url-or-slug>`: clone a github `OWNER/REPO` slug or git HTTPS/SSH URL into `~/workspace` before registering the `T3` project (derives `<project>` from the repository name when omitted, and verifies `origin` on reuse).
+- `--repo <url-or-slug>`: clone a github `OWNER/REPO` slug or git HTTPS/SSH URL into `/<project>` before registering the `T3` project (derives `<project>` from the repository name when omitted, and verifies `origin` on reuse).
 - `--docker`: attach `worker-docker` profile and launch from `toolbelt-worker-docker`.
 - `--cpu <n>`, `--memory <limit>`, `--disk <size>`: override base [worker.json](profiles/worker.json) quotas.
 - `--ssh-key <path>`: authorize a specific public key for `worker` (defaults to `~/.ssh/id_ed25519.pub`, `~/.ssh/id_rsa.pub`, or `ssh-add -L`).
 - `--tailscale-authkey-file <path>`: override the default `~/.config/toolbelt/worker-tailscale-authkey` path (or set `TAILSCALE_AUTHKEY`).
 - `--no-ssh-config`: skip writing `~/.ssh/config.d/<project>-worker.conf` on the workstation.
 
-Set `HUB_HOST` to omit `--host` on repeated calls, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`. After pairing `T3` over HTTPS, connect with `ssh worker@<project>-worker` to clone the project repository into `~/workspace` and add project-scoped credentials.
+Set `HUB_HOST` to omit `--host` on repeated calls, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`. After pairing `T3` over HTTPS, connect with `ssh worker@<project>-worker` to clone the project repository into `/<project>` (if `--repo` was omitted) and add project-scoped credentials; both `T3` and VS Code place git worktrees under `/<project>.worktrees`.
 
 ## T3 settings and updates
 

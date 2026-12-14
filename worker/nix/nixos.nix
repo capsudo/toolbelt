@@ -63,9 +63,8 @@
   # allow dynamically-linked binaries such as VS Code Remote-SSH server and extensions to run on NixOS.
   programs.nix-ld.enable = true;
 
-  # create the per-project workspace and private T3 and SSH state directories.
+  # create the private T3 and SSH state directories; /<project> and /<project>.worktrees are created during provisioning.
   systemd.tmpfiles.rules = [
-    "d /home/worker/workspace 0755 worker users -"
     "d /home/worker/.t3 0700 worker users -"
     "d /home/worker/.ssh 0700 worker users -"
   ];

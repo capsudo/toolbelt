@@ -29,16 +29,16 @@ worker/provision-worker.sh \
   --open
 ```
 
-Pass `--repo <url-or-slug>` to clone the repository into `~/workspace` before registering the `T3` project; `PROJECT` is derived from the repository name when omitted (pass `PROJECT` explicitly to override it, or omit `--repo` to start with an empty workspace). On reuse, the script verifies that the existing `~/workspace` origin matches `--repo` and refuses mismatched repositories or non-empty non-git directories.
+Pass `--repo <url-or-slug>` to clone the repository into `/PROJECT` before registering the `T3` project; `PROJECT` is derived from the repository name when omitted (pass `PROJECT` explicitly to override it, or omit `--repo` to start with an empty `/PROJECT` directory). On reuse, the script verifies that the existing `/PROJECT` origin matches `--repo` and refuses mismatched repositories or non-empty non-git directories.
 
-`worker/profiles/worker.json` (and `worker-docker.json` with `--docker`) is synced to the hub, `PROJECT-worker` is created or started from the local template image, the workstation SSH public key is authorized, `tailscaled` is enrolled with `tag:worker`, `tailscale serve` is enabled for HTTPS, a workstation SSH host entry is written to `~/.ssh/config.d/PROJECT-worker.conf`, and a one-time `T3` pairing link is printed.
+`worker/profiles/worker.json` (and `worker-docker.json` with `--docker`) is synced to the hub, `PROJECT-worker` is created or started from the local template image, `/PROJECT` and `/PROJECT.worktrees` are created and configured for `T3` worktrees, the workstation SSH public key is authorized, `tailscaled` is enrolled with `tag:worker`, `tailscale serve` is enabled for HTTPS, a workstation SSH host entry is written to `~/.ssh/config.d/PROJECT-worker.conf`, and a one-time `T3` pairing link is printed.
 
 Add `--docker` for nested unprivileged docker, or `--cpu`, `--memory`, and `--disk` for per-project limits. Existing containers are reused and started without losing workspace or `T3` state.
 
 ## Connect and scope credentials
 
 - Open the printed `T3` HTTPS pairing link in `T3` Desktop (or pass `--open`).
-- Connect over SSH with `ssh worker@PROJECT-worker` (or the printed MagicDNS FQDN) to configure project-scoped credentials (deploy keys, github tokens, provider auth); for private repositories that failed initial clone or when `--repo` was omitted, configure credentials first and clone into `~/workspace` (or re-run `provision-worker.sh --repo ...`).
+- Connect over SSH with `ssh worker@PROJECT-worker` (or the printed MagicDNS FQDN) to configure project-scoped credentials (deploy keys, github tokens, provider auth); for private repositories that failed initial clone or when `--repo` was omitted, configure credentials first and clone into `/PROJECT` (or re-run `provision-worker.sh --repo ...`).
 
 > [!NOTE]
 > `tag:worker` devices are blocked by tailscale ACLs from reaching the workstation, home LAN, hub, or other project workers.

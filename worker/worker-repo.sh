@@ -1,5 +1,5 @@
 # Repository URL/slug resolution, project slug derivation, and remote clone/verification helpers sourced by provision-worker.sh.
-# Expects container_name, repo_url, and ssh_hub_stdin to be defined when clone_or_verify_worker_repo is called.
+# Expects container_name, project_dir, repo_url, and ssh_hub_stdin to be defined when clone_or_verify_worker_repo is called.
 
 resolve_repo_url() {
   local raw="$1"
@@ -52,13 +52,13 @@ derive_project_name_from_repo() {
     | sed -E -e 's/[^a-z0-9-]+/-/g' -e 's/^-+//' -e 's/-+$//'
 }
 
-# clone --repo into /home/worker/workspace on first run, or verify the existing checkout origin on reuse.
+# clone --repo into /<project> on first run, or verify the existing checkout origin on reuse.
 # Note: the repository URL is piped over stdin so remote shell layers never interpret URL characters.
 clone_or_verify_worker_repo() {
   printf '%s\n' "$repo_url" | ssh_hub_stdin "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- sh -eu -c '
     export PATH=/etc/profiles/per-user/worker/bin:/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
     IFS= read -r repo_url
-    workspace=/home/worker/workspace
+    workspace=${project_dir}
     normalize_repo() {
       printf \"%s\" \"\$1\" | tr \"[:upper:]\" \"[:lower:]\" | sed -E -e \"s|^[a-z][a-z0-9+.-]*://([^/@]+@)?||\" -e \"s|^[^/@:]+@([^:/]+):|\\1/|\" -e \"s|^([^/:]+):[0-9]+/|\\1/|\" -e \"s|/+\\$||\" -e \"s|\\.git\\$||\"
     }

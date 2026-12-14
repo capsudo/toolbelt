@@ -31,7 +31,7 @@ Usage: provision-worker.sh [<project>] [options]
 Options:
   --host <ssh-host>                 hub SSH host alias (or set HUB_HOST)
   --ssh-config <path>               SSH config file passed via ssh -F (or set SSH_CONFIG)
-  --repo <url-or-slug>              clone repository into ~/workspace (OWNER/REPO or git URL); derives <project> when omitted
+  --repo <url-or-slug>              clone repository into /<project> (OWNER/REPO or git URL); derives <project> when omitted
   --docker                          attach worker-docker profile and use toolbelt-worker-docker image
   --image <alias>                   override local incus template image alias
   --cpu <limit>                     override limits.cpu for this project container
@@ -181,7 +181,17 @@ if [[ ! "$project_name" =~ ^[a-z0-9][a-z0-9-]{0,48}$ ]]; then
   exit 1
 fi
 
+# prevent /<project> from colliding with standard Linux or NixOS root directories.
+case "$project_name" in
+  bin|boot|dev|etc|home|lib|lib64|media|mnt|nix|opt|proc|root|run|sbin|srv|sys|tmp|usr|var)
+    printf 'invalid project name (conflicts with root filesystem directory): %s\n' "$project_name" >&2
+    exit 1
+    ;;
+esac
+
 container_name="${project_name}-worker"
+project_dir="/${project_name}"
+worktrees_dir="/${project_name}.worktrees"
 
 if [[ -n "$cpu_limit" && ! "$cpu_limit" =~ ^[0-9]+$ ]]; then
   printf 'invalid --cpu value (expected positive integer): %s\n' "$cpu_limit" >&2
@@ -234,8 +244,8 @@ if [[ -n "$authkey_file" && ! -r "$authkey_file" ]]; then
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'project=%s\ncontainer=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\nwrite_ssh_config=%s\nrepo=%s\n' \
-    "$project_name" "$container_name" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
+  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\nwrite_ssh_config=%s\nrepo=%s\n' \
+    "$project_name" "$container_name" "$project_dir" "$worktrees_dir" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
     "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "$write_ssh_config" "${repo_url:-none}"
   exit 0
 fi
@@ -442,7 +452,40 @@ label_changed="$(ssh_hub "incus exec '${container_name}' -- sh -eu -c '
   printf yes
 '")"
 
-# reset any baked-in T3 identity on brand-new containers (and restart t3-server when identity or label changed).
+# create /<project> and /<project>.worktrees owned by worker so git clones, T3 worktrees, and VS Code worktrees share one layout.
+ssh_hub "incus exec '${container_name}' -- sh -eu -c '
+  export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
+  install -d -m 0755 -o worker -g users \"${project_dir}\" \"${worktrees_dir}\"
+'"
+
+# point T3 worktrees at /<project>.worktrees so T3 and VS Code create worktrees in the same directory.
+worktrees_changed="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- sh -eu -c '
+  export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
+  settings=/home/worker/.t3/userdata/settings.json
+  desired=\"${worktrees_dir}\"
+  mkdir -p /home/worker/.t3/userdata
+  chmod 0700 /home/worker/.t3/userdata
+  current=\"\"
+  if [ -f \"\$settings\" ]; then
+    current=\$(jq -r \".worktreesDirectory // empty\" \"\$settings\")
+  fi
+  if [ \"\$current\" = \"\$desired\" ]; then
+    printf no
+    exit 0
+  fi
+  tmp=\"\$settings.tmp.\$\$\"
+  trap \"rm -f \$tmp\" EXIT
+  if [ -f \"\$settings\" ]; then
+    jq --arg dir \"\$desired\" \".worktreesDirectory = \\\$dir\" \"\$settings\" > \"\$tmp\"
+  else
+    jq -n --arg dir \"\$desired\" \"{worktreesDirectory: \\\$dir}\" > \"\$tmp\"
+  fi
+  chmod 0600 \"\$tmp\"
+  mv -f \"\$tmp\" \"\$settings\"
+  printf yes
+'")"
+
+# reset any baked-in T3 identity on brand-new containers (and restart t3-server when identity, label, or worktrees config changed).
 if [[ "$exists" == "no" ]]; then
   ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker --env XDG_RUNTIME_DIR=/run/user/1000 --env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '${container_name}' -- sh -eu -c '
     export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
@@ -451,7 +494,7 @@ if [[ "$exists" == "no" ]]; then
     systemctl --user start t3-server.service
   '"
   wait_for_t3_server
-elif [[ "$label_changed" == "yes" ]]; then
+elif [[ "$label_changed" == "yes" || "$worktrees_changed" == "yes" ]]; then
   ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker --env XDG_RUNTIME_DIR=/run/user/1000 --env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '${container_name}' -- \
     /run/current-system/sw/bin/systemctl --user restart t3-server.service"
   wait_for_t3_server
@@ -471,13 +514,13 @@ if [[ -n "$repo_url" ]]; then
   clone_or_verify_worker_repo
 fi
 
-# register /home/worker/workspace as a T3 project named after the project slug when missing.
+# register /<project> as a T3 project named after the project slug when missing.
 project_add_output=""
 if ! project_add_output="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \
   /etc/profiles/per-user/worker/bin/t3 project add \
     --base-dir /home/worker/.t3 \
     --title '${project_name}' \
-    /home/worker/workspace" 2>&1)"; then
+    '${project_dir}'" 2>&1)"; then
   if [[ "$project_add_output" != *"ProjectAlreadyExistsError"* && "$project_add_output" != *"An active project already exists for"* ]]; then
     printf 'failed to register T3 project %s in %s:\n%s\n' "$project_name" "$container_name" "$project_add_output" >&2
     exit 1
@@ -519,6 +562,8 @@ encoded_pairing_url="$(printf '%s' "$pairing_url" | jq -sRr @uri)"
 desktop_pair_url="t3code://pair?pairingUrl=${encoded_pairing_url}"
 
 printf 'container: %s\n' "$container_name"
+printf 'project_dir: %s\n' "$project_dir"
+printf 'worktrees_dir: %s\n' "$worktrees_dir"
 if [[ -n "$repo_url" ]]; then
   printf 'repo: %s\n' "$repo_url"
 fi
