@@ -90,6 +90,7 @@ process.stdout.write('{"label":"toolbelt-worker"}\\n');
       '--host', 'mock-hub',
       '--no-sync-profiles',
       '--no-sync-auth',
+      '--no-ssh-config',
       '--no-vscode-trust',
       ...(options.extraArgs ?? []),
     ],

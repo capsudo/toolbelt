@@ -182,6 +182,9 @@ test('provision-worker.sh updates VS Code trust, prints vscode command, and supp
   mkdirSync(join(homeDir, '.ssh'), { recursive: true });
   mkdirSync(binDir, { recursive: true });
   writeFileSync(join(homeDir, '.ssh', 'id_ed25519.pub'), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKey test@workstation\n');
+  const knownHosts = join(homeDir, '.ssh', 'known_hosts');
+  const hostKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl';
+  const knownHostEntry = `demo-worker.tailnet.ts.net ${hostKey}`;
 
   const stateDb = join(homeDir, '.config', 'Code', 'User', 'globalStorage', 'state.vscdb');
   createStateDb(stateDb);
@@ -199,6 +202,8 @@ if (remoteCmd.includes("incus info '")) {
   process.stdout.write('no\\n');
 } else if (remoteCmd.includes('t3 auth pairing create')) {
   process.stdout.write(JSON.stringify({ pairUrl: 'https://demo-worker.tailnet.ts.net/pair?token=demo-pair' }) + '\\n');
+} else if (remoteCmd.includes("incus exec 'demo-worker'") && remoteCmd.includes('/etc/ssh/ssh_host_*_key.pub')) {
+  process.stdout.write(${JSON.stringify(`${hostKey} root@demo-worker\n`)});
 }
 `);
   writeExecutable(join(binDir, 'curl'), `#!${process.execPath}\nprocess.stdout.write('{"label":"demo-worker"}\\n');\n`);
@@ -206,6 +211,7 @@ if (remoteCmd.includes("incus info '")) {
 printf 'xdg-open|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify(launchLog)}
 `);
   writeExecutable(join(binDir, 'code'), `#!/bin/sh
+grep -Fxq ${JSON.stringify(knownHostEntry)} ${JSON.stringify(knownHosts)} || exit 1
 printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify(launchLog)}
 `);
 
@@ -218,15 +224,15 @@ printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify
   };
   delete env.HUB_HOST;
 
-  const result = spawnSync('bash', [
+  const provision = (...extraArgs) => spawnSync('bash', [
     join(workerRoot, 'provision-worker.sh'),
     'demo',
     '--host', 'mock-hub',
     '--no-sync-profiles',
     '--no-sync-auth',
-    '--open-ade',
-    '--open-ide',
+    ...extraArgs,
   ], { encoding: 'utf8', env });
+  const result = provision('--open-ade', '--open-ide');
 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^project_dir: \/demo$/m);
@@ -255,6 +261,17 @@ printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify
   assert.match(adeLaunch, /^xdg-open\|unset\|t3code:\/\/pair\?pairingUrl=/);
   assert.ok(ideLaunch, `expected --open-ide to invoke code, got: ${lines.join(', ')}`);
   assert.equal(ideLaunch, 'code|unset|--folder-uri vscode-remote://ssh-remote+demo-worker/demo');
+
+  const conflictingEntry = `${knownHostEntry.slice(0, -1)}m\n`;
+  writeFileSync(knownHosts, conflictingEntry);
+  const conflict = provision('--open-ide');
+  assert.notEqual(conflict.status, 0);
+  assert.match(conflict.stderr, /SSH host key mismatch/);
+  assert.equal(readFileSync(knownHosts, 'utf8'), conflictingEntry);
+
+  const optedOut = provision('--no-ssh-config');
+  assert.equal(optedOut.status, 0, optedOut.stderr);
+  assert.equal(readFileSync(knownHosts, 'utf8'), conflictingEntry);
 });
 
 test('provision-worker.sh --print-plan reflects renamed --open-ade, --open-ide, --no-vscode-trust, and rejects reserved root names', () => {

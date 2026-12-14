@@ -162,6 +162,7 @@ process.exit(1);
       'demo',
       '--host', 'mock-hub',
       '--no-sync-profiles',
+      '--no-ssh-config',
       ...(options.extraArgs ?? []),
     ],
     { encoding: 'utf8', env },

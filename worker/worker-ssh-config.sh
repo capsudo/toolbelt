@@ -1,4 +1,104 @@
-# Workstation SSH host entry helper sourced by provision-worker.sh.
+# Workstation SSH helpers sourced by provision-worker.sh.
+
+# pin the public host keys read from the worker over the hub connection; keep existing trust entries unchanged.
+write_worker_known_hosts() {
+  local host_name="$1"
+  local ssh_dir="${2:-${HOME}/.ssh}"
+  local known_hosts="${ssh_dir}/known_hosts"
+  local hostname_pattern='^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$'
+
+  if [[ ! "$host_name" =~ $hostname_pattern ]]; then
+    printf 'invalid SSH HostName: %s\n' "$host_name" >&2
+    return 1
+  fi
+
+  local worker_keys="" key_type key_blob key
+  while read -r key_type key_blob _ || [[ -n "$key_type$key_blob" ]]; do
+    if [[ -z "$key_type" ]]; then
+      continue
+    fi
+    key="$key_type $key_blob"
+    if [[ -z "$key_blob" ]] || ! ssh-keygen -lf - <<< "$key" >/dev/null 2>&1; then
+      printf 'invalid SSH host key returned for %s\n' "$host_name" >&2
+      return 1
+    fi
+    if ! grep -Fxq -- "$key" <<< "$worker_keys"; then
+      worker_keys+="$key"$'\n'
+    fi
+  done
+
+  if [[ -z "$worker_keys" ]]; then
+    printf 'no SSH host keys returned for %s\n' "$host_name" >&2
+    return 1
+  fi
+
+  local matches="" lookup_status=0 known_hosts_exists=false
+  if [[ -e "$known_hosts" || -L "$known_hosts" ]]; then
+    known_hosts_exists=true
+    if [[ ! -f "$known_hosts" || ! -r "$known_hosts" ]]; then
+      printf 'cannot read SSH known hosts: %s\n' "$known_hosts" >&2
+      return 1
+    fi
+    # use OpenSSH lookup so hashed hostnames and name lists are checked too (exit 1 means no match).
+    matches="$(ssh-keygen -F "$host_name" -f "$known_hosts")" || lookup_status=$?
+    if (( lookup_status > 1 )); then
+      printf 'failed to look up %s in %s\n' "$host_name" "$known_hosts" >&2
+      return 1
+    fi
+  fi
+
+  local saved_keys="" name extra revoked_blob
+  while read -r name key_type key_blob extra; do
+    case "$name" in
+      ''|\#*|@cert-authority) continue ;;
+      @revoked)
+        # the marker shifts the host, key type and key blob one field to the right.
+        read -r revoked_blob _ <<< "$extra"
+        if grep -Fxq -- "$key_blob $revoked_blob" <<< "$worker_keys"; then
+          printf 'SSH host key for %s is revoked in %s; no keys were added\n' "$host_name" "$known_hosts" >&2
+          return 1
+        fi
+        continue ;;
+    esac
+    key="$key_type $key_blob"
+    if ! grep -Fxq -- "$key" <<< "$worker_keys"; then
+      printf 'SSH host key mismatch for %s in %s; no keys were added. Verify the worker identity before removing an old key.\n' "$host_name" "$known_hosts" >&2
+      return 1
+    fi
+    saved_keys+="$key"$'\n'
+  done <<< "$matches"
+
+  local new_entries=""
+  while IFS= read -r key; do
+    if ! grep -Fxq -- "$key" <<< "$saved_keys"; then
+      new_entries+="$host_name $key"$'\n'
+    fi
+  done <<< "${worker_keys%$'\n'}"
+
+  if [[ -z "$new_entries" ]]; then
+    return 0
+  fi
+
+  if [[ ! -d "$ssh_dir" ]]; then
+    install -d -m 0700 "$ssh_dir" || return 1
+  fi
+
+  if [[ "$known_hosts_exists" == true ]]; then
+    # separate the first new entry from any existing last line without a newline.
+    if [[ -s "$known_hosts" && -n "$(tail -c 1 "$known_hosts")" ]]; then
+      new_entries=$'\n'"$new_entries"
+    fi
+    printf '%s' "$new_entries" >> "$known_hosts"
+  else
+    # create a mode-0600 file without replacing a known_hosts file created by another process.
+    (
+      local temp_known_hosts
+      temp_known_hosts="$(mktemp "${ssh_dir}/.known_hosts.XXXXXX")" || exit 1
+      trap 'rm -f -- "$temp_known_hosts"' EXIT
+      printf '%s' "$new_entries" > "$temp_known_hosts" && ln "$temp_known_hosts" "$known_hosts"
+    )
+  fi
+}
 
 # write ~/.ssh/config.d/<container>.conf so ssh and VS Code Remote-SSH can connect by worker name.
 write_worker_ssh_config() {
@@ -41,6 +141,7 @@ write_worker_ssh_config() {
 Host ${host_alias}
   HostName ${host_name}
   User worker
+  StrictHostKeyChecking yes
 ENTRY
   mv -f "$temp_entry" "$entry_file"
 

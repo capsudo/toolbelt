@@ -58,12 +58,17 @@ Optional flags:
 - `--cpu <n>`, `--memory <limit>`, `--disk <size>`: override base [worker.json](profiles/worker.json) quotas.
 - `--ssh-key <path>`: authorize a specific public key for `worker` (defaults to `~/.ssh/id_ed25519.pub`, `~/.ssh/id_rsa.pub`, or `ssh-add -L`).
 - `--tailscale-authkey-file <path>`: override the default `~/.config/toolbelt/worker-tailscale-authkey` path (or set `TAILSCALE_AUTHKEY`).
-- `--no-ssh-config`: skip writing `~/.ssh/config.d/<project>-worker.conf` on the workstation.
+- `--no-ssh-config`: skip writing the workstation SSH alias and `~/.ssh/known_hosts` entries.
 - `--no-vscode-trust`: skip adding `/<project>` and `/<project>.worktrees` to VS Code Workspace Trust in `state.vscdb`.
 - `--open-ade`: open the `T3` Desktop pairing dialog via `t3code://pair`.
 - `--open-ide`: open `/<project>` directly in VS Code via `code --folder-uri`.
 
 Set `HUB_HOST` to omit `--host` on repeated calls, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`. Both T3 and VS Code place git worktrees under `/<project>.worktrees`.
+
+### register as known host on workstation
+
+The worker’s public SSH host keys are read through during the SSH connection to the hub and saved on workstation (under the worker’s Tailscale hostname) in `~/.ssh/known_hosts` before VS Code opens, in order to skip OpenSSH prompt "Are you sure you want to continue connecting (yes/no)?".
+If an existing entry conflicts, provisioning stops without replacing it. After an intentional recreation, verify the worker identity before removing a stale entry and rerunning provisioning.
 
 ### github repository access
 

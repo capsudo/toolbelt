@@ -46,7 +46,7 @@ Options:
   --tailscale-authkey-file <path>   scoped tag:worker OAuth client secret or auth key file (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
   --no-sync-auth                    skip copying local provider auth tokens and refreshing providers
-  --no-ssh-config                   skip writing ~/.ssh/config.d/<project>-worker.conf on the workstation
+  --no-ssh-config                   skip writing the workstation SSH alias and known_hosts entries
   --no-vscode-trust                 skip adding /<project> and /<project>.worktrees to VS Code Workspace Trust
   --open-ade                        open the T3 Desktop pairing dialog via t3code://pair
   --open-ide                        open /<project> in VS Code over Remote - SSH
@@ -276,6 +276,11 @@ fi
 # verify local client tools before connecting to the hub.
 if ! command -v ssh >/dev/null 2>&1; then
   printf 'required command is missing: ssh\n' >&2
+  exit 1
+fi
+
+if [[ "$write_ssh_config" == true ]] && ! command -v ssh-keygen >/dev/null 2>&1; then
+  printf 'required command is missing: ssh-keygen (or pass --no-ssh-config)\n' >&2
   exit 1
 fi
 
@@ -625,6 +630,12 @@ source "${script_directory}/worker-vscode-trust.sh"
 
 worker_ssh_config_file=""
 if [[ "$write_ssh_config" == true ]]; then
+  # read only public keys via Incus so the first connection to the worker does not need to trust a network scan.
+  if ! worker_host_keys="$(ssh_hub "incus exec '${container_name}' -- sh -c 'cat /etc/ssh/ssh_host_*_key.pub'")"; then
+    printf 'failed to read public SSH host keys from %s via %s\n' "$container_name" "$hub_host" >&2
+    exit 1
+  fi
+  write_worker_known_hosts "$tailscale_fqdn" <<< "$worker_host_keys"
   worker_ssh_config_file="$(write_worker_ssh_config "$container_name" "$tailscale_fqdn")"
 fi
 
