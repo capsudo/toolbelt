@@ -157,6 +157,9 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(provisionScript, /trap .*rm -f \/run\/tailscale-authkey.* EXIT/);
   assert.match(provisionScript, /--advertise-tags=tag:worker/);
   assert.match(provisionScript, /tailscale serve --bg --https=443 http:\/\/127\.0\.0\.1:3773/);
+  assert.match(provisionScript, /t3 project add/);
+  assert.match(provisionScript, /--title '\$\{project_name\}'/);
+  assert.match(provisionScript, /\/home\/worker\/workspace/);
   assert.match(provisionScript, /t3 auth pairing create/);
   assert.match(provisionScript, /\.pairUrl /);
   assert.match(provisionScript, /ssh-add -L/);

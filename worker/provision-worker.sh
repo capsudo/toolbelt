@@ -390,6 +390,19 @@ if [[ "$sync_auth" == true ]]; then
   sync_worker_auth
 fi
 
+# register /home/worker/workspace as a T3 project named after the project slug when missing.
+project_add_output=""
+if ! project_add_output="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \
+  /etc/profiles/per-user/worker/bin/t3 project add \
+    --base-dir /home/worker/.t3 \
+    --title '${project_name}' \
+    /home/worker/workspace" 2>&1)"; then
+  if [[ "$project_add_output" != *"ProjectAlreadyExistsError"* && "$project_add_output" != *"An active project already exists for"* ]]; then
+    printf 'failed to register T3 project %s in %s:\n%s\n' "$project_name" "$container_name" "$project_add_output" >&2
+    exit 1
+  fi
+fi
+
 # mint a short-lived one-time pairing link bound to the container Tailscale HTTPS URL.
 pairing_json="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \
   /etc/profiles/per-user/worker/bin/t3 auth pairing create \

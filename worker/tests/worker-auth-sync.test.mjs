@@ -71,6 +71,15 @@ if (remoteCmd.includes("incus info '")) {
   process.stdout.write(JSON.stringify({ BackendState: 'Running', Self: { DNSName: 'demo-worker.tailnet.ts.net.' } }) + '\\n');
 } else if (remoteCmd.includes('t3 auth pairing create')) {
   process.stdout.write(JSON.stringify({ pairUrl: 'https://demo-worker.tailnet.ts.net/pair?token=demo-pair' }) + '\\n');
+} else if (remoteCmd.includes('t3 project add')) {
+  if (process.env.MOCK_PROJECT_ADD_MODE === 'exists') {
+    process.stderr.write("ERROR: ProjectAlreadyExistsError: An active project already exists for '/home/worker/workspace'.\\n");
+    process.exit(1);
+  } else if (process.env.MOCK_PROJECT_ADD_MODE === 'fail') {
+    process.stderr.write('ERROR: simulated project add failure\\n');
+    process.exit(1);
+  }
+  process.stdout.write('Added project mock-id (demo) at /home/worker/workspace.\\n');
 } else if (remoteCmd.includes('node --input-type=module -') && process.env.MOCK_REFRESH_FAIL === '1') {
   process.stderr.write('warning: simulated refresh timeout\\n');
   process.exit(1);
@@ -114,6 +123,7 @@ process.exit(1);
     PATH: testPath,
     ...(options.t3CodeHome ? { T3CODE_HOME: options.t3CodeHome } : {}),
     ...(options.mockRefreshFail ? { MOCK_REFRESH_FAIL: '1' } : {}),
+    ...(options.mockProjectAddMode ? { MOCK_PROJECT_ADD_MODE: options.mockProjectAddMode } : {}),
   };
   delete env.HUB_HOST;
   if (!options.t3CodeHome) delete env.T3CODE_HOME;
@@ -239,4 +249,30 @@ test('provision-worker.sh warns and continues when local auth is missing, refres
   assert.equal(optOut.calls.some(c => c.remoteCmd.includes('antigravity-oauth-token')), false);
   assert.equal(optOut.calls.some(c => c.remoteCmd.includes('/home/worker/.pi/agent/auth.json')), false);
   assert.equal(optOut.calls.some(c => c.remoteCmd.includes('node --input-type=module -')), false);
+});
+
+test('provision-worker.sh registers the worker T3 project idempotently and fails on unexpected errors', t => {
+  const created = runProvisionWithMocks(t, { extraArgs: ['--no-sync-auth'] });
+  assert.equal(created.status, 0, created.stderr);
+  const addCall = created.calls.find(c => c.remoteCmd.includes('t3 project add'));
+  assert.ok(addCall, 'expected SSH call registering the T3 project');
+  assert.match(addCall.remoteCmd, /incus exec --user 1000 --group 100 --env HOME=\/home\/worker 'demo-worker'/);
+  assert.match(addCall.remoteCmd, /--base-dir \/home\/worker\/\.t3/);
+  assert.match(addCall.remoteCmd, /--title 'demo'/);
+  assert.match(addCall.remoteCmd, /\/home\/worker\/workspace/);
+
+  const existing = runProvisionWithMocks(t, {
+    extraArgs: ['--no-sync-auth'],
+    mockProjectAddMode: 'exists',
+  });
+  assert.equal(existing.status, 0, existing.stderr);
+  assert.match(existing.stdout, /^pairing: https:\/\/demo-worker\.tailnet\.ts\.net\/pair\?token=demo-pair$/m);
+
+  const failed = runProvisionWithMocks(t, {
+    extraArgs: ['--no-sync-auth'],
+    mockProjectAddMode: 'fail',
+  });
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stderr, /failed to register T3 project demo in demo-worker/);
+  assert.match(failed.stderr, /simulated project add failure/);
 });
