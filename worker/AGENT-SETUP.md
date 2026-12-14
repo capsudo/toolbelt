@@ -22,9 +22,9 @@ Confirm that the hub has:
 2. Apply the ACL policy (substituting your existing workstation and hub tag names if they already exist on the tailnet):
    - **Admin console:** open Tailscale Admin Console -> Access controls, merge `tagOwners` and `grants` from [tailscale-policy.example.json](config/tailscale-policy.example.json) into the existing policy, verify no broader grant allows `tag:worker` to initiate outbound tailnet connections, and save.
    - **Tailscale API:** fetch the current policy with `GET /api/v2/tailnet/<tailnet>/acl`, merge `tagOwners` and `grants` while keeping existing rules, and submit with `POST /api/v2/tailnet/<tailnet>/acl`.
-3. Issue enrollment credentials outside the repository:
-   - **OAuth client (preferred):** create a tailscale OAuth client with `devices:core` write scope restricted to `tag:worker`, and mint short-lived pre-authorized single-use auth keys per container.
-   - **Single-use auth key:** generate a pre-authorized, non-reusable key tagged `tag:worker` in the tailscale admin console and save it at `~/.config/toolbelt/worker-tailscale-authkey` (mode `0600`).
+3. Save a scoped `tag:worker` enrollment credential at `~/.config/toolbelt/worker-tailscale-authkey` (mode `0600`, outside git):
+   - **Reusable auth key (simplest):** in Tailscale Admin Console -> Settings -> Keys, generate a **reusable**, **pre-authorized**, non-ephemeral key tagged `tag:worker` and save it to `~/.config/toolbelt/worker-tailscale-authkey` (expires after at most 90 days).
+   - **OAuth client secret (no expiry):** in Tailscale Admin Console -> Settings -> OAuth clients, create a client with `Auth Keys: Write` scoped to `tag:worker`, and save `<client-secret>?ephemeral=false&preauthorized=true` to `~/.config/toolbelt/worker-tailscale-authkey` (`tailscale up --authkey` accepts it directly with `--advertise-tags=tag:worker`).
 
 > [!NOTE]
 > Auth keys are passed over SSH stdin to a temporary mode-0600 file inside the container and removed on exit. Never place auth keys in `cloud-init` user-data or incus profile config.
