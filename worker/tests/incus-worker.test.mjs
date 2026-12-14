@@ -142,6 +142,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(dockerPlan, /^memory=1024MiB$/m);
   assert.match(dockerPlan, /^disk=20GiB$/m);
   assert.match(dockerPlan, /^sync_auth=true$/m);
+  assert.match(dockerPlan, /^write_ssh_config=true$/m);
   assert.match(dockerPlan, /^repo=none$/m);
 
   const noAuthPlan = execFileSync('bash', [
@@ -182,6 +183,8 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(provisionScript, /t3code:\/\/pair\?pairingUrl=/);
   assert.match(provisionScript, /env -u ELECTRON_RUN_AS_NODE xdg-open "\$desktop_pair_url"/);
   assert.doesNotMatch(provisionScript, /xdg-open "\$pairing_url"/);
+  assert.match(provisionScript, /worker-ssh-config\.sh/);
+  assert.match(provisionScript, /write_worker_ssh_config/);
   assert.match(provisionScript, /ssh -n /);
   assert.match(provisionScript, /incus profile create \${profile_name} <\/dev\/null/);
 

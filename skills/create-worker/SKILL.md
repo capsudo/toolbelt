@@ -31,7 +31,7 @@ worker/provision-worker.sh \
 
 Pass `--repo <url-or-slug>` to clone the repository into `~/workspace` before registering the `T3` project; `PROJECT` is derived from the repository name when omitted (pass `PROJECT` explicitly to override it, or omit `--repo` to start with an empty workspace). On reuse, the script verifies that the existing `~/workspace` origin matches `--repo` and refuses mismatched repositories or non-empty non-git directories.
 
-`worker/profiles/worker.json` (and `worker-docker.json` with `--docker`) is synced to the hub, `PROJECT-worker` is created or started from the local template image, the workstation SSH public key is authorized, `tailscaled` is enrolled with `tag:worker`, `tailscale serve` is enabled for HTTPS, and a one-time `T3` pairing link is printed.
+`worker/profiles/worker.json` (and `worker-docker.json` with `--docker`) is synced to the hub, `PROJECT-worker` is created or started from the local template image, the workstation SSH public key is authorized, `tailscaled` is enrolled with `tag:worker`, `tailscale serve` is enabled for HTTPS, a workstation SSH host entry is written to `~/.ssh/config.d/PROJECT-worker.conf`, and a one-time `T3` pairing link is printed.
 
 Add `--docker` for nested unprivileged docker, or `--cpu`, `--memory`, and `--disk` for per-project limits. Existing containers are reused and started without losing workspace or `T3` state.
 

@@ -20,6 +20,7 @@ authkey_file=""
 default_authkey_file="${HOME}/.config/toolbelt/worker-tailscale-authkey"
 sync_profiles=true
 sync_auth=true
+write_ssh_config=true
 open_pairing_link=false
 print_plan=false
 
@@ -40,6 +41,7 @@ Options:
   --tailscale-authkey-file <path>   scoped tag:worker OAuth client secret or auth key file (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
   --no-sync-auth                    skip copying local provider auth tokens and refreshing providers
+  --no-ssh-config                   skip writing ~/.ssh/config.d/<project>-worker.conf on the workstation
   --open                            open the T3 Desktop pairing dialog via t3code://pair
   --print-plan                      validate arguments and print planned values without connecting
   -h, --help                        show this help message
@@ -103,6 +105,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --no-sync-auth)
       sync_auth=false
+      shift
+      ;;
+    --no-ssh-config)
+      write_ssh_config=false
       shift
       ;;
     --open)
@@ -228,9 +234,9 @@ if [[ -n "$authkey_file" && ! -r "$authkey_file" ]]; then
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'project=%s\ncontainer=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\nrepo=%s\n' \
+  printf 'project=%s\ncontainer=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\nwrite_ssh_config=%s\nrepo=%s\n' \
     "$project_name" "$container_name" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
-    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "${repo_url:-none}"
+    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "$write_ssh_config" "${repo_url:-none}"
   exit 0
 fi
 
@@ -516,7 +522,18 @@ printf 'container: %s\n' "$container_name"
 if [[ -n "$repo_url" ]]; then
   printf 'repo: %s\n' "$repo_url"
 fi
+# shellcheck source=worker/worker-ssh-config.sh
+source "${script_directory}/worker-ssh-config.sh"
+
+worker_ssh_config_file=""
+if [[ "$write_ssh_config" == true ]]; then
+  worker_ssh_config_file="$(write_worker_ssh_config "$container_name" "$tailscale_fqdn")"
+fi
+
 printf 'ssh: ssh worker@%s\n' "$tailscale_fqdn"
+if [[ -n "$worker_ssh_config_file" ]]; then
+  printf 'ssh_config: %s\n' "$worker_ssh_config_file"
+fi
 printf 'https: https://%s\n' "$tailscale_fqdn"
 printf 'pairing: %s\n' "$pairing_url"
 printf 'desktop: %s\n' "$desktop_pair_url"
