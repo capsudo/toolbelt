@@ -324,13 +324,24 @@ sync_profile() {
     < "$profile_file"
 }
 
+provision_step=0
+provision_steps=9
+print_provision_step() {
+  provision_step=$((provision_step + 1))
+  printf '\n--- [%d/%d] %s ---\n' "$provision_step" "$provision_steps" "$1" >&2
+}
+
+print_provision_step "Sync Incus profiles on ${hub_host}"
 if [[ "$sync_profiles" == true ]]; then
   sync_profile worker "${profiles_directory}/worker.json"
   if [[ "$enable_docker" == true ]]; then
     sync_profile worker-docker "${profiles_directory}/worker-docker.json"
   fi
+else
+  printf '  Skipped (--no-sync-profiles)\n' >&2
 fi
 
+print_provision_step "Create or start ${container_name}"
 # create the container from the published template image or start an existing one.
 exists="$(ssh_hub "incus info '${container_name}' >/dev/null 2>&1 && printf yes || printf no")"
 if [[ "$exists" == "no" ]]; then
@@ -360,6 +371,7 @@ if [[ -n "$disk_size" ]]; then
   ssh_hub "incus config device override '${container_name}' root size='${disk_size}' 2>/dev/null || incus config device set '${container_name}' root size='${disk_size}'"
 fi
 
+print_provision_step 'Wait for worker networking and set up SSH access'
 # wait for IPv4 networking and systemd inside the container before configuring SSH keys or enrolling tailscale.
 ssh_hub "set -euo pipefail
   for _ in \$(seq 1 60); do
@@ -401,6 +413,7 @@ if [[ -n "$ssh_public_keys" ]]; then
   '"
 fi
 
+print_provision_step 'Connect the worker to Tailscale'
 # enroll tailscale over stdin when the container is not already connected to the tailnet.
 # Note: the auth key is written to a mode-0600 runtime file and removed immediately so it never enters incus config.
 tailscale_state="$(ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale status --json" 2>/dev/null | jq -r '.BackendState // empty' || true)"
@@ -457,6 +470,7 @@ wait_for_t3_server() {
   '"
 }
 
+print_provision_step 'Configure the T3 server and project directories'
 # wait for the loopback T3 Code server inside the container before configuring its label and exposing it via Tailscale Serve.
 wait_for_t3_server
 
@@ -534,15 +548,21 @@ ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale 
 # shellcheck source=worker/sync-worker-auth.sh
 source "${script_directory}/sync-worker-auth.sh"
 
+print_provision_step 'Sync provider credentials from the workstation'
 if [[ "$sync_auth" == true ]]; then
   sync_worker_auth
+else
+  printf '  Skipped (--no-sync-auth)\n' >&2
 fi
 
+print_provision_step 'Prepare the repository and register the T3 project'
 if [[ -n "$repo_url" ]]; then
   if [[ -n "$github_repository" ]]; then
     register_worker_deploy_key
   fi
   clone_or_verify_worker_repo clone
+else
+  printf '  Repository setup skipped (no --repo)\n' >&2
 fi
 
 # register /<project> as a T3 project named after the project slug when missing.
@@ -558,13 +578,18 @@ if ! project_add_output="$(ssh_hub "incus exec --user 1000 --group 100 --env HOM
   fi
 fi
 
+print_provision_step "Wait for T3 HTTPS at https://${tailscale_fqdn}"
 # warm up Tailscale MagicDNS, WireGuard, and on-demand HTTPS certificate provisioning before opening T3 Desktop.
 # Note: first-time Let's Encrypt cert issuance can exceed T3 Desktop's 10s pairing timeout.
 https_ready=false
-for _ in $(seq 1 12); do
+https_attempts=12
+for attempt in $(seq 1 "$https_attempts"); do
   if curl --silent --fail --max-time 30 "https://${tailscale_fqdn}/.well-known/t3/environment" >/dev/null 2>&1; then
     https_ready=true
     break
+  fi
+  if [[ "$attempt" -lt "$https_attempts" ]]; then
+    printf '  T3 HTTPS not ready (attempt %d/%d); retrying in 2s\n' "$attempt" "$https_attempts" >&2
   fi
   sleep 2
 done
@@ -574,6 +599,7 @@ if [[ "$https_ready" != true ]]; then
   exit 1
 fi
 
+print_provision_step 'Create the T3 pairing link and configure workstation access'
 # mint a short-lived one-time pairing link bound to the container Tailscale HTTPS URL.
 pairing_json="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \
   /etc/profiles/per-user/worker/bin/t3 auth pairing create \

@@ -343,6 +343,15 @@ test('provision-worker.sh warms up the Tailscale HTTPS endpoint before pairing a
     fastSleep: true,
   });
   assert.equal(retried.status, 0, retried.stderr);
+  const stepNumbers = [...retried.stderr.matchAll(/\n--- \[(\d+\/\d+)\] .+ ---\n/g)].map(match => match[1]);
+  assert.deepEqual(stepNumbers, ['1/9', '2/9', '3/9', '4/9', '5/9', '6/9', '7/9', '8/9', '9/9']);
+  assert.deepEqual(retried.stderr.split('\n').filter(line => line.includes('T3 HTTPS')), [
+    '--- [8/9] Wait for T3 HTTPS at https://demo-worker.tailnet.ts.net ---',
+    '  T3 HTTPS not ready (attempt 1/12); retrying in 2s',
+    '  T3 HTTPS not ready (attempt 2/12); retrying in 2s',
+  ]);
+  assert.doesNotMatch(retried.stdout, /--- \[|T3 HTTPS not ready/);
+
   const curlCalls = retried.calls.filter(c => c.tool === 'curl');
   assert.equal(curlCalls.length, 3, 'expected curl warmup to retry transient failures until HTTP 200');
   assert.equal(curlCalls[0].remoteCmd, 'https://demo-worker.tailnet.ts.net/.well-known/t3/environment');
@@ -358,6 +367,8 @@ test('provision-worker.sh warms up the Tailscale HTTPS endpoint before pairing a
   });
   assert.notEqual(unreachable.status, 0);
   assert.match(unreachable.stderr, /T3 HTTPS endpoint did not become ready: https:\/\/demo-worker\.tailnet\.ts\.net\/\.well-known\/t3\/environment/);
+  assert.doesNotMatch(unreachable.stderr, /--- \[9\/9\]|attempt 12\/12\); retrying/);
+  assert.equal(unreachable.calls.filter(c => c.tool === 'curl').length, 12);
   assert.equal(unreachable.calls.some(c => c.remoteCmd.includes('t3 auth pairing create')), false);
 });
 
