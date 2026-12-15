@@ -8,7 +8,7 @@ Each project runs in its own persistent unprivileged nixos [incus](https://githu
 1. tool = [incus](https://github.com/lxc/incus) unprivileged system containers (see [profiles](../skills/create-worker/profiles/worker.json) and [nixos flake](../worker/nix/flake.nix)).
 2. configuration = [C. Multiple T3 servers + agents (one per sandbox), workspaces in sandboxes](#c-multiple-t3-servers--agents-one-per-sandbox-workspaces-in-sandboxes)
 3. desktop connection = direct pairing over tailscale HTTPS.
-4. project provisioning = [provision-worker.sh](../skills/create-worker/scripts/provision-worker.sh) on workstation over SSH, guided by the [create-worker skill](../skills/create-worker/SKILL.md) and [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md).
+4. project provisioning = [provision-worker.sh](../skills/create-worker/scripts/provision-worker.sh) on workstation over SSH, guided by the [create-worker skill](../skills/create-worker/SKILL.md) (one-time hub/tailscale setup in [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md)).
 
 How it works:
 

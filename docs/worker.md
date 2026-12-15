@@ -1,6 +1,7 @@
 # worker
 
-Container `<project>-worker` running `T3` server, coding agents, `sshd`, and `tailscaled`.
+Container `<project>-worker` running `T3` server, coding agents, `sshd`, and `tailscaled`.<br/>
+Workers run on hub.
 
 ## Components
 
@@ -25,16 +26,16 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 |  |  |
 | --- | --- |
+| [tailscale-policy.example.json](../worker/config/tailscale-policy.example.json) | Example tailscale config<sup>[1]</sup>. allowing SSH and HTTPS from `tag:workstation` to `tag:worker`. |
 | [worker.json](../skills/create-worker/profiles/worker.json) | profile base container hardware limits (vCPU, RAM, UID/GID map...) |
-| [worker-docker.json](../skills/create-worker/profiles/worker-docker.json) | add-on profile<sup>[1]</sup> enabling nested unprivileged docker. |
+| [worker-docker.json](../skills/create-worker/profiles/worker-docker.json) | add-on profile<sup>[2]</sup> enabling nested unprivileged docker. |
 | [flake.nix](../worker/nix/flake.nix) | Declares inputs and defines `worker` and `worker-docker` nixos outputs. |
 | [nixos.nix](../worker/nix/nixos.nix) | System-level nixos config (`tailscaled`, key-only `sshd`, firewall, `worker` user, base packages). |
 | [hm.nix](../worker/nix/hm.nix) | Home Manager config (`T3` server, coding agents, `toolbelt` modules, and `t3-server` user service). |
 | [docker.nix](../worker/nix/docker.nix) | Opt-in nixos module enabling docker for `worker-docker`. |
-| [tailscale-policy.example.json](../worker/config/tailscale-policy.example.json) | Example tailscale config<sup>[2]</sup>. allowing SSH and HTTPS from `tag:workstation` to `tag:worker`. |
 
-[1] Opt-in.<br/>
-[2] apply manually in Tailscale Admin Console -> Access controls or via the tailscale API
+[1] apply manually in Tailscale Admin Console -> Access controls or via the tailscale API<br/>
+[2] Opt-in: allows running docker builds and containers (eg. compose services, testcontainers) inside the unprivileged worker without granting host root access.
 
 ## Scripts
 
@@ -62,9 +63,12 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 ## Setup
 
-Follow [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md) or use the [create-worker skill](../skills/create-worker/SKILL.md) from a workstation.
+1. [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md) for one-time hub/tailscale setup and template builds
+2. use [create-worker skill](../skills/create-worker/SKILL.md) **from a workstation** for each project to create workers.
 
-> For `--repo OWNER/REPO`, worker [creates its SSH key](../worker/AGENT-SETUP.md#github-repository-access) for that github repository. The worker keeps the private key and gets no github account token. and workstation registers it on GitHub (scoped to that repo) using `gh`.
+> skill needs to be run from workstation because it pairs the worker with the ADE that runs there and also sets up things for IDE connection (IDE host entry, trusted projects, known hosts, etc.).  
+
+> For `--repo OWNER/REPO`, worker [creates its SSH key](../skills/create-worker/SKILL.md#provision-or-reuse-a-project-worker) for that github repository. The worker keeps the private key and gets no github account token, and the workstation registers it on github (scoped to that repo) using `gh`.
 
 ## Update the configuration
 
