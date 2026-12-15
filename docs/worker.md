@@ -61,10 +61,11 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 [1] so shared `/nix/store` files are deduplicated across containers on `btrfs`.<br/>
 [2] cloned from that image<br/>
 
-## Setup
+## Create a new worker
 
-1. [worker/AGENT-SETUP.md](../worker/AGENT-SETUP.md) for one-time hub/tailscale setup and template builds
-2. use [create-worker skill](../skills/create-worker/SKILL.md) **from a workstation** for each project to create workers.
+Hub one-time setup (tailscale configuration, template builds) is covered in [hub.md](hub.md)
+
+To create a new worker for a project use [create-worker skill](../skills/create-worker/SKILL.md) **from a workstation**.
 
 > skill needs to be run from workstation because it pairs the worker with the ADE that runs there and also sets up things for IDE connection (IDE host entry, trusted projects, known hosts, etc.).  
 
@@ -75,4 +76,12 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 - **New containers:** rebuild the local template image on the hub with `worker/build-template.sh --host <hub-host>` (add `--docker` for `toolbelt-worker-docker`).
 - **Existing container:** copy updated [worker/nix/](../worker/nix/) files into `/etc/nixos/toolbelt-worker` inside `<project>-worker` and run `sudo nixos-rebuild switch --flake /etc/nixos/toolbelt-worker#worker` (or `#worker-docker`).
 
-> Managed `T3` settings are re-applied by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) when `t3-server` restarts.
+> Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` atomically by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.
+
+## Development
+
+Run local unit tests without connecting to the hub:
+
+```sh
+node --test worker/tests/*.test.mjs skills/tests/*.test.mjs pi/tests/*.test.mjs ai-memory/tests/*.test.mjs
+```
