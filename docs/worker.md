@@ -67,16 +67,21 @@ Hub one-time setup (tailscale configuration, template builds) is covered in [hub
 
 To create a new worker for a project use [create-worker skill](../skills/create-worker/SKILL.md) **from a workstation**.
 
-> skill needs to be run from workstation because it pairs the worker with the ADE that runs there and also sets up things for IDE connection (IDE host entry, trusted projects, known hosts, etc.).  
+> skill needs to be run from workstation because it pairs the worker with the ADE that runs there and also sets up things for IDE connection (IDE host entry, trusted projects, known hosts, etc.).
 
-> For `--repo OWNER/REPO`, worker [creates its SSH key](../skills/create-worker/SKILL.md#provision-or-reuse-a-project-worker) for that github repository. The worker keeps the private key and gets no github account token, and the workstation registers it on github (scoped to that repo) using `gh`.
+## Update a worker
 
-## Update the configuration
-
-- **New containers:** rebuild the local template image on the hub with `worker/build-template.sh --host <hub-host>` (add `--docker` for `toolbelt-worker-docker`).
+- **New containers:** rebuild the local template image on the hub (see [Build the template image](hub.md#build-the-template-image)).
 - **Existing container:** copy updated [worker/nix/](../worker/nix/) files into `/etc/nixos/toolbelt-worker` inside `<project>-worker` and run `sudo nixos-rebuild switch --flake /etc/nixos/toolbelt-worker#worker` (or `#worker-docker`).
 
 > Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` atomically by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.
+
+## Retire a worker
+
+1. Delete the container on the hub (`incus delete --force <project>-worker`).
+2. Remove `<project>-worker` from Tailscale Admin Console -> Machines.
+3. Revoke the github deploy key under repository **Settings → Deploy keys** (deleting the container does not revoke it).
+4. Optionally remove workstation entries (`~/.ssh/config.d/<project>-worker.conf`, `~/.ssh/known_hosts`, and the `T3` Desktop environment).
 
 ## Development
 
