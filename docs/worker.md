@@ -78,7 +78,7 @@ To create a new worker for a project use [create-worker skill](../skills/create-
 ### Container config (`worker/nix/` and `toolbelt` modules<sup>[1]</sup>)
 
 1. Push changes to [worker/nix/](../worker/nix/) or [imported `toolbelt` modules](../worker/nix/hm.nix) to `master`.
-2. Trigger the rebuild on `<project>-worker` through the hub with `ssh <hub-host> "incus exec <project>-worker -- sh -lc 'nixos-rebuild switch --flake github:capsudo/toolbelt/master?dir=worker/nix#worker --refresh'"`
+2. Trigger the rebuild on `<project>-worker` through the hub with `ssh <hub-host> "incus exec <project>-worker -- sh -lc 'nixos-rebuild switch --flake worker-config#worker --refresh'"`
 	> use `#worker-docker` when docker is enabled
 3. Restart `t3-server` (`systemctl --user restart t3-server`) if [t3/settings.json](../t3/settings.json) changed and the service was not restarted.
 

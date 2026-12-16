@@ -72,6 +72,10 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(nixos, /hostName = "";/);
   assert.match(nixos, /https:\/\/cache\.numtide\.com/);
   assert.match(nixos, /niks3\.numtide\.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc\/yaX7M4qK0g=/);
+  assert.match(nixos, /registry\.worker-config\.to = \{/);
+  assert.match(nixos, /owner = "capsudo";/);
+  assert.match(nixos, /repo = "toolbelt";/);
+  assert.match(nixos, /dir = "worker\/nix";/);
   assert.match(nixos, /services\.tailscale = \{/);
   assert.match(nixos, /services\.openssh = \{/);
   assert.match(nixos, /programs\.nix-ld\.enable = true;/);

@@ -11,6 +11,15 @@
       extra-substituters = [ "https://cache.numtide.com" ];
       extra-trusted-public-keys = [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
     };
+    # register worker-config so workers can rebuild without hardcoding toolbelt repo URL
+    registry.worker-config.to = {
+      type = "github";
+      owner = "capsudo";
+      repo = "toolbelt";
+      ref = "master";
+      dir = "worker/nix";
+    };
+
     gc = {
       automatic = true;
       dates = "weekly";
