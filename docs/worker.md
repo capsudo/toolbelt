@@ -46,8 +46,10 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) | Merges managed `toolbelt` `T3` model and provider settings into saved `T3` settings<sup>[1]</sup>. |
 | [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `toolbelt-worker` (and optional `toolbelt-worker-docker`) nixos image on the hub. |
 | [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker`, enables HTTPS, and prints a `T3` pairing link. |
+| [update-worker.sh](../worker/update-worker.sh) | Updates all running workers. Installed on hub (`~/.local/bin/update-worker.sh`)<sup>[2]</sup>. |
 
 [1] before `t3-server` starts, preserving unmanaged fields.<br/>
+[2] installation on hub is described in [hub.md](hub.md#install-worker-update-script).
 
 
 ## How it works
@@ -75,23 +77,20 @@ To create a new worker for a project use [create-worker skill](../skills/create-
 
 ![Worker updates are triggered through the hub over SSH while workers and the hub pull files from github](worker-update-flow.svg)
 
-### Container config (`worker/nix/` and `toolbelt` modules<sup>[1]</sup>)
+> Push changes to [worker/nix/](../worker/nix/), [imported `toolbelt` modules](../worker/nix/hm.nix), or [incus profiles](../worker/profiles/) to `master`.
 
-1. Push changes to [worker/nix/](../worker/nix/) or [imported `toolbelt` modules](../worker/nix/hm.nix) to `master`.
-2. Trigger the rebuild on `<project>-worker` through the hub with `ssh <hub-host> "incus exec <project>-worker -- sh -lc 'nixos-rebuild switch --flake worker-config#worker --refresh'"`
-	> use `#worker-docker` when docker is enabled
-3. Restart `t3-server` (`systemctl --user restart t3-server`) if [t3/settings.json](../t3/settings.json) changed and the service was not restarted.
+Trigger [update-worker.sh](../worker/update-worker.sh) on the hub over SSH: `ssh <hub-host> ~/.local/bin/update-worker.sh`.<br/>
+It updates **container config** and **incus profiles**<sup>[1]</sup> on all running workers<sup>[2]</sup>:
 
-> Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.
+1. if a newer version exists, `update-worker.sh` is refreshed on hub (from toolbelt repo). `--skip-self-update` to skip.
+2. `worker` and `worker-docker` profiles are updated<sup>[3]</sup>
+3. inside each running worker<sup>[4]</sup>, `nixos-rebuild switch` is ran and `t3-server` is restarted if managed `T3` settings<sup>[5]</sup> changed.
 
-[1] the ones listed in [hm.nix](../worker/nix/hm.nix)
-
-### Incus profiles (`worker.json`, `worker-docker.json`)
-
-1. Push changes to [worker.json](../worker/profiles/worker.json) or [worker-docker.json](../worker/profiles/worker-docker.json) to `master`.
-2. Trigger the hub to pull and apply the profile: `ssh <hub-host> 'curl -fsSL https://raw.githubusercontent.com/capsudo/toolbelt/master/worker/profiles/worker.json | incus profile edit worker'` (or `worker-docker.json` with `worker-docker`).
-
-> The updated profile is applied to every container attached to it. CPU, RAM, and disk limits take effect immediately; security and syscall settings take effect after restarting the container.
+[1] pass `--no-profiles` / `--no-config` to run only one part.<br/>
+[2] pass `--worker <project>` for one worker.<br/>
+[3] CPU, RAM, and disk limits take effect immediately; security and syscall settings take effect after restarting the container.<br/>
+[4] Stopped workers are skipped.<br/>
+[5] Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.
 
 ## Retire a worker
 

@@ -4,7 +4,7 @@
 
 This doc covers one-time hub/tailscale prerequisites and template image builds.
 
-[worker.md](worker.md) covers worker overview, in-place updates, and local tests.
+[worker.md](worker.md) covers worker overview and worker updates.
 [create-worker skill](../skills/create-worker/SKILL.md) covers routine project worker creation, startup, and repair.
 
 > Do not commit, push, modify live hub containers, or rotate tailscale keys without explicit approval. Never store tailscale auth keys, OAuth secrets, or project credentials inside incus profile files, nix flakes, or published template images.
@@ -43,6 +43,16 @@ worker/build-template.sh --host <hub-host>
 Set `HUB_HOST` to omit `--host`, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`.
 
 Pass `--docker` to also publish `toolbelt-worker-docker` (pairs with [worker-docker.json](../worker/profiles/worker-docker.json) for [nested unprivileged docker](worker.md#configuration-files)).
+
+## Install worker update script
+
+Install [update-worker.sh](../worker/update-worker.sh) on the hub once so worker updates can be triggered over SSH without a local `toolbelt` checkout:
+
+```sh
+ssh <hub-host> 'install -d -m 755 ~/.local/bin && cat > ~/.local/bin/update-worker.sh && chmod 755 ~/.local/bin/update-worker.sh' < worker/update-worker.sh
+```
+
+A newer version of `update-worker.sh` is downloaded automatically from github on each run (pass `--skip-self-update` to skip).
 
 ## Provision a project worker
 
