@@ -182,22 +182,22 @@ ssh_hub "set -euo pipefail
   done
 "
 
-# copy worker/nix into the builder in a single incus exec call so no prior command drains stdin before tar reads it.
+# copy worker/nix into a temporary builder directory in a single incus exec call so no prior command drains stdin before tar reads it.
 tar -C "$nix_directory" -cf - . | ssh_hub_stdin \
-  "incus exec '${builder_name}' -- sh -eu -c 'mkdir -p /etc/nixos/toolbelt-worker && tar -C /etc/nixos/toolbelt-worker -xf - --no-same-owner'"
+  "incus exec '${builder_name}' -- sh -eu -c 'mkdir -p /tmp/worker-nix && tar -C /tmp/worker-nix -xf - --no-same-owner'"
 
-# evaluate and activate the nixos configuration once, then strip per-instance state before publishing.
+# evaluate and activate the nixos configuration once, then strip temporary build files and per-instance state before publishing.
 ssh_hub "set -euo pipefail
   incus exec '${builder_name}' -- sh -eu -c '
     export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
     nixos-rebuild switch \
-      --flake /etc/nixos/toolbelt-worker#${flake_target} \
+      --flake /tmp/worker-nix#${flake_target} \
       --accept-flake-config \
       --option max-jobs 1 \
       --option cores 1
     nix-collect-garbage -d
     systemctl stop user@1000.service 2>/dev/null || true
-    rm -rf /var/lib/tailscale/* /etc/ssh/ssh_host_* /home/worker/.ssh/authorized_keys /home/worker/.t3/*
+    rm -rf /tmp/worker-nix /var/lib/tailscale/* /etc/ssh/ssh_host_* /home/worker/.ssh/authorized_keys /home/worker/.t3/*
     truncate -s 0 /etc/machine-id
   '
   incus stop '${builder_name}'

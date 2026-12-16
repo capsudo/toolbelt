@@ -46,12 +46,12 @@
   <rect class="boundary" x="300" y="12" width="418" height="472" rx="6"/>
   <text class="heading" x="316" y="35">Hub</text>
   <rect class="sandbox" x="316" y="306" width="386" height="164" rx="6"/>
-  <text class="heading" x="332" y="329">Project B container (Incus)</text>
+  <text class="heading" x="332" y="329">bar-worker (project bar incus container)</text>
 
   <path class="control" d="M539 96V306" marker-end="url(#control-tip)"/>
 
   <rect class="sandbox" x="316" y="120" width="386" height="164" rx="6"/>
-  <text class="heading" x="332" y="143">Project A container (Incus)</text>
+  <text class="heading" x="332" y="143">foo-worker (project foo incus container)</text>
 
   <path class="control" d="M166 76H419" marker-end="url(#control-tip)"/>
   <text class="caption" x="234" y="67">SSH</text>

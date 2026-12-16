@@ -37,6 +37,8 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 [1] apply manually in Tailscale Admin Console -> Access controls or via the tailscale API<br/>
 [2] Opt-in: allows running docker builds and containers (eg. compose services, testcontainers) inside the unprivileged worker without granting host root access.
 
+> Rebuild the hub [template image](hub.md#build-the-template-image) after changing `worker/nix/` or `toolbelt` modules so future workers include the updates.
+
 ## Scripts
 
 | | |
@@ -69,12 +71,27 @@ To create a new worker for a project use [create-worker skill](../skills/create-
 
 > skill needs to be run from workstation because it pairs the worker with the ADE that runs there and also sets up things for IDE connection (IDE host entry, trusted projects, known hosts, etc.).
 
-## Update a worker
+## Update workers
 
-- **New containers:** rebuild the local template image on the hub (see [Build the template image](hub.md#build-the-template-image)).
-- **Existing container:** copy updated [worker/nix/](../worker/nix/) files into `/etc/nixos/toolbelt-worker` inside `<project>-worker` and run `sudo nixos-rebuild switch --flake /etc/nixos/toolbelt-worker#worker` (or `#worker-docker`).
+![Worker updates are triggered through the hub over SSH while workers and the hub pull files from github](worker-update-flow.svg)
 
-> Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` atomically by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.
+### Container config (`worker/nix/` and `toolbelt` modules<sup>[1]</sup>)
+
+1. Push changes to [worker/nix/](../worker/nix/) or [imported `toolbelt` modules](../worker/nix/hm.nix) to `master`.
+2. Trigger the rebuild on `<project>-worker` through the hub with `ssh <hub-host> "incus exec <project>-worker -- sh -lc 'nixos-rebuild switch --flake github:capsudo/toolbelt/master?dir=worker/nix#worker --refresh'"`
+	> use `#worker-docker` when docker is enabled
+3. Restart `t3-server` (`systemctl --user restart t3-server`) if [t3/settings.json](../t3/settings.json) changed and the service was not restarted.
+
+> Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.
+
+[1] the ones listed in [hm.nix](../worker/nix/hm.nix)
+
+### Incus profiles (`worker.json`, `worker-docker.json`)
+
+1. Push changes to [worker.json](../worker/profiles/worker.json) or [worker-docker.json](../worker/profiles/worker-docker.json) to `master`.
+2. Trigger the hub to pull and apply the profile: `ssh <hub-host> 'curl -fsSL https://raw.githubusercontent.com/capsudo/toolbelt/master/worker/profiles/worker.json | incus profile edit worker'` (or `worker-docker.json` with `worker-docker`).
+
+> The updated profile is applied to every container attached to it. CPU, RAM, and disk limits take effect immediately; security and syscall settings take effect after restarting the container.
 
 ## Retire a worker
 

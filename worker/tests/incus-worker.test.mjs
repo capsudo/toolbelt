@@ -203,12 +203,12 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   const buildScript = read('build-template.sh');
   assert.match(buildScript, /ssh -n /);
   assert.match(buildScript, /incus profile create \${profile_name} <\/dev\/null/);
-  assert.match(buildScript, /mkdir -p \/etc\/nixos\/toolbelt-worker && tar -C \/etc\/nixos\/toolbelt-worker -xf - --no-same-owner/);
+  assert.match(buildScript, /mkdir -p \/tmp\/worker-nix && tar -C \/tmp\/worker-nix -xf - --no-same-owner/);
   assert.match(buildScript, /limits\.memory\.enforce=soft/);
   assert.match(buildScript, /--accept-flake-config/);
   assert.match(buildScript, /--option max-jobs 1/);
   assert.match(buildScript, /--option cores 1/);
-  assert.match(buildScript, /rm -rf \/var\/lib\/tailscale\/\* \/etc\/ssh\/ssh_host_\* \/home\/worker\/\.ssh\/authorized_keys \/home\/worker\/\.t3\/\*/);
+  assert.match(buildScript, /rm -rf \/tmp\/worker-nix \/var\/lib\/tailscale\/\* \/etc\/ssh\/ssh_host_\* \/home\/worker\/\.ssh\/authorized_keys \/home\/worker\/\.t3\/\*/);
 
   assert.throws(() => execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--host', 'hub-host', '--ssh-config', '/nonexistent/ssh-config', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
   assert.throws(() => execFileSync('bash', [provisionScriptPath, 'demo', '--host', 'hub-host', '--ssh-config', '/nonexistent/ssh-config', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
