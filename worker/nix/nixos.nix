@@ -72,11 +72,43 @@
   # allow dynamically-linked binaries such as VS Code Remote-SSH server and extensions to run on NixOS.
   programs.nix-ld.enable = true;
 
-  # create the private T3 and SSH state directories; /<project> and /<project>.worktrees are created during provisioning.
+  # create the private T3, SSH, and pending-update marker directories; /<project> and /<project>.worktrees are created during provisioning.
   systemd.tmpfiles.rules = [
     "d /home/worker/.t3 0700 worker users -"
     "d /home/worker/.ssh 0700 worker users -"
+    "d /var/lib/toolbelt 0755 root root -"
   ];
+
+  # apply a deferred worker update on boot when update-worker.sh flagged this container while it was stopped
+  systemd.services.toolbelt-pending-update = {
+    description = "Apply pending toolbelt worker update";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    unitConfig.ConditionPathExists = "/var/lib/toolbelt/pending-update";
+    serviceConfig.Type = "oneshot";
+    script = ''
+      set -euo pipefail
+      export PATH=/run/wrappers/bin:/run/current-system/sw/bin:$PATH
+
+      marker=/var/lib/toolbelt/pending-update
+      flake_ref="$(head -n 1 "$marker" | tr -d '[:space:]')"
+      if [[ ! "$flake_ref" =~ ^(worker-config|github:[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+\?dir=worker/nix)#(worker|worker-docker)$ || "$flake_ref" == *".."* ]]; then
+        printf 'invalid pending-update flake ref: %s\n' "$flake_ref" >&2
+        exit 1
+      fi
+
+      nixos-rebuild switch \
+        --flake "$flake_ref" \
+        --refresh \
+        --accept-flake-config \
+        --option max-jobs 1 \
+        --option cores 1
+
+      # remove the marker only after nixos-rebuild succeeds so failed boot updates retry on the next start
+      rm -f "$marker"
+    '';
+  };
 
   environment.systemPackages = with pkgs; [
     curl

@@ -97,6 +97,14 @@ if (args[0] === 'list') {
   process.exit(0);
 }
 
+if (args[0] === 'file' && args[1] === 'push') {
+  const srcPath = args[args.length - 2];
+  const dest = args[args.length - 1];
+  const content = fs.readFileSync(srcPath, 'utf8');
+  log({ event: 'incus-file-push', args, dest, content });
+  process.exit(0);
+}
+
 if (args[0] === 'exec') {
   const sep = args.indexOf('--');
   const execOpts = args.slice(1, sep);
@@ -210,7 +218,7 @@ test('update-worker.sh checks self-update, syncs profiles, and updates all runni
   const edited = events.filter(e => e.event === 'incus-profile-edit').map(e => e.name);
   assert.deepEqual(edited, ['worker', 'worker-docker']);
 
-  // running workers are rebuilt with matching flake target; builder and stopped workers are skipped
+  // running workers are rebuilt with matching flake target (clearing any stale marker); stopped workers are flagged for next boot
   const rebuilds = events.filter(e => e.event === 'incus-rebuild');
   assert.deepEqual(
     rebuilds.map(e => ({ container: e.container, flakeRef: e.flakeRef })),
@@ -219,7 +227,15 @@ test('update-worker.sh checks self-update, syncs profiles, and updates all runni
       { container: 'bar-worker', flakeRef: 'github:capsudo/toolbelt/master?dir=worker/nix#worker-docker' },
     ],
   );
-  assert.match(result.stdout, /skipping stopped worker: paused-worker/);
+  assert.ok(rebuilds.every(e => e.cmd.join(' ').includes('rm -f /var/lib/toolbelt/pending-update')));
+
+  const pushed = events.filter(e => e.event === 'incus-file-push');
+  assert.deepEqual(
+    pushed.map(e => ({ dest: e.dest, content: e.content.trim() })),
+    [{ dest: 'paused-worker/var/lib/toolbelt/pending-update', content: 'worker-config#worker' }],
+  );
+  assert.ok(pushed[0].args.includes('--create-dirs'));
+  assert.match(result.stdout, /flagged stopped worker for update on next boot: paused-worker/);
 
   // t3-server restarts only in bar-worker where managed t3-settings.json changed
   const restarts = events.filter(e => e.event === 'incus-restart-t3');
@@ -249,6 +265,20 @@ test('update-worker.sh supports --worker, custom --ref, --no-profiles, --skip-se
   assert.deepEqual(
     rebuilds.map(e => ({ container: e.container, flakeRef: e.flakeRef })),
     [{ container: 'foo-worker', flakeRef: 'github:capsudo/toolbelt/test-branch?dir=worker/nix#worker' }],
+  );
+
+  // stopped docker worker with custom --ref gets the explicit github flake ref in its pending-update marker
+  const stoppedDocker = runOnMockHub(
+    t,
+    ['--worker', 'paused', '--ref', 'test-branch', '--no-profiles', '--skip-self-update'],
+    {
+      containers: [{ name: 'paused-worker', status: 'Stopped', profiles: ['worker', 'worker-docker'] }],
+    },
+  );
+  assert.equal(stoppedDocker.result.status, 0, stoppedDocker.result.stderr);
+  assert.deepEqual(
+    stoppedDocker.events.filter(e => e.event === 'incus-file-push').map(e => ({ dest: e.dest, content: e.content.trim() })),
+    [{ dest: 'paused-worker/var/lib/toolbelt/pending-update', content: 'github:capsudo/toolbelt/test-branch?dir=worker/nix#worker-docker' }],
   );
 
   const missing = runOnMockHub(t, ['--worker', 'ghost', '--no-profiles', '--skip-self-update'], {

@@ -79,6 +79,8 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(nixos, /services\.tailscale = \{/);
   assert.match(nixos, /services\.openssh = \{/);
   assert.match(nixos, /programs\.nix-ld\.enable = true;/);
+  assert.match(nixos, /systemd\.services\.toolbelt-pending-update = \{/);
+  assert.match(nixos, /ConditionPathExists = "\/var\/lib\/toolbelt\/pending-update";/);
   assert.match(nixos, /interfaces\.tailscale0\.allowedTCPPorts = \[ 22 443 \];/);
   assert.doesNotMatch(nixos, /\/home\/worker\/workspace/);
   assert.doesNotMatch(nixos, /home-manager|toolbelt-pi|t3-server/);

@@ -215,7 +215,7 @@ update_worker_container() {
   before_hash="$(read_t3_settings_hash "$container_name")"
   flake_ref="$(resolve_worker_flake_ref "$container_name" "$flake_target")"
 
-  # 5b. run nixos-rebuild switch inside the container
+  # 5b. run nixos-rebuild switch inside the container and clear any leftover pending-update marker
   printf 'updating worker %s (%s)...\n' "$container_name" "$flake_ref"
   incus exec "$container_name" -- sh -eu -c '
     export PATH=/run/wrappers/bin:/run/current-system/sw/bin:$PATH
@@ -225,6 +225,7 @@ update_worker_container() {
       --accept-flake-config \
       --option max-jobs 1 \
       --option cores 1
+    rm -f /var/lib/toolbelt/pending-update
   ' _ "$flake_ref" </dev/null
 
   # 5c. restart t3-server only when managed T3 settings changed
@@ -241,6 +242,28 @@ update_worker_container() {
   fi
 
   printf 'updated worker: %s\n' "$container_name"
+}
+
+# push /var/lib/toolbelt/pending-update into a stopped container so toolbelt-pending-update.service rebuilds it on next boot
+mark_stopped_worker_for_update() {
+  local container_name="$1"
+  local flake_target="$2"
+  local flake_ref=""
+  local marker_file="${hub_tmp_dir}/pending-update-${container_name}"
+
+  if [[ "$toolbelt_repo" == "capsudo/toolbelt" && "$toolbelt_ref" == "master" ]]; then
+    flake_ref="worker-config#${flake_target}"
+  else
+    flake_ref="github:${toolbelt_repo}/${toolbelt_ref}?dir=worker/nix#${flake_target}"
+  fi
+
+  printf '%s\n' "$flake_ref" > "$marker_file"
+  incus file push \
+    --create-dirs \
+    --uid 0 --gid 0 --mode 0644 \
+    "$marker_file" \
+    "${container_name}/var/lib/toolbelt/pending-update" </dev/null
+  printf 'flagged stopped worker for update on next boot: %s (%s)\n' "$container_name" "$flake_ref"
 }
 
 # 4. sync incus profiles on the hub from github
@@ -276,16 +299,16 @@ if [[ "$update_config" == true ]]; then
   fi
 
   updated_count=0
-  skipped_count=0
+  flagged_count=0
   while IFS=$'\t' read -r container_name container_status flake_target; do
     if [[ "$container_status" != "Running" ]]; then
-      printf 'skipping stopped worker: %s (status: %s)\n' "$container_name" "$container_status"
-      skipped_count=$((skipped_count + 1))
+      mark_stopped_worker_for_update "$container_name" "$flake_target"
+      flagged_count=$((flagged_count + 1))
     else
       update_worker_container "$container_name" "$flake_target"
       updated_count=$((updated_count + 1))
     fi
   done <<< "$workers_tsv"
 
-  printf 'worker config updates complete: %d updated, %d skipped\n' "$updated_count" "$skipped_count"
+  printf 'worker config updates complete: %d updated, %d flagged for next boot\n' "$updated_count" "$flagged_count"
 fi

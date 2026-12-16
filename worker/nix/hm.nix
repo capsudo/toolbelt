@@ -25,7 +25,17 @@
     ];
 
     # export managed T3 model and provider settings so apply-t3-settings.mjs merges them before t3-server starts.
-    file.".config/toolbelt/t3-settings.json".text = builtins.toJSON config.programs.toolbelt-t3.settings;
+    file.".config/toolbelt/t3-settings.json" = {
+      text = builtins.toJSON config.programs.toolbelt-t3.settings;
+      # restart t3-server when managed settings change while it is already running
+      onChange = ''
+        if XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+          /run/current-system/sw/bin/systemctl --user is-active --quiet t3-server.service 2>/dev/null; then
+          XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+            /run/current-system/sw/bin/systemctl --user restart t3-server.service
+        fi
+      '';
+    };
   };
 
   programs.home-manager.enable = true;

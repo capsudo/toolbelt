@@ -89,7 +89,7 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 [1] pass `--no-profiles` / `--no-config` to run only one part.<br/>
 [2] pass `--worker <project>` for one worker.<br/>
 [3] CPU, RAM, and disk limits take effect immediately; security and syscall settings take effect after restarting the container.<br/>
-[4] Stopped workers are skipped.<br/>
+[4] Stopped workers are flagged via `/var/lib/toolbelt/pending-update` so `toolbelt-pending-update.service` rebuilds them on next start.<br/>
 [5] Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.
 
 ## Retire a worker
