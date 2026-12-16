@@ -121,12 +121,6 @@ The exact ownership supervisor was tested through actual Hostim replacements wit
 
 Keep the account token outside the repository and containers. Supply it to the local CLI through a private file. Generate disposable SSH access only when needed, revoke the matching public key through `DELETE /api/projects/hpr-6a7e3103/ssh-keys/{id}`, and delete its local key files afterwards. Never read or print private SSH-key contents. Run applications as UID/GID 1000 and use root only when process administration requires it.
 
-## Tests
+## Packaging
 
-Run local fixtures with `node --test worker/tests/*.test.mjs worker/hostvim/tests/*.test.mjs`. Validate README commands in isolated fixtures; do not run them against the active deployment merely to check prose. Preserve existing code comments across moves or refactors.
-
-To check Antigravity in a test deployment, start a new T3 turn and run `sleep 20 && echo finished` with `WaitMsBeforeAsync: 1000` and `IsDaemon: false`. Check that T3 still shows **Working** after the command moves to the background and that the result appears in the same turn. Repeat with `IsDaemon: true` and check that the daemon does not hold the turn open.
-
-Run `worker/hostvim/storage-probe.mjs` and `worker/hostvim/sqlite-wal-tests.mjs` only in a disposable test container. Use uniquely named ownership-test directories and dummy writers, never application databases, for destructive lifecycle tests. `worker/hostvim/stack-integration-tests.mjs` performs real wiki writes and must not be treated as a read-only production check. Keep application tests and dummy-writer tests distinct, and report what was actually checked.
-
-Package `worker/entrypoint.sh`, `worker/start-services.sh`, `worker/state-owner.mjs`, `worker/scripts/request-maintenance.mjs` and `worker/hm/flake.nix` together with the other Dockerfile sources. Keep `worker/.dockerignore` synchronized with every COPY source. Do not download images or application closures to inspect a small source file; check disk space and establish a budget before storage-heavy work.
+Package `ai-memory/entrypoint.sh`, `ai-memory/start-services.sh`, `ai-memory/state-owner.mjs`, `ai-memory/scripts/request-maintenance.mjs` and `ai-memory/hm/flake.nix` together with the other Dockerfile sources. Keep `ai-memory/.dockerignore` synchronized with every COPY source. Do not download images or application closures to inspect a small source file; check disk space and establish a budget before storage-heavy work.

@@ -82,11 +82,3 @@ To create a new worker for a project use [create-worker skill](../skills/create-
 2. Remove `<project>-worker` from Tailscale Admin Console -> Machines.
 3. Revoke the github deploy key under repository **Settings → Deploy keys** (deleting the container does not revoke it).
 4. Optionally remove workstation entries (`~/.ssh/config.d/<project>-worker.conf`, `~/.ssh/known_hosts`, and the `T3` Desktop environment).
-
-## Development
-
-Run local unit tests without connecting to the hub:
-
-```sh
-node --test worker/tests/*.test.mjs skills/tests/*.test.mjs pi/tests/*.test.mjs ai-memory/tests/*.test.mjs
-```

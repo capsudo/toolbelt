@@ -30,7 +30,6 @@ Source uploads expire after seven days. Upload a new archive for later deploymen
 - `virtiofs` was reported. SQLite WAL, concurrent writes, fsync and restart recovery were tested directly rather than inferred from the filesystem name.
 - These checks do not establish durability after physical-host power loss.
 
-Run local fixtures with `node --test hostvim/tests/*.test.mjs`.
 Run `storage-probe.mjs` and `sqlite-wal-tests.mjs` only inside the disposable trial container.
 
 ## Startup command
