@@ -8,12 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { applyT3Settings, defaultSettings } from '../nix/apply-t3-settings.mjs';
 
 const workerRoot = fileURLToPath(new URL('..', import.meta.url));
-const skillRoot = fileURLToPath(new URL('../../skills/create-worker/', import.meta.url));
-const provisionScriptPath = join(skillRoot, 'scripts/provision-worker.sh');
+const provisionScriptPath = join(workerRoot, 'provision-worker.sh');
 const read = relativePath => readFileSync(join(workerRoot, relativePath), 'utf8');
 
 test('worker incus profile enforces isolated UID/GID, quotas, TUN, and bridge isolation without host mounts', () => {
-  const profile = JSON.parse(readFileSync(join(skillRoot, 'profiles/worker.json'), 'utf8'));
+  const profile = JSON.parse(read('profiles/worker.json'));
   assert.equal(profile.config['security.idmap.isolated'], 'true');
   assert.equal(profile.config['limits.cpu'], '2');
   assert.equal(profile.config['limits.memory'], '1536MiB');
@@ -34,7 +33,7 @@ test('worker incus profile enforces isolated UID/GID, quotas, TUN, and bridge is
 });
 
 test('worker-docker add-on enables nested docker and syscall intercepts without extra devices', () => {
-  const profile = JSON.parse(readFileSync(join(skillRoot, 'profiles/worker-docker.json'), 'utf8'));
+  const profile = JSON.parse(read('profiles/worker-docker.json'));
   assert.equal(profile.config['security.nesting'], 'true');
   assert.equal(profile.config['security.syscalls.intercept.mknod'], 'true');
   assert.equal(profile.config['security.syscalls.intercept.setxattr'], 'true');

@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const scriptsDirectory = fileURLToPath(new URL('../../skills/create-worker/scripts/', import.meta.url));
+const workerRoot = fileURLToPath(new URL('..', import.meta.url));
 
 function writeExecutable(filePath, content) {
   mkdirSync(dirname(filePath), { recursive: true });
@@ -123,7 +123,7 @@ function runNodeScriptAsync(script, env) {
 }
 
 test('refresh-antigravity-provider.mjs issues a scoped token, calls server.refreshProviders, and always revokes the session', async t => {
-  const refreshScript = readFileSync(join(scriptsDirectory, 'refresh-antigravity-provider.mjs'), 'utf8');
+  const refreshScript = readFileSync(join(workerRoot, 'refresh-antigravity-provider.mjs'), 'utf8');
 
   const runScript = async (replyFactory, extraEnv = {}) => {
     const temp = mkdtempSync(join(tmpdir(), 'toolbelt-refresh-test-'));

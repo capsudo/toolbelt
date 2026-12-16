@@ -3,7 +3,11 @@
 set -euo pipefail
 
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-profiles_directory="${script_directory}/../profiles"
+if [[ -d "${script_directory}/profiles" ]]; then
+  profiles_directory="${script_directory}/profiles"
+else
+  profiles_directory="${script_directory}/../profiles"
+fi
 
 project_name=""
 repo_input=""
@@ -169,7 +173,7 @@ if [[ -n "$ssh_config" && ! -r "$ssh_config" ]]; then
   exit 1
 fi
 
-# shellcheck source=skills/create-worker/scripts/worker-repo.sh
+# shellcheck source=worker/worker-repo.sh
 source "${script_directory}/worker-repo.sh"
 
 if [[ -n "$repo_input" ]]; then
@@ -550,7 +554,7 @@ fi
 # expose the loopback T3 server over Tailscale HTTPS on port 443.
 ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale serve --bg --https=443 http://127.0.0.1:3773" >/dev/null
 
-# shellcheck source=skills/create-worker/scripts/sync-worker-auth.sh
+# shellcheck source=worker/sync-worker-auth.sh
 source "${script_directory}/sync-worker-auth.sh"
 
 print_provision_step 'Sync provider credentials from the workstation'
@@ -623,9 +627,9 @@ fi
 encoded_pairing_url="$(printf '%s' "$pairing_url" | jq -sRr @uri)"
 desktop_pair_url="t3code://pair?pairingUrl=${encoded_pairing_url}"
 
-# shellcheck source=skills/create-worker/scripts/worker-ssh-config.sh
+# shellcheck source=worker/worker-ssh-config.sh
 source "${script_directory}/worker-ssh-config.sh"
-# shellcheck source=skills/create-worker/scripts/worker-vscode-trust.sh
+# shellcheck source=worker/worker-vscode-trust.sh
 source "${script_directory}/worker-vscode-trust.sh"
 
 worker_ssh_config_file=""

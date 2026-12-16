@@ -7,7 +7,7 @@
 | [write-readme](../skills/write-readme/SKILL.md) | workstations and workers |
 | [create-worker](../skills/create-worker/SKILL.md) | workstations only |
 
-> `setup = "workstation";` includes [create-worker skill](../skills/create-worker/SKILL.md).
+> `setup = "workstation";` includes [create-worker skill](../skills/create-worker/SKILL.md) and bundles `worker/provision-worker.sh`, its helpers, and `worker/profiles/` into the built skill during the nix build.
 
 ## Delivery
 

@@ -7,6 +7,16 @@ let
   builtSkills = pkgs.runCommand "toolbelt-agent-skills" { nativeBuildInputs = [ pkgs.nodejs_24 ]; } ''
     bash ${../ruler/build-skills.sh} ${ruler}/dist/cli/index.js "$out" \
       ${lib.escapeShellArgs skillSources}
+    ${lib.optionalString (cfg.setup == "workstation") ''
+      install -Dm755 ${../worker/provision-worker.sh} "$out/create-worker/scripts/provision-worker.sh"
+      install -Dm644 ${../worker/worker-repo.sh} "$out/create-worker/scripts/worker-repo.sh"
+      install -Dm644 ${../worker/worker-ssh-config.sh} "$out/create-worker/scripts/worker-ssh-config.sh"
+      install -Dm644 ${../worker/worker-vscode-trust.sh} "$out/create-worker/scripts/worker-vscode-trust.sh"
+      install -Dm644 ${../worker/sync-worker-auth.sh} "$out/create-worker/scripts/sync-worker-auth.sh"
+      install -Dm644 ${../worker/refresh-antigravity-provider.mjs} "$out/create-worker/scripts/refresh-antigravity-provider.mjs"
+      install -Dm644 ${../worker/profiles/worker.json} "$out/create-worker/profiles/worker.json"
+      install -Dm644 ${../worker/profiles/worker-docker.json} "$out/create-worker/profiles/worker-docker.json"
+    ''}
   '';
   agentDirInHome = lib.hasPrefix "${config.home.homeDirectory}/" cfg.agentDir;
   skillLink = name: "${cfg.agentDir}/skills/${name}";

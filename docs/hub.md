@@ -42,8 +42,8 @@ worker/build-template.sh --host <hub-host>
 
 Set `HUB_HOST` to omit `--host`, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`.
 
-Pass `--docker` to also publish `toolbelt-worker-docker` (pairs with [worker-docker.json](../skills/create-worker/profiles/worker-docker.json) for [nested unprivileged docker](worker.md#configuration-files)).
+Pass `--docker` to also publish `toolbelt-worker-docker` (pairs with [worker-docker.json](../worker/profiles/worker-docker.json) for [nested unprivileged docker](worker.md#configuration-files)).
 
 ## Provision a project worker
 
-Use the [create-worker skill](../skills/create-worker/SKILL.md) (`skills/create-worker/scripts/provision-worker.sh`) from a workstation to create, start, or repair a `<project>-worker` container.
+Use the [create-worker skill](../skills/create-worker/SKILL.md) (`worker/provision-worker.sh`) from a workstation to create, start, or repair a `<project>-worker` container.

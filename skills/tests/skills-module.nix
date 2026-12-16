@@ -14,28 +14,46 @@ let
     concatMapStrings = f: values: builtins.concatStringsSep "" (map f values);
     hm.dag.entryAfter = after: data: { inherit after data; };
   };
-  pkgs = {
+  contains = needle: text: builtins.replaceStrings [ needle ] [ "" ] text != text;
+  createWorkerFiles = [
+    "scripts/provision-worker.sh"
+    "scripts/worker-repo.sh"
+    "scripts/worker-ssh-config.sh"
+    "scripts/worker-vscode-trust.sh"
+    "scripts/sync-worker-auth.sh"
+    "scripts/refresh-antigravity-provider.mjs"
+    "profiles/worker.json"
+    "profiles/worker-docker.json"
+  ];
+  pkgsFor = setup: {
     nodejs_24 = "/fixture/node";
     callPackage = _: _: "/fixture/ruler";
     runCommand = name: _: script:
-      if builtins.match ".*build-skills.sh.*" script != null then "/nix/store/mock-${name}"
-      else throw "Ruler skill build not selected";
+      assert contains "build-skills.sh" script;
+      assert builtins.all (path:
+        if setup == "workstation" then contains "\"$out/create-worker/${path}\"" script
+        else !(contains (baseNameOf path) script)
+      ) createWorkerFiles;
+      "/nix/store/mock-${name}";
   };
-  instantiate = config: import ../module.nix { inherit lib pkgs config; };
+  instantiate = setup: config: import ../module.nix {
+    inherit lib config;
+    pkgs = pkgsFor setup;
+  };
   baseConfig = {
     home.homeDirectory = "/data/home";
     programs.toolbelt-pi.piDir = "/custom/pi";
   };
-  defaultSetup = (instantiate baseConfig).options.programs.toolbelt-skills.setup.default;
-  defaultAgentDir = (instantiate baseConfig).options.programs.toolbelt-skills.agentDir.default;
-  evaluate = setup: agentDir: enable: (instantiate (baseConfig // {
+  defaultOptions = (instantiate "workstation" baseConfig).options.programs.toolbelt-skills;
+  defaultSetup = defaultOptions.setup.default;
+  defaultAgentDir = defaultOptions.agentDir.default;
+  evaluate = setup: agentDir: enable: (instantiate setup (baseConfig // {
     programs = baseConfig.programs // { toolbelt-skills = { inherit enable setup agentDir; }; };
   })).config;
   workstation = evaluate defaultSetup defaultAgentDir true;
   worker = evaluate "worker" "/data/pi" true;
   disabled = evaluate "worker" "/data/pi" false;
   activation = worker.home.activation.toolbeltSkills;
-  contains = needle: text: builtins.replaceStrings [ needle ] [ "" ] text != text;
 in
 assert defaultSetup == "workstation";
 assert defaultAgentDir == "/data/home/.pi/agent";

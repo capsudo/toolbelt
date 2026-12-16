@@ -7,11 +7,11 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const scriptsDirectory = fileURLToPath(new URL('../../skills/create-worker/scripts/', import.meta.url));
+const workerRoot = fileURLToPath(new URL('..', import.meta.url));
 
 test('antigravity_profile_hash matches sha256("antigravity")', () => {
   const expected = createHash('sha256').update('antigravity').digest('hex');
-  const syncAuthSource = readFileSync(join(scriptsDirectory, 'sync-worker-auth.sh'), 'utf8');
+  const syncAuthSource = readFileSync(join(workerRoot, 'sync-worker-auth.sh'), 'utf8');
   assert.match(syncAuthSource, new RegExp(`antigravity_profile_hash="${expected}"`));
 });
 
@@ -158,7 +158,7 @@ process.exit(1);
   const result = spawnSync(
     'bash',
     [
-      join(scriptsDirectory, 'provision-worker.sh'),
+      join(workerRoot, 'provision-worker.sh'),
       'demo',
       '--host', 'mock-hub',
       '--no-sync-profiles',

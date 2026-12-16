@@ -50,7 +50,7 @@ Toolbelt describes and provides **config** for tools and machines used during so
 | --- | --- | --- | --- |
 | 🕹️&nbsp;workstation | nixos/GNOME | --- | user machine to control agents and review code |
 | 🏗️&nbsp;[hub](docs/hub.md) | ubuntu pro + livepatch | --- | host where workers are created |
-| &nbsp;&nbsp;↳&nbsp;[🚚&nbsp;worker](docs/worker.md) | incus container | [skills/create-worker/profiles/](skills/create-worker/profiles/) + [worker/nix/flake.nix](worker/nix/flake.nix) | isolated per-project sandbox with T3 and coding agents |
+| &nbsp;&nbsp;↳&nbsp;[🚚&nbsp;worker](docs/worker.md) | incus container | [worker/profiles/](worker/profiles/) + [worker/nix/flake.nix](worker/nix/flake.nix) | isolated per-project sandbox with T3 and coding agents |
 | 🛢️&nbsp;ai-memory | docker container | [ai-memory/Dockerfile](ai-memory/Dockerfile) + [ai-memory/hm/flake.nix](ai-memory/hm/flake.nix) | server running `ai-memory` |
 
 > workstations also run machine specific config/debugging (nix-config), debugging and also setup/deployment of remote machines (toolbelt-setup + vps-setup).
