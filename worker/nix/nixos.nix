@@ -79,7 +79,7 @@
     "d /var/lib/toolbelt 0755 root root -"
   ];
 
-  # apply a deferred worker update on boot when update-worker.sh flagged this container while it was stopped
+  # apply a deferred worker update on boot when update-workers.sh flagged this container while it was stopped
   systemd.services.toolbelt-pending-update = {
     description = "Apply pending toolbelt worker update";
     after = [ "network-online.target" ];

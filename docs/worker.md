@@ -46,7 +46,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) | Merges managed `toolbelt` `T3` model and provider settings into saved `T3` settings<sup>[1]</sup>. |
 | [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `toolbelt-worker` (and optional `toolbelt-worker-docker`) nixos image on the hub. |
 | [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker`, enables HTTPS, and prints a `T3` pairing link. |
-| [update-worker.sh](../worker/update-worker.sh) | Updates all running workers. Installed on hub (`~/.local/bin/update-worker.sh`)<sup>[2]</sup>. |
+| [update-workers.sh](../worker/update-workers.sh) | Updates all running workers. Installed on hub (`~/.local/bin/update-workers.sh`)<sup>[2]</sup>. |
 
 [1] before `t3-server` starts, preserving unmanaged fields.<br/>
 [2] installation on hub is described in [hub.md](hub.md#install-worker-update-script).
@@ -75,13 +75,13 @@ To create a new worker for a project use [create-worker skill](../skills/create-
 
 ## Update workers
 
-To update workers after a change in [worker/nix/](../worker/nix/), [imported `toolbelt` modules](../worker/nix/hm.nix) or [incus profiles](../worker/profiles/)<sup>[0]</sup>, use [update-worker skill](../skills/update-worker/SKILL.md) **from a workstation**.
+To update workers after a change in [worker/nix/](../worker/nix/), [imported `toolbelt` modules](../worker/nix/hm.nix) or [incus profiles](../worker/profiles/)<sup>[0]</sup>, use [update-workers skill](../skills/update-workers/SKILL.md) **from a workstation**.
 
-> skill needs to be run from workstation because it triggers [update-worker.sh](../worker/update-worker.sh) on the hub over SSH: `ssh <hub-host> ~/.local/bin/update-worker.sh`.
+> skill needs to be run from workstation because it triggers [update-workers.sh](../worker/update-workers.sh) on the hub over SSH: `ssh <hub-host> ~/.local/bin/update-workers.sh`.
 
 It updates **container config** and **incus profiles**<sup>[1]</sup> on all running workers<sup>[2]</sup>:
 
-1. if a newer version exists, `update-worker.sh` is refreshed on hub (from toolbelt repo). `--skip-self-update` to skip.
+1. if a newer version exists, `update-workers.sh` is refreshed on hub (from toolbelt repo). `--skip-self-update` to skip.
 2. `worker` and `worker-docker` profiles are updated<sup>[3]</sup>
 3. inside each running worker<sup>[4]</sup>, `nixos-rebuild switch` is run and `t3-server` is restarted if managed `T3` settings<sup>[5]</sup> changed.
 

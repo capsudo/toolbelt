@@ -119,10 +119,10 @@ test('rules and instructions select separate inputs to Ruler', () => {
   assert.doesNotMatch(instructions, /rules\/module\.nix/);
 });
 
-test('the skills module defaults to the workstation setup and adds create-worker and update-worker only for workstations', () => {
+test('the skills module defaults to the workstation setup and adds create-worker and update-workers only for workstations', () => {
   const skills = readFileSync(join(repoRoot, 'skills/module.nix'), 'utf8');
   assert.match(skills, /types\.enum \[ "worker" "workstation" \];\s*default = "workstation";/);
-  assert.match(skills, /lib\.optionals \(cfg\.setup == "workstation"\) \[ "create-worker" "update-worker" \]/);
+  assert.match(skills, /lib\.optionals \(cfg\.setup == "workstation"\) \[ "create-worker" "update-workers" \]/);
 });
 
 test('shared syntax instructions tell agents when to apply the embedded rules', () => {

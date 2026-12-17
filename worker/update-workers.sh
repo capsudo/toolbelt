@@ -15,7 +15,7 @@ print_plan=false
 
 usage() {
   cat <<'USAGE'
-Usage: update-worker.sh [options]
+Usage: update-workers.sh [options]
 
 Options:
   --worker <name>        update one worker (<project> or <project>-worker); omit for all workers
@@ -23,7 +23,7 @@ Options:
   --ref <git-ref>        git branch, tag, or commit to pull from (default: master)
   --no-profiles          skip syncing incus profiles on the hub
   --no-config            skip running nixos-rebuild switch inside workers
-  --skip-self-update     skip checking github for a newer update-worker.sh before running
+  --skip-self-update     skip checking github for a newer update-workers.sh before running
   --print-plan           validate arguments and print planned values without running updates
   -h, --help             show this help message
 USAGE
@@ -134,10 +134,10 @@ hub_tmp_dir="$(mktemp -d)"
 tmp_script=""
 trap 'rm -rf "$hub_tmp_dir" "$tmp_script"' EXIT
 
-# 3. check github for a newer update-worker.sh; if changed, validate, replace atomically, and re-exec once
+# 3. check github for a newer update-workers.sh; if changed, validate, replace atomically, and re-exec once
 if [[ "$self_update" == true ]]; then
-  script_url="https://raw.githubusercontent.com/${toolbelt_repo}/${toolbelt_ref}/worker/update-worker.sh"
-  tmp_script="$(dirname -- "$script_path")/.update-worker.sh.tmp.$$"
+  script_url="https://raw.githubusercontent.com/${toolbelt_repo}/${toolbelt_ref}/worker/update-workers.sh"
+  tmp_script="$(dirname -- "$script_path")/.update-workers.sh.tmp.$$"
 
   curl "$script_url" \
     --fail \

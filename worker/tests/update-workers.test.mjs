@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const workerRoot = fileURLToPath(new URL('..', import.meta.url));
-const updateScriptPath = join(workerRoot, 'update-worker.sh');
+const updateScriptPath = join(workerRoot, 'update-workers.sh');
 
 function writeExecutable(filePath, content) {
   mkdirSync(dirname(filePath), { recursive: true });
@@ -15,9 +15,9 @@ function writeExecutable(filePath, content) {
   chmodSync(filePath, 0o755);
 }
 
-// run a temp copy of update-worker.sh on a simulated hub with mocked incus and curl shims
+// run a temp copy of update-workers.sh on a simulated hub with mocked incus and curl shims
 function runOnMockHub(t, args, options = {}) {
-  const temp = mkdtempSync(join(tmpdir(), 'toolbelt-update-worker-test-'));
+  const temp = mkdtempSync(join(tmpdir(), 'toolbelt-update-workers-test-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
 
   const hubBin = join(temp, 'hub-bin');
@@ -25,7 +25,7 @@ function runOnMockHub(t, args, options = {}) {
   const stateFile = join(temp, 'state.json');
   mkdirSync(hubBin, { recursive: true });
 
-  const scriptCopy = join(temp, 'update-worker.sh');
+  const scriptCopy = join(temp, 'update-workers.sh');
   copyFileSync(updateScriptPath, scriptCopy);
   chmodSync(scriptCopy, 0o755);
 
@@ -56,7 +56,7 @@ if (state.failCurlFor.some(pattern => url.includes(pattern))) {
   process.exit(22);
 }
 
-const payload = url.endsWith('/update-worker.sh')
+const payload = url.endsWith('/update-workers.sh')
   ? state.selfUpdateBody
   : JSON.stringify({ sourceUrl: url }) + '\\n';
 if (outputPath) {
@@ -156,7 +156,7 @@ process.exit(1);
   return { result, events, scriptCopy };
 }
 
-test('update-worker.sh validates arguments and prints plan without running updates', () => {
+test('update-workers.sh validates arguments and prints plan without running updates', () => {
   const defaultPlan = spawnSync('bash', [updateScriptPath, '--print-plan'], { encoding: 'utf8' });
   assert.equal(defaultPlan.status, 0, defaultPlan.stderr);
   assert.match(defaultPlan.stdout, /^target=all$/m);
@@ -188,7 +188,7 @@ test('update-worker.sh validates arguments and prints plan without running updat
   }
 });
 
-test('update-worker.sh checks self-update, syncs profiles, and updates all running workers', t => {
+test('update-workers.sh checks self-update, syncs profiles, and updates all running workers', t => {
   const { result, events } = runOnMockHub(t, [], {
     existingProfiles: ['worker'],
     containers: [
@@ -205,10 +205,10 @@ test('update-worker.sh checks self-update, syncs profiles, and updates all runni
 
   assert.equal(result.status, 0, result.stderr);
 
-  // hub checks update-worker.sh first, then fetches both profiles with a bounded timeout
+  // hub checks update-workers.sh first, then fetches both profiles with a bounded timeout
   const curls = events.filter(e => e.event === 'curl');
   assert.equal(curls.length, 3);
-  assert.equal(curls[0].url, 'https://raw.githubusercontent.com/capsudo/toolbelt/master/worker/update-worker.sh');
+  assert.equal(curls[0].url, 'https://raw.githubusercontent.com/capsudo/toolbelt/master/worker/update-workers.sh');
   assert.equal(curls[1].url, 'https://raw.githubusercontent.com/capsudo/toolbelt/master/worker/profiles/worker.json');
   assert.equal(curls[2].url, 'https://raw.githubusercontent.com/capsudo/toolbelt/master/worker/profiles/worker-docker.json');
   assert.ok(curls[0].args.includes('--max-time') && curls[0].args.includes('30'));
@@ -244,7 +244,7 @@ test('update-worker.sh checks self-update, syncs profiles, and updates all runni
   assert.ok(restarts[0].execOpts.includes('--user') && restarts[0].execOpts.includes('1000'));
 });
 
-test('update-worker.sh supports --worker, custom --ref, --no-profiles, --skip-self-update, and fails on unknown worker', t => {
+test('update-workers.sh supports --worker, custom --ref, --no-profiles, --skip-self-update, and fails on unknown worker', t => {
   const { result, events } = runOnMockHub(
     t,
     ['--worker', 'foo', '--ref', 'test-branch', '--no-profiles', '--skip-self-update'],
@@ -288,7 +288,7 @@ test('update-worker.sh supports --worker, custom --ref, --no-profiles, --skip-se
   assert.match(missing.result.stderr, /worker container not found on hub: ghost-worker/);
 });
 
-test('update-worker.sh replaces itself and re-execs when newer script is available, and aborts on broken syntax or failed curl', t => {
+test('update-workers.sh replaces itself and re-execs when newer script is available, and aborts on broken syntax or failed curl', t => {
   const failedProfile = runOnMockHub(t, ['--no-config', '--skip-self-update'], { failCurlFor: ['worker.json'] });
   assert.notEqual(failedProfile.result.status, 0);
   assert.equal(failedProfile.events.filter(e => e.event === 'incus-profile-edit').length, 0);

@@ -46,13 +46,13 @@ Pass `--docker` to also publish `toolbelt-worker-docker` (pairs with [worker-doc
 
 ## Install worker update script
 
-Install [update-worker.sh](../worker/update-worker.sh) on the hub once so worker updates can be triggered over SSH without a local `toolbelt` checkout:
+Install [update-workers.sh](../worker/update-workers.sh) on the hub once so worker updates can be triggered over SSH without a local `toolbelt` checkout:
 
 ```sh
-ssh <hub-host> 'install -d -m 755 ~/.local/bin && cat > ~/.local/bin/update-worker.sh && chmod 755 ~/.local/bin/update-worker.sh' < worker/update-worker.sh
+ssh <hub-host> 'install -d -m 755 ~/.local/bin && cat > ~/.local/bin/update-workers.sh && chmod 755 ~/.local/bin/update-workers.sh' < worker/update-workers.sh
 ```
 
-A newer version of `update-worker.sh` is downloaded automatically from github on each run (pass `--skip-self-update` to skip).
+A newer version of `update-workers.sh` is downloaded automatically from github on each run (pass `--skip-self-update` to skip).
 
 ## Provision a project worker
 

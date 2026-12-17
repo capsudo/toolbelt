@@ -6,9 +6,9 @@
 | --- | --- |
 | [write-readme](../skills/write-readme/SKILL.md) | workstations and workers |
 | [create-worker](../skills/create-worker/SKILL.md) | workstations only |
-| [update-worker](../skills/update-worker/SKILL.md) | workstations only |
+| [update-workers](../skills/update-workers/SKILL.md) | workstations only |
 
-> `setup = "workstation";` includes [create-worker](../skills/create-worker/SKILL.md) (bundling `worker/provision-worker.sh`, its helpers, and `worker/profiles/` during the nix build) and [update-worker](../skills/update-worker/SKILL.md) (triggers `~/.local/bin/update-worker.sh` installed on the hub).
+> `setup = "workstation";` includes [create-worker](../skills/create-worker/SKILL.md) (bundling `worker/provision-worker.sh`, its helpers, and `worker/profiles/` during the nix build) and [update-workers](../skills/update-workers/SKILL.md) (triggers `~/.local/bin/update-workers.sh` installed on the hub).
 
 ## Delivery
 
