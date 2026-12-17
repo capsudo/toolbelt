@@ -11,6 +11,7 @@ const applyScript = fileURLToPath(new URL('../scripts/apply-config.mjs', import.
 const gateway = 'vercel-ai-gateway';
 const neon = 'vmc/toolbelt-neon';
 const haiku = 'vmc/toolbelt-haiku';
+const [gatewayModel] = JSON.parse(readFileSync(new URL('../models-definitions.json', import.meta.url))).providers[gateway].models;
 
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'toolbelt-neon-haiku-'));
@@ -47,7 +48,7 @@ test('both setups apply the shared GPT default and preserve existing worker and 
     assert.equal(applied.status, 0, applied.stderr);
     const models = JSON.parse(readFileSync(join(dir, 'models.json')));
     assert.deepEqual(models.providers[gateway].models.map(({ id, name }) => [id, name]), [
-      [neon, 'Neon 4'], [haiku, 'Haiku 5.5'],
+      [neon, 'Neon 4'], [haiku, 'Haiku 5.5'], [gatewayModel.id, gatewayModel.name],
     ]);
     const settings = JSON.parse(readFileSync(settingsPath));
     assert.equal(settings.defaultProvider, 'openai');
@@ -126,14 +127,17 @@ test('model-only preview and apply preserve unrelated Pi state', t => {
   const { models: definitions, ...otherGatewayFields } = models.providers[gateway];
   assert.deepEqual(otherGatewayFields.modelOverrides, originalModels.providers[gateway].modelOverrides);
   assert.deepEqual(definitions[0], originalModels.providers[gateway].models[0]);
-  assert.deepEqual(definitions.slice(1).map(model => model.id), [neon, haiku]);
+  assert.deepEqual(definitions.map(model => model.id), ['vmc/existing', neon, haiku, gatewayModel.id]);
 
-  for (const model of definitions.slice(1)) {
+  for (const model of definitions.slice(1, 3)) {
     assert.equal(model.api, 'anthropic-messages');
     assert.equal(model.baseUrl, 'https://ai-gateway.vercel.sh');
     assert.equal(model.reasoning, true);
     assert.deepEqual(model.compat.allowedFallbackModels, []);
   }
+
+  // api and baseUrl are omitted on additional provider models so built-in provider defaults are used
+  assert.deepEqual(definitions[3], gatewayModel);
 
   assert.equal(definitions[2].compat.forceAdaptiveThinking, true);
   assert.equal(definitions[1].compat.forceAdaptiveThinking, true);
@@ -200,7 +204,7 @@ test('custom virtual model IDs stay aligned between exported models, settings an
   assert.deepEqual(settings.modelThinkingLevels, { [gateway + '/vmc/dev-neon']: 'low' });
   assert.equal(settings.subagents.defaultModel, gateway + '/vmc/dev-haiku');
   assert.equal(settings.subagents.agentOverrides.worker.model, gateway + '/vmc/dev-haiku');
-  assert.deepEqual(profile['models.json'].providers[gateway].models.map(model => model.id), ['vmc/dev-neon', 'vmc/dev-haiku']);
+  assert.deepEqual(profile['models.json'].providers[gateway].models.filter(model => model.id.startsWith('vmc/')).map(model => model.id), ['vmc/dev-neon', 'vmc/dev-haiku']);
   assert.doesNotMatch(JSON.stringify(profile), /apiKey|openrouter/);
 });
 
@@ -237,7 +241,7 @@ test('existing virtual models are upgraded in place only if the previous label i
   const applied = run([...args, '--pi-dir', dir]);
   assert.equal(applied.status, 0, applied.stderr);
   assert.deepEqual(JSON.parse(readFileSync(modelsPath)).providers[gateway].models, [
-    { ...haikuModel, name: 'Haiku 5.5' }, unrelated, { ...neonModel, name: 'Neon 4' },
+    { ...haikuModel, name: 'Haiku 5.5' }, unrelated, { ...neonModel, name: 'Neon 4' }, gatewayModel,
   ]);
   const [backup] = readdirSync(join(dir, 'backups'));
   assert.deepEqual(JSON.parse(readFileSync(join(dir, 'backups', backup, 'models.json'))), original);
@@ -253,6 +257,25 @@ test('existing virtual models are upgraded in place only if the previous label i
     assert.match(refused.stderr, /conflicting Vercel virtual model vmc\/toolbelt-neon/);
     assert.equal(readFileSync(modelsPath, 'utf8'), saved);
   }
+});
+
+test('gateway model definitions are appended, refreshed in place and never change the default', t => {
+  const dir = fixture(t);
+  const args = ['--setup', 'worker', '--model-definitions', '--pi-dir', dir];
+  const applied = run(args);
+  assert.equal(applied.status, 0, applied.stderr);
+  const modelsPath = join(dir, 'models.json');
+  const stored = JSON.parse(readFileSync(modelsPath));
+  assert.deepEqual(stored.providers[gateway].models.at(-1), gatewayModel);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'settings.json'))).defaultModel, 'gpt-6.2-sol');
+
+  // an outdated definition for the same non-virtual model id is updated in place instead of rejected
+  stored.providers[gateway].models = stored.providers[gateway].models.map(model =>
+    model.id === gatewayModel.id ? { ...model, cost: { input: 9, output: 9 } } : model);
+  writeFileSync(modelsPath, JSON.stringify(stored));
+  const refreshed = run(args);
+  assert.equal(refreshed.status, 0, refreshed.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(modelsPath)).providers[gateway].models.at(-1), gatewayModel);
 });
 
 test('conflicting virtual model definitions, alias overrides and non-Gateway URLs block provisioning', t => {

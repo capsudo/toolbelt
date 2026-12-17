@@ -177,10 +177,14 @@ export function validateProfile(profile) {
     const { providers, ...other } = profile['models.json'];
     const gateway = providers?.[gatewayProvider];
     const models = gateway?.models;
+    const virtualIds = Array.isArray(models) ? models.filter(isVirtualModel).map(({ id }) => id) : [];
+    // every entry needs a trimmed string id; reject malformed vmc/ ids so they are not treated as regular models
+    const malformed = !Array.isArray(models) || models.some(model => !isObject(model) ||
+      typeof model.id !== 'string' || model.id.trim() !== model.id || (model.id.startsWith('vmc/') && !isVirtualModel(model)));
 
     if (Object.keys(other).length || Object.keys(providers ?? {}).length !== 1 || Object.keys(gateway ?? {}).length !== 1 ||
-      !Array.isArray(models) || models.length !== 2 || models.some(model => !isObject(model) || !isVirtualModelId(model.id)) || models[0].id === models[1].id) {
-      throw new Error('models.json profile must contain two distinct Vercel Gateway virtual model entries only');
+      malformed || virtualIds.length !== 2 || virtualIds[0] === virtualIds[1]) {
+      throw new Error('models.json profile must contain two distinct Vercel Gateway virtual model entries');
     }
   }
 
@@ -268,18 +272,44 @@ function isVirtualModelId(id) {
   return typeof id === 'string' && id === id.trim() && /^vmc\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);
 }
 
+function isVirtualModel(model) {
+  return isObject(model) && isVirtualModelId(model.id);
+}
+
 function loadModelConfig(neonId, haikuId, includeSettings = false) {
-  const { neon, haiku } = readObject(join(root, 'models-definitions.json'));
-  const modelEntries = [[neon, neonId], [haiku, haikuId]].map(([{ model }, id]) => ({
+  const { virtualModels, providers = {} } = readObject(join(root, 'models-definitions.json'));
+  const { neon, haiku } = isObject(virtualModels) ? virtualModels : {};
+  const unsupportedProvider = Object.keys(providers).find(id => id !== gatewayProvider);
+
+  if (!isObject(neon) || !isObject(haiku)) {
+    throw new Error('models-definitions.json: virtualModels requires a neon and a haiku entry');
+  }
+
+  if (unsupportedProvider !== undefined) {
+    throw new Error(`models-definitions.json: unsupported provider ${unsupportedProvider}`);
+  }
+
+  // read additional models declared in pi models.json format under providers.<provider>.models
+  const gatewayModels = providers[gatewayProvider]?.models;
+
+  if (gatewayModels !== undefined && !Array.isArray(gatewayModels)) {
+    throw new Error(`models-definitions.json: providers.${gatewayProvider}.models must be a list`);
+  }
+
+  // set anthropic-messages API and gateway URL explicitly on virtual models
+  const virtualEntries = [[neon, neonId], [haiku, haikuId]].map(([{ model }, id]) => ({
     ...model, id: id ?? model.id, api: 'anthropic-messages', baseUrl: gatewayUrl,
   }));
+  // append additional provider models as-is so built-in provider defaults are used for api and baseUrl
+  const modelEntries = [...virtualEntries, ...(gatewayModels ?? []).map((model) => ({ ...model }))];
   const definitions = { 'models.json': { providers: { [gatewayProvider]: { models: modelEntries } } } };
 
   if (!includeSettings) {
     return validateProfile(definitions);
   }
 
-  const [parent, worker] = modelEntries;
+  // pick default and worker models from virtualEntries only, ignoring additional provider models
+  const [parent, worker] = virtualEntries;
   const workerSelector = `${gatewayProvider}/${worker.id}`;
   return validateProfile({
     ...definitions,
@@ -321,15 +351,17 @@ function mergeProfileModels(before, overlay) {
     const [existing] = matches;
     const previousLabel = previousLabels.get(model.name);
     const labelUpgrade = previousLabel !== undefined && isDeepStrictEqual(existing, { ...model, name: previousLabel });
+    // allow updating non-virtual models in place when their definition changes; keep conflict checks for virtual models
+    const declared = !isVirtualModel(model);
 
     if (Object.hasOwn(gateway.modelOverrides ?? {}, model.id) || matches.length > 1 ||
-      (existing && !labelUpgrade && !isDeepStrictEqual(existing, model))) {
+      (existing && !declared && !labelUpgrade && !isDeepStrictEqual(existing, model))) {
       throw new Error(`models.json: conflicting Vercel virtual model ${model.id}; review the existing entry or choose a different ID`);
     }
 
     if (!existing) {
       updatedModels.push(model);
-    } else if (labelUpgrade) {
+    } else if (declared || labelUpgrade) {
       updatedModels[models.indexOf(existing)] = model;
     }
   }
