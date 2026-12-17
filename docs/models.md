@@ -55,8 +55,8 @@ Reasons for this models setup:
 ## Enable
 
 1. Set up the gateway first, cf. [Gateway](gateway.md).
-2. [models-definitions.json](../pi/models-definitions.json) is merged into `<pi-dir>/models.json` on Home Manager activation, making Neon and Haiku available without changing defaults. Custom slugs can be set via `programs.toolbelt-pi.modelProfileVirtualModels.neon` and `.haiku` (`vmc/<slug>`).
-3. Optional: to also set Neon as default and Haiku as worker subagent, stop pi and run `node pi/scripts/apply-config.mjs --model-profile neon-haiku --pi-dir /data/pi` (pass `--neon-model-id` / `--haiku-model-id` for custom IDs; `AGENTS.md` is not modified). To keep Neon as default across Home Manager activations, set `defaultProvider` and `defaultModel` in `programs.toolbelt-pi.overrides."settings.json"`.
+2. [models-definitions.json](../pi/models-definitions.json) is merged into `<pi-dir>/models.json` on Home Manager activation, making Neon and Haiku available without changing defaults. To use custom virtual model slugs, add them under `programs.toolbelt-pi.overrides."models.json"`.
+3. Optional: to set Neon as default and Haiku as worker subagent across Home Manager activations, configure `defaultProvider`, `defaultModel`, and `subagents` in `programs.toolbelt-pi.overrides."settings.json"`.
 4. Once pi config is [refreshed](# "In T3, open the server environment and refresh the pi provider; in pi CLI, start a new session"), start a new thread with **Neon 4** at **Low** (change to **High** if needed).
 
 ## Investigations

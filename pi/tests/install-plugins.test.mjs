@@ -146,17 +146,17 @@ test('reviewer dependency must match the separately selected permission-system v
   assert.throws(() => dependencyManifest(lock, 'reviewer', '1.0.0', { permission: '43.0.0' }), /differs/);
 });
 
-test('exported runtime can preview the model-only profile without the project folder', t => {
+test('exported runtime can preview model definitions without the project folder', t => {
   const dir = fixture(t);
   const exported = join(dir, 'runtime');
   exportRuntime(exported);
-  const piDir = join(dir, 'preview-model-profile');
+  const piDir = join(dir, 'preview-model-definitions');
   const result = spawnSync(process.execPath, [
-    join(exported, 'pi/scripts/apply-config.mjs'), '--model-profile', 'neon-haiku', '--pi-dir', piDir, '--dry-mode',
+    join(exported, 'pi/scripts/apply-config.mjs'), '--model-definitions', '--pi-dir', piDir, '--dry-mode',
   ], { cwd: exported, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /models\.json: providers/);
-  assert.match(result.stdout, /settings\.json: .*subagents/);
+  assert.doesNotMatch(result.stdout, /settings\.json/);
   assert.doesNotMatch(result.stdout, /AGENTS\.md/);
   assert.doesNotMatch(result.stdout, /permission-auto-review/);
   assert.equal(existsSync(piDir), false);

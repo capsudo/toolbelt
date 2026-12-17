@@ -7,8 +7,6 @@ import { randomUUID } from 'node:crypto';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const resourceKeys = new Set(['extensions', 'skills', 'prompts', 'themes']);
-const gatewayProvider = 'vercel-ai-gateway';
-const gatewayUrl = 'https://ai-gateway.vercel.sh';
 const fileNames = new Set([
   'settings.json', 'models.json', 'trust.json', 'mcp-adapter.json',
   'extensions/pi-permission-system/config.json',
@@ -162,6 +160,44 @@ function readObject(path) {
   return value;
 }
 
+function validateModelsConfig(modelsConfig) {
+  const { providers, ...other } = modelsConfig;
+
+  if (Object.keys(other).length > 0 || !isObject(providers) || Object.keys(providers).length === 0) {
+    throw new Error('models.json profile must contain a non-empty providers object only');
+  }
+
+  for (const [providerId, providerConfig] of Object.entries(providers)) {
+    if (['__proto__', 'constructor', 'prototype'].includes(providerId) || providerId.trim() !== providerId || providerId.length === 0) {
+      throw new Error(`models.json: invalid provider id ${providerId}`);
+    }
+
+    if (!isObject(providerConfig) || !Array.isArray(providerConfig.models)) {
+      throw new Error(`models.json: providers.${providerId}.models must be an array`);
+    }
+
+    for (const key of Object.keys(providerConfig)) {
+      if (['__proto__', 'constructor', 'prototype'].includes(key)) {
+        throw new Error(`Unsupported configuration key: ${key}`);
+      }
+    }
+
+    const seenIds = new Set();
+
+    for (const model of providerConfig.models) {
+      if (!isObject(model) || typeof model.id !== 'string' || model.id.trim() !== model.id || model.id.length === 0) {
+        throw new Error(`models.json: each model under ${providerId} requires a non-empty trimmed id`);
+      }
+
+      if (seenIds.has(model.id)) {
+        throw new Error(`models.json: duplicate model id ${model.id} under ${providerId}`);
+      }
+
+      seenIds.add(model.id);
+    }
+  }
+}
+
 export function validateProfile(profile) {
   if (!isObject(profile)) {
     throw new Error('Expected a configuration object');
@@ -174,18 +210,7 @@ export function validateProfile(profile) {
   }
 
   if (profile['models.json']) {
-    const { providers, ...other } = profile['models.json'];
-    const gateway = providers?.[gatewayProvider];
-    const models = gateway?.models;
-    const virtualIds = Array.isArray(models) ? models.filter(isVirtualModel).map(({ id }) => id) : [];
-    // every entry needs a trimmed string id; reject malformed vmc/ ids so they are not treated as regular models
-    const malformed = !Array.isArray(models) || models.some(model => !isObject(model) ||
-      typeof model.id !== 'string' || model.id.trim() !== model.id || (model.id.startsWith('vmc/') && !isVirtualModel(model)));
-
-    if (Object.keys(other).length || Object.keys(providers ?? {}).length !== 1 || Object.keys(gateway ?? {}).length !== 1 ||
-      malformed || virtualIds.length !== 2 || virtualIds[0] === virtualIds[1]) {
-      throw new Error('models.json profile must contain two distinct Vercel Gateway virtual model entries');
-    }
+    validateModelsConfig(profile['models.json']);
   }
 
   for (const [path, decision] of Object.entries(profile['trust.json'] ?? {})) {
@@ -250,6 +275,20 @@ export function loadPlugins(setup, path = join(root, 'plugins.json')) {
   return mergePluginSpecs(profiles.shared, profiles[setup]);
 }
 
+function mergeProfiles(base, override) {
+  const { 'models.json': overrideModels, ...otherOverrides } = override;
+  const merged = mergeConfig(base, otherOverrides);
+
+  // merge models.json by provider and model id so one model can be added or updated in overrides without replacing the whole list
+  if (overrideModels) {
+    merged['models.json'] = base['models.json']
+      ? mergeProfileModels(base['models.json'], overrideModels)
+      : overrideModels;
+  }
+
+  return merged;
+}
+
 export function loadProfile(setup, overrides = {}, modelDefinitions = {}) {
   const specs = loadPlugins(setup);
   const profiles = readObject(join(root, 'config.jsonc'));
@@ -264,111 +303,63 @@ export function loadProfile(setup, overrides = {}, modelDefinitions = {}) {
   }
 
   const overlay = validateProfile(profiles[setup]);
-  const base = mergeConfig(mergeConfig(shared, overlay), modelDefinitions);
-  return validateProfile(mergeConfig(base, validateProfile(overrides)));
+  const base = mergeProfiles(mergeConfig(shared, overlay), validateProfile(modelDefinitions));
+  return validateProfile(mergeProfiles(base, validateProfile(overrides)));
 }
 
-function isVirtualModelId(id) {
-  return typeof id === 'string' && id === id.trim() && /^vmc\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);
-}
-
-function isVirtualModel(model) {
-  return isObject(model) && isVirtualModelId(model.id);
-}
-
-function loadModelConfig(neonId, haikuId, includeSettings = false) {
-  const { virtualModels, providers = {} } = readObject(join(root, 'models-definitions.json'));
-  const { neon, haiku } = isObject(virtualModels) ? virtualModels : {};
-  const unsupportedProvider = Object.keys(providers).find(id => id !== gatewayProvider);
-
-  if (!isObject(neon) || !isObject(haiku)) {
-    throw new Error('models-definitions.json: virtualModels requires a neon and a haiku entry');
-  }
-
-  if (unsupportedProvider !== undefined) {
-    throw new Error(`models-definitions.json: unsupported provider ${unsupportedProvider}`);
-  }
-
-  // read additional models declared in pi models.json format under providers.<provider>.models
-  const gatewayModels = providers[gatewayProvider]?.models;
-
-  if (gatewayModels !== undefined && !Array.isArray(gatewayModels)) {
-    throw new Error(`models-definitions.json: providers.${gatewayProvider}.models must be a list`);
-  }
-
-  // set anthropic-messages API and gateway URL explicitly on virtual models
-  const virtualEntries = [[neon, neonId], [haiku, haikuId]].map(([{ model }, id]) => ({
-    ...model, id: id ?? model.id, api: 'anthropic-messages', baseUrl: gatewayUrl,
-  }));
-  // append additional provider models as-is so built-in provider defaults are used for api and baseUrl
-  const modelEntries = [...virtualEntries, ...(gatewayModels ?? []).map((model) => ({ ...model }))];
-  const definitions = { 'models.json': { providers: { [gatewayProvider]: { models: modelEntries } } } };
-
-  if (!includeSettings) {
-    return validateProfile(definitions);
-  }
-
-  // pick default and worker models from virtualEntries only, ignoring additional provider models
-  const [parent, worker] = virtualEntries;
-  const workerSelector = `${gatewayProvider}/${worker.id}`;
-  return validateProfile({
-    ...definitions,
-    'settings.json': {
-      defaultProvider: gatewayProvider,
-      defaultModel: parent.id,
-      modelThinkingLevels: { [`${gatewayProvider}/${parent.id}`]: neon.thinking },
-      subagents: {
-        defaultModel: workerSelector,
-        agentOverrides: { worker: { model: workerSelector, thinking: haiku.thinking } },
-      },
-    },
-  });
+export function loadModelDefinitions(path = join(root, 'models-definitions.json')) {
+  return validateProfile({ 'models.json': readObject(path) });
 }
 
 function mergeProfileModels(before, overlay) {
-  const providers = before.providers ?? {};
-  const gateway = providers[gatewayProvider] ?? {};
-  const models = gateway.models ?? [];
+  const beforeProviders = before.providers ?? {};
 
-  if (!isObject(providers) || !isObject(gateway) || !Array.isArray(models)) {
-    throw new Error('models.json: invalid Vercel Gateway model configuration');
+  if (!isObject(beforeProviders)) {
+    throw new Error('models.json: providers must be an object');
   }
 
-  if ((gateway.baseUrl && gateway.baseUrl !== gatewayUrl && gateway.baseUrl !== `${gatewayUrl}/`) || gateway.oauth) {
-    throw new Error('models.json: review the custom Vercel Gateway URL or OAuth configuration before adding the virtual models');
-  }
+  const mergedProviders = { ...beforeProviders };
 
-  const previousLabels = new Map([
-    ['Neon 4', 'Gemini 4 Neon (Toolbelt virtual model)'],
-    ['Haiku 5.5', 'Claude Haiku 5.5 (Toolbelt virtual model)'],
-  ]);
+  for (const [providerId, providerOverlay] of Object.entries(overlay.providers)) {
+    const existingProvider = beforeProviders[providerId] ?? {};
+    const existingModels = existingProvider.models ?? [];
 
-  // keep unrelated entries and refuse to replace a differently configured model with the same virtual ID.
-  const updatedModels = [...models];
-
-  for (const model of overlay.providers[gatewayProvider].models) {
-    const matches = models.filter(existing => existing?.id === model.id);
-    const [existing] = matches;
-    const previousLabel = previousLabels.get(model.name);
-    const labelUpgrade = previousLabel !== undefined && isDeepStrictEqual(existing, { ...model, name: previousLabel });
-    // allow updating non-virtual models in place when their definition changes; keep conflict checks for virtual models
-    const declared = !isVirtualModel(model);
-
-    if (Object.hasOwn(gateway.modelOverrides ?? {}, model.id) || matches.length > 1 ||
-      (existing && !declared && !labelUpgrade && !isDeepStrictEqual(existing, model))) {
-      throw new Error(`models.json: conflicting Vercel virtual model ${model.id}; review the existing entry or choose a different ID`);
+    if (!isObject(existingProvider) || !Array.isArray(existingModels)) {
+      throw new Error(`models.json: invalid configuration for provider ${providerId}`);
     }
 
-    if (!existing) {
-      updatedModels.push(model);
-    } else if (declared || labelUpgrade) {
-      updatedModels[models.indexOf(existing)] = model;
+    const { models: overlayModels, ...otherProviderFields } = providerOverlay;
+
+    // preserve unrelated models and update matching ids in place
+    const updatedModels = [...existingModels];
+
+    for (const model of overlayModels) {
+      const matches = updatedModels.filter(existing => existing?.id === model.id);
+      const [existing] = matches;
+
+      // refuse to write a model whose id is also configured in modelOverrides or duplicated in models.json
+      if (Object.hasOwn(existingProvider.modelOverrides ?? {}, model.id) || matches.length > 1) {
+        throw new Error(`models.json: conflicting model ${model.id} under ${providerId}; review the existing entry before applying`);
+      }
+
+      if (!existing) {
+        updatedModels.push(model);
+      }
+      else {
+        updatedModels[updatedModels.indexOf(existing)] = model;
+      }
     }
+
+    mergedProviders[providerId] = {
+      ...existingProvider,
+      ...otherProviderFields,
+      models: updatedModels,
+    };
   }
 
   return {
     ...before,
-    providers: { ...providers, [gatewayProvider]: { ...gateway, models: updatedModels } },
+    providers: mergedProviders,
   };
 }
 
@@ -475,48 +466,36 @@ export function main(args) {
   const { values } = parseArgs({ args, options: {
     setup: { type: 'string' },
     profile: { type: 'string' },
-    'model-profile': { type: 'string' },
     'model-definitions': { type: 'boolean', default: false },
-    'neon-model-id': { type: 'string' },
-    'haiku-model-id': { type: 'string' },
     'pi-dir': { type: 'string' },
     overrides: { type: 'string' },
     output: { type: 'string' },
     'dry-mode': { type: 'boolean', default: false },
   } });
-  const { 'model-profile': modelProfile, 'model-definitions': modelDefinitions, 'neon-model-id': neonId, 'haiku-model-id': haikuId } = values;
-
-  if (modelProfile === undefined && !modelDefinitions && (neonId !== undefined || haikuId !== undefined)) {
-    throw new Error('Virtual model ID options require --model-definitions or --model-profile neon-haiku');
-  }
-
-  if (modelDefinitions && (!values.setup || values.profile !== undefined || modelProfile !== undefined)) {
-    throw new Error('--model-definitions requires --setup worker|workstation and cannot be combined with --profile or --model-profile');
-  }
-
-  if (modelProfile !== undefined && [values.setup, values.profile, values.overrides].some(value => value !== undefined)) {
-    throw new Error('--model-profile cannot be combined with --setup, --profile, or --overrides');
-  }
 
   if (values.profile && values.setup) {
     throw new Error('Choose --profile FILE or --setup worker|workstation, not both');
   }
 
+  if (values.profile && values['model-definitions']) {
+    throw new Error('--model-definitions cannot be combined with --profile');
+  }
+
   const overrides = values.overrides ? readObject(resolve(values.overrides)) : {};
   let profile;
 
-  if (modelProfile !== undefined) {
-    if (modelProfile !== 'neon-haiku') {
-      throw new Error('Choose --model-profile neon-haiku');
-    }
-    profile = loadModelConfig(neonId, haikuId, true);
+  if (values.profile) {
+    profile = validateProfile(mergeProfiles(validateProfile(readObject(resolve(values.profile))), validateProfile(overrides)));
   }
-  else if (values.profile) {
-    profile = validateProfile(mergeConfig(validateProfile(readObject(resolve(values.profile))), validateProfile(overrides)));
+  else if (values.setup) {
+    const definitions = values['model-definitions'] ? loadModelDefinitions() : {};
+    profile = loadProfile(values.setup, overrides, definitions);
+  }
+  else if (values['model-definitions']) {
+    profile = validateProfile(mergeProfiles(loadModelDefinitions(), validateProfile(overrides)));
   }
   else {
-    const definitions = modelDefinitions ? loadModelConfig(neonId, haikuId) : {};
-    profile = loadProfile(values.setup, overrides, definitions);
+    profile = loadProfile(values.setup, overrides);
   }
 
   if (values.output) {

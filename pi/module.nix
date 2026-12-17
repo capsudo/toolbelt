@@ -5,12 +5,6 @@ let
   cfg = config.programs.toolbelt-pi;
   plugins = pkgs.callPackage ./plugins-source/default.nix { setup = cfg.setup; };
   overrides = pkgs.writeText "toolbelt-pi-overrides.json" (builtins.toJSON cfg.overrides);
-  virtualModelId = role: lib.mkOption {
-    type = lib.types.nullOr lib.types.str;
-    default = null;
-    description = "Optional Vercel vmc/<slug> for ${role}. The default slug comes from models-definitions.json. This ID is not a credential.";
-  };
-  virtualModelArg = role: id: lib.optionalString (id != null) " --${role}-model-id ${lib.escapeShellArg id}";
   piDirInHome = lib.hasPrefix "${config.home.homeDirectory}/" cfg.piDir;
   aiMemoryExtensionPath = "${cfg.piDir}/extensions/ai-memory-pi.ts";
   aiMemoryExtension = pkgs.callPackage ./plugins-source/ai-memory-extension.nix {
@@ -44,11 +38,6 @@ in
       type = lib.types.bool;
       default = false;
       description = "Include Neon–Haiku delegation instructions in the generated AGENTS.md.";
-    };
-
-    modelProfileVirtualModels = {
-      neon = virtualModelId "Gemini 4 Neon";
-      haiku = virtualModelId "Claude Haiku 5.5";
     };
 
     aiMemoryServerUrl = lib.mkOption {
@@ -132,7 +121,7 @@ in
     home.activation.toolbeltPi = lib.mkIf cfg.applyOnActivation (lib.hm.dag.entryAfter ([ "linkGeneration" ] ++ lib.optional (cfg.managePlugins && !piDirInHome) "toolbeltPiPlugins") ''
       run ${pkgs.nodejs_24}/bin/node ${./.}/scripts/apply-config.mjs \
         --setup ${lib.escapeShellArg cfg.setup} \
-        --model-definitions${virtualModelArg "neon" cfg.modelProfileVirtualModels.neon}${virtualModelArg "haiku" cfg.modelProfileVirtualModels.haiku} \
+        --model-definitions \
         --pi-dir ${lib.escapeShellArg cfg.piDir} \
         --overrides ${overrides}
     '');

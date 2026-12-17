@@ -54,12 +54,13 @@ This module also adds a *guard* to this extension, it checks if `TOOLBELT_AI_MEM
 
 ### Model definitions
 
-[Model definitions](../pi/models-definitions.json) add models not defined by pi, in two groups: `virtualModels` for Toolbelt virtual models<sup>[1]</sup> and `providers` for extra gateway models, in pi `models.json` layout<sup>[2]</sup>.
+Custom<sup>[1]</sup> or missing models<sup>[2]</sup> are declared in [models-definitions.json](../pi/models-definitions.json) using the pi `models.json` layout (`providers.<provider>.models`)<sup>[1]</sup>.
 
-Home Manager activation merges these definitions into `<pi-dir>/models.json` (`~/.pi/agent/models.json` on workstations, `/data/pi/models.json` on workers). Adding these definitions does not set the main or worker subagent model.
+During Home Manager activation, these definitions are merged by provider and model id into `<pi-dir>/models.json` (`~/.pi/agent/models.json` on workstations, `/data/pi/models.json` on workers), without changing the default or subagent model.
 
-[1] eg. Virtual Models for Neon & Haiku through Vercel AI Gateway, cf. [Models setup](models.md).<br/>
-[2] eg. DeepSeek V4.1 Flash 1214, not available on pi 1.10.0 ATOW.
+[1] eg. Vercel AI Gateway "virtual models" for Neon & Haiku, cf. [Models setup](models.md).<br/>
+[2] missing from the bundled pi catalog, eg. DeepSeek V4.1 Flash 1214, not available on pi 1.10.0 ATOW.
+
 
 ### Delegation instructions
 
@@ -106,7 +107,7 @@ Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [d
 
 3. [apply-config.mjs](../pi/scripts/apply-config.mjs) applies config (including plugins declaration) to settings files (main `settings.json` and extensions settings files) in supplied `--pi-dir`.<br/>
   ex: `node pi/scripts/apply-config.mjs --setup worker --pi-dir /data/pi`
-    > Use `--dry-mode` to preview changes without applying. Add `--model-definitions` to also register the Neon and Haiku virtual models.
+    > Use `--dry-mode` to preview changes without applying. Add `--model-definitions` to also merge [models-definitions.json](../pi/models-definitions.json) into `models.json` (or run with `--model-definitions` alone to update only `models.json`).
 
 > [!WARNING]
 > pi should be stopped throughout this process.

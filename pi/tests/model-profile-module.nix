@@ -44,19 +44,19 @@ let
     inherit lib;
     config.programs.toolbelt-instructions = { inherit setup; enable = true; };
   };
-  evaluate = { setup ? "workstation", modelDelegationInstructions ? false, modelProfileVirtualModels ? { neon = null; haiku = null; }, applyOnActivation ? true }: import ../module.nix {
+  evaluate = { setup ? "workstation", modelDelegationInstructions ? false, applyOnActivation ? true }: import ../module.nix {
     inherit lib pkgs;
     config = {
       home.homeDirectory = "/fixture/home";
       programs.toolbelt-pi = {
-        inherit piDir setup modelDelegationInstructions modelProfileVirtualModels applyOnActivation;
+        inherit piDir setup modelDelegationInstructions applyOnActivation;
         enable = true;
         managePlugins = false;
         overrides = {};
       };
     };
   };
-  enabled = evaluate { modelDelegationInstructions = true; modelProfileVirtualModels = { neon = "vmc/nix-neon"; haiku = "vmc/nix-haiku"; }; };
+  enabled = evaluate { modelDelegationInstructions = true; };
   disabled = evaluate { };
   worker = evaluate { setup = "worker"; };
   activationOff = evaluate { modelDelegationInstructions = true; applyOnActivation = false; };
@@ -121,10 +121,10 @@ assert combinedHook.after == [ "linkGeneration" "toolbeltPi" ];
 assert contains "models-delegation-instructions.md" combinedHook.data;
 assert contains "brace-spacing.md" combinedHook.data;
 assert contains "sandbox-workspace.md" combinedHook.data;
-assert contains "--neon-model-id 'vmc/nix-neon'" enabledHook.data;
-assert contains "--haiku-model-id 'vmc/nix-haiku'" enabledHook.data;
-assert !(contains "--neon-model-id" disabledHook.data);
-assert !(contains "--haiku-model-id" disabledHook.data);
+assert !(contains "--model-profile" enabledHook.data);
+assert !(contains "--neon-model-id" enabledHook.data);
+assert !(contains "--haiku-model-id" enabledHook.data);
+assert !(enabled.options.programs.toolbelt-pi ? modelProfileVirtualModels);
 assert activationOff.config.home.activation.toolbeltPi == null;
 assert activationOff.config.programs.toolbelt-ruler == null;
 {
