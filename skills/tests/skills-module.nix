@@ -4,6 +4,7 @@ let
     hasPrefix = prefix: value: builtins.substring 0 (builtins.stringLength prefix) value == prefix;
     optionalString = enabled: value: if enabled then value else "";
     optional = enabled: value: if enabled then [ value ] else [ ];
+    optionals = enabled: values: if enabled then values else [ ];
     mkIf = enabled: value: if enabled then value else null;
     mkEnableOption = _: { default = false; };
     mkOption = value: value;
@@ -60,10 +61,12 @@ assert defaultAgentDir == "/data/home/.pi/agent";
 assert disabled == null;
 assert workstation.home.file."/data/home/.pi/agent/skills/write-readme".source == "/nix/store/mock-toolbelt-agent-skills/write-readme";
 assert workstation.home.file."/data/home/.pi/agent/skills/create-worker".source == "/nix/store/mock-toolbelt-agent-skills/create-worker";
+assert workstation.home.file."/data/home/.pi/agent/skills/update-worker".source == "/nix/store/mock-toolbelt-agent-skills/update-worker";
 assert workstation.home.activation.toolbeltSkills == null;
 assert worker.home.file == null;
 assert activation.after == [ "writeBoundary" ];
 assert contains "/data/pi/skills/write-readme" activation.data;
 assert !(contains "/data/pi/skills/create-worker" activation.data);
+assert !(contains "/data/pi/skills/update-worker" activation.data);
 assert contains "cloud-project worker-project" activation.data;
 true

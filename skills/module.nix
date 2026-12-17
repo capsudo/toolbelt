@@ -2,7 +2,7 @@
 let
   cfg = config.programs.toolbelt-skills;
   ruler = import ../ruler/package.nix { inherit pkgs; };
-  skillNames = [ "write-readme" ] ++ lib.optional (cfg.setup == "workstation") "create-worker";
+  skillNames = [ "write-readme" ] ++ lib.optionals (cfg.setup == "workstation") [ "create-worker" "update-worker" ];
   skillSources = map (name: "${./.}/${name}") skillNames;
   builtSkills = pkgs.runCommand "toolbelt-agent-skills" { nativeBuildInputs = [ pkgs.nodejs_24 ]; } ''
     bash ${../ruler/build-skills.sh} ${ruler}/dist/cli/index.js "$out" \
@@ -29,7 +29,7 @@ in
     setup = lib.mkOption {
       type = lib.types.enum [ "worker" "workstation" ];
       default = "workstation";
-      description = "Install the create-worker skill only in the workstation setup.";
+      description = "Install the create-worker and update-worker skills only in the workstation setup.";
     };
 
     agentDir = lib.mkOption {

@@ -75,19 +75,21 @@ To create a new worker for a project use [create-worker skill](../skills/create-
 
 ## Update workers
 
-![Worker updates are triggered through the hub over SSH while workers and the hub pull files from github](worker-update-flow.svg)
+To update workers after a change in [worker/nix/](../worker/nix/), [imported `toolbelt` modules](../worker/nix/hm.nix) or [incus profiles](../worker/profiles/)<sup>[0]</sup>, use [update-worker skill](../skills/update-worker/SKILL.md) **from a workstation**.
 
-> Push changes to [worker/nix/](../worker/nix/), [imported `toolbelt` modules](../worker/nix/hm.nix), or [incus profiles](../worker/profiles/) to `master`.
+> skill needs to be run from workstation because it triggers [update-worker.sh](../worker/update-worker.sh) on the hub over SSH: `ssh <hub-host> ~/.local/bin/update-worker.sh`.
 
-Trigger [update-worker.sh](../worker/update-worker.sh) on the hub over SSH: `ssh <hub-host> ~/.local/bin/update-worker.sh`.<br/>
 It updates **container config** and **incus profiles**<sup>[1]</sup> on all running workers<sup>[2]</sup>:
 
 1. if a newer version exists, `update-worker.sh` is refreshed on hub (from toolbelt repo). `--skip-self-update` to skip.
 2. `worker` and `worker-docker` profiles are updated<sup>[3]</sup>
-3. inside each running worker<sup>[4]</sup>, `nixos-rebuild switch` is ran and `t3-server` is restarted if managed `T3` settings<sup>[5]</sup> changed.
+3. inside each running worker<sup>[4]</sup>, `nixos-rebuild switch` is run and `t3-server` is restarted if managed `T3` settings<sup>[5]</sup> changed.
 
-[1] pass `--no-profiles` / `--no-config` to run only one part.<br/>
-[2] pass `--worker <project>` for one worker.<br/>
+![Worker updates are triggered through the hub over SSH while workers and the hub pull files from github](worker-update-flow.svg)
+
+[0] Changes need to be pushed to `master`.<br/>
+[1] Pass `--no-profiles` / `--no-config` to run only one part.<br/>
+[2] Pass `--worker <project>` for one worker.<br/>
 [3] CPU, RAM, and disk limits take effect immediately; security and syscall settings take effect after restarting the container.<br/>
 [4] Stopped workers are flagged via `/var/lib/toolbelt/pending-update` so `toolbelt-pending-update.service` rebuilds them on next start.<br/>
 [5] Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.
