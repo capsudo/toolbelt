@@ -4,11 +4,11 @@
 
 | Skill | Setup |
 | --- | --- |
-| [write-readme](../skills/write-readme/SKILL.md) | workstations and workers |
-| [create-worker](../skills/create-worker/SKILL.md) | workstations only |
-| [update-workers](../skills/update-workers/SKILL.md) | workstations only |
+| [write-readme](../skills/write-readme.md) | workstations and workers |
+| [create-worker](../skills/create-worker.md) | workstations only |
+| [update-workers](../skills/update-workers.md) | workstations only |
 
-> Skills are discovered automatically from `skills/*/SKILL.md` and filtered by `metadata.setup` in frontmatter (defaults to shared when omitted). `create-worker` also bundles `worker/provision-worker.sh`, its helpers, and `worker/profiles/` during the nix build.
+> Skills are discovered automatically from `skills/*.md` (packaged as `<name>/SKILL.md` during the nix build) and filtered by `metadata.setup` in frontmatter (defaults to `shared` when omitted). `create-worker` also bundles `worker/provision-worker.sh`, its helpers, and `worker/profiles/` during the nix build.
 
 ## Delivery
 
@@ -54,7 +54,7 @@ programs.toolbelt-skills = {
 
 - [crafting-effective-readmes](https://skills.sh/softaworks/agent-toolkit/crafting-effective-readmes) — Draft a README based on audience, template for different types of project, also includes a lot of prose/anti-AI rules. Not tried but it seems useless<sup>[1]</sup>.
 - [readme-optimization](https://skills.sh/samber/developer-relations-skills/readme-optimization) — Audit an existing README and prioritize what to fix. Not tried but some good bits<sup>[1]</sup>.
-- [readme-standard](https://skills.sh/openclaw/agent-skills/readme-standard) — defines a README structure: short description, badges,quickstart up front, detailed reference in linked docs. Also runs checks before publishing.  Not tried but seems good<sup>[1]</sup>. Took few things from it for [write-readme skill](../skills/write-readme/SKILL.md).
+- [readme-standard](https://skills.sh/openclaw/agent-skills/readme-standard) — defines a README structure: short description, badges,quickstart up front, detailed reference in linked docs. Also runs checks before publishing.  Not tried but seems good<sup>[1]</sup>. Took few things from it for [write-readme skill](../skills/write-readme.md).
 - [docs-guard](https://skills.sh/amelnagdy/guard-skills/docs-guard) — Verify that commands, examples, and claims match the code.
 
 [1] from reading code

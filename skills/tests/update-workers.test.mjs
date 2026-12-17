@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 test('update-workers skill triggers hub-installed update-workers.sh over SSH without requiring a local checkout', () => {
-  const skill = readFileSync(join(repoRoot, 'skills/update-workers/SKILL.md'), 'utf8');
+  const skill = readFileSync(join(repoRoot, 'skills/update-workers.md'), 'utf8');
   assert.match(skill, /^name: update-workers$/m);
   assert.match(skill, /ssh <hub-host> ~\/\.local\/bin\/update-workers\.sh/);
   assert.match(skill, /docs\/hub\.md/);
@@ -25,8 +25,8 @@ test('workstation instructions delegate worker updates to the update-workers ski
   assert.match(instruction, /~\/\.pi\/agent\/skills\/update-workers\/SKILL\.md/);
 });
 
-test('the skills module discovers update-workers via SKILL.md metadata.setup without bundling extra scripts', () => {
-  const skill = readFileSync(join(repoRoot, 'skills/update-workers/SKILL.md'), 'utf8');
+test('the skills module discovers update-workers via frontmatter metadata.setup without bundling extra scripts', () => {
+  const skill = readFileSync(join(repoRoot, 'skills/update-workers.md'), 'utf8');
   assert.match(skill, /^metadata:\n  setup: workstation$/m);
 
   const module = readFileSync(join(repoRoot, 'skills/module.nix'), 'utf8');

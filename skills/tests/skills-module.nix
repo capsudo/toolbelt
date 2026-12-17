@@ -2,6 +2,17 @@
 let
   lib = {
     hasPrefix = prefix: value: builtins.substring 0 (builtins.stringLength prefix) value == prefix;
+    hasSuffix = suffix: value:
+      let
+        len = builtins.stringLength value;
+        slen = builtins.stringLength suffix;
+      in
+      len >= slen && builtins.substring (len - slen) slen value == suffix;
+    removeSuffix = suffix: value:
+      if lib.hasSuffix suffix value then
+        builtins.substring 0 (builtins.stringLength value - builtins.stringLength suffix) value
+      else
+        value;
     optionalString = enabled: value: if enabled then value else "";
     optional = enabled: value: if enabled then [ value ] else [ ];
     optionals = enabled: values: if enabled then values else [ ];

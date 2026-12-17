@@ -69,13 +69,13 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 Hub one-time setup (tailscale configuration, template builds) is covered in [hub.md](hub.md)
 
-To create a new worker for a project use [create-worker skill](../skills/create-worker/SKILL.md) **from a workstation**.
+To create a new worker for a project use [create-worker skill](../skills/create-worker.md) **from a workstation**.
 
 > skill needs to be run from workstation because it pairs the worker with the ADE that runs there and also sets up things for IDE connection (IDE host entry, trusted projects, known hosts, etc.).
 
 ## Update workers
 
-To update workers after a change in [worker/nix/](../worker/nix/), [imported `toolbelt` modules](../worker/nix/hm.nix) or [incus profiles](../worker/profiles/)<sup>[0]</sup>, use [update-workers skill](../skills/update-workers/SKILL.md) **from a workstation**.
+To update workers after a change in [worker/nix/](../worker/nix/), [imported `toolbelt` modules](../worker/nix/hm.nix) or [incus profiles](../worker/profiles/)<sup>[0]</sup>, use [update-workers skill](../skills/update-workers.md) **from a workstation**.
 
 > skill needs to be run from workstation because it triggers [update-workers.sh](../worker/update-workers.sh) on the hub over SSH: `ssh <hub-host> ~/.local/bin/update-workers.sh`.
 

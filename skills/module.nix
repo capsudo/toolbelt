@@ -3,7 +3,7 @@ let
   cfg = config.programs.toolbelt-skills;
   ruler = import ../ruler/package.nix { inherit pkgs; };
 
-  # read metadata.setup from SKILL.md YAML frontmatter; defaults to "shared" when omitted
+  # read metadata.setup from skill YAML frontmatter; defaults to "shared" when omitted
   readSkillSetup = path:
     let
       raw = builtins.replaceStrings [ "\r\n" ] [ "\n" ] (builtins.readFile path);
@@ -32,20 +32,28 @@ let
     assert builtins.elem parsed.setup [ "shared" "worker" "workstation" ];
     parsed.setup;
 
-  # discover subdirectories containing SKILL.md so non-skill folders such as tests/ are skipped
+  # discover flat <name>.md skill files (and any <name>/SKILL.md directories), skipping non-skill entries such as module.nix and tests/
   entries = builtins.readDir ./.;
-  allSkillNames = builtins.sort builtins.lessThan (
-    builtins.filter (name: entries.${name} == "directory" && builtins.pathExists (./. + "/${name}/SKILL.md"))
-      (builtins.attrNames entries)
+  isFlatSkill = name: entries.${name} == "regular" && lib.hasSuffix ".md" name;
+  isDirSkill = name: entries.${name} == "directory" && builtins.pathExists (./. + "/${name}/SKILL.md");
+  skillEntryName = name:
+    if isFlatSkill name then lib.removeSuffix ".md" name
+    else name;
+  skillEntryPath = name:
+    if isFlatSkill name then ./. + "/${name}"
+    else ./. + "/${name}/SKILL.md";
+  allSkillEntries = builtins.sort (a: b: skillEntryName a < skillEntryName b) (
+    builtins.filter (name: isFlatSkill name || isDirSkill name) (builtins.attrNames entries)
   );
-  skillNames = builtins.filter (
+  selectedSkillEntries = builtins.filter (
     name:
     let
-      skillSetup = readSkillSetup (./. + "/${name}/SKILL.md");
+      skillSetup = readSkillSetup (skillEntryPath name);
     in
     skillSetup == "shared" || skillSetup == cfg.setup
-  ) allSkillNames;
-  skillSources = map (name: "${./.}/${name}") skillNames;
+  ) allSkillEntries;
+  skillNames = map skillEntryName selectedSkillEntries;
+  skillSources = map (name: "${./.}/${name}") selectedSkillEntries;
   builtSkills = pkgs.runCommand "toolbelt-agent-skills" { nativeBuildInputs = [ pkgs.nodejs_24 ]; } ''
     bash ${../ruler/build-skills.sh} ${ruler}/dist/cli/index.js "$out" \
       ${lib.escapeShellArgs skillSources}
@@ -72,7 +80,7 @@ in
     setup = lib.mkOption {
       type = lib.types.enum [ "worker" "workstation" ];
       default = "workstation";
-      description = "Target setup used to filter skills by metadata.setup in SKILL.md frontmatter.";
+      description = "Target setup used to filter skills by metadata.setup in skill frontmatter.";
     };
 
     agentDir = lib.mkOption {

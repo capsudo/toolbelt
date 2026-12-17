@@ -5,7 +5,7 @@
 This doc covers one-time hub/tailscale prerequisites and template image builds.
 
 [worker.md](worker.md) covers worker overview and worker updates.
-[create-worker skill](../skills/create-worker/SKILL.md) covers routine project worker creation, startup, and repair.
+[create-worker skill](../skills/create-worker.md) covers routine project worker creation, startup, and repair.
 
 > Do not commit, push, modify live hub containers, or rotate tailscale keys without explicit approval. Never store tailscale auth keys, OAuth secrets, or project credentials inside incus profile files, nix flakes, or published template images.
 
@@ -56,7 +56,7 @@ A newer version of `update-workers.sh` is downloaded automatically from github o
 
 ## Provision a project worker
 
-Use the [create-worker skill](../skills/create-worker/SKILL.md) (`worker/provision-worker.sh`) from a workstation to create, start, or repair a `<project>-worker` container.
+Use the [create-worker skill](../skills/create-worker.md) (`worker/provision-worker.sh`) from a workstation to create, start, or repair a `<project>-worker` container.
 
 ## Tailscale certificate cache
 

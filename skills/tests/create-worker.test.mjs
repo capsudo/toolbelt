@@ -30,7 +30,7 @@ function printPlan(script, args) {
 }
 
 test('create-worker skill instructs workstation incus provisioning without codespaces or machine names', () => {
-  const skill = readFileSync(join(repoRoot, 'skills/create-worker/SKILL.md'), 'utf8');
+  const skill = readFileSync(join(repoRoot, 'skills/create-worker.md'), 'utf8');
   assert.match(skill, /^name: create-worker$/m);
   assert.match(skill, /worker\/build-template\.sh/);
   assert.match(skill, /scripts\/provision-worker\.sh/);
@@ -45,7 +45,7 @@ test('create-worker skill instructs workstation incus provisioning without codes
 });
 
 test('the skills module installs the create-worker scripts and profiles only when create-worker is selected', () => {
-  const skill = readFileSync(join(repoRoot, 'skills/create-worker/SKILL.md'), 'utf8');
+  const skill = readFileSync(join(repoRoot, 'skills/create-worker.md'), 'utf8');
   assert.match(skill, /^metadata:\n  setup: workstation$/m);
 
   const module = readFileSync(join(repoRoot, 'skills/module.nix'), 'utf8');
@@ -67,7 +67,7 @@ test('built create-worker skill runs through a Home Manager skill symlink', t =>
   const built = join(temp, 'built', 'create-worker');
   mkdirSync(join(built, 'scripts'), { recursive: true });
   mkdirSync(join(built, 'profiles'));
-  copyFileSync(join(repoRoot, 'skills/create-worker/SKILL.md'), join(built, 'SKILL.md'));
+  copyFileSync(join(repoRoot, 'skills/create-worker.md'), join(built, 'SKILL.md'));
   for (const file of scriptFiles) {
     copyFileSync(join(workerRoot, file), join(built, 'scripts', file));
   }
