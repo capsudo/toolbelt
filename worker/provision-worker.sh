@@ -324,20 +324,18 @@ ssh_hub_stdin() {
   ssh "${ssh_base_args[@]}" "$hub_host" "$@"
 }
 
-sync_profile() {
-  local profile_name="$1"
-  local profile_file="$2"
-
-  if [[ ! -f "$profile_file" ]]; then
-    printf 'missing profile definition: %s\n' "$profile_file" >&2
-    exit 1
-  fi
-
-  # redirect /dev/null into show and create so only profile edit consumes the JSON stdin.
-  ssh_hub_stdin \
-    "incus profile show ${profile_name} </dev/null >/dev/null 2>&1 || incus profile create ${profile_name} </dev/null; incus profile edit ${profile_name}" \
-    < "$profile_file"
-}
+# shellcheck source=worker/worker-incus.sh
+source "${script_directory}/worker-incus.sh"
+# shellcheck source=worker/worker-tailscale.sh
+source "${script_directory}/worker-tailscale.sh"
+# shellcheck source=worker/worker-t3.sh
+source "${script_directory}/worker-t3.sh"
+# shellcheck source=worker/sync-worker-auth.sh
+source "${script_directory}/sync-worker-auth.sh"
+# shellcheck source=worker/worker-ssh-config.sh
+source "${script_directory}/worker-ssh-config.sh"
+# shellcheck source=worker/worker-vscode-trust.sh
+source "${script_directory}/worker-vscode-trust.sh"
 
 provision_step=0
 provision_steps=9
@@ -346,231 +344,36 @@ print_provision_step() {
   printf '\n--- [%d/%d] %s ---\n' "$provision_step" "$provision_steps" "$1" >&2
 }
 
+# step 1/9: sync incus profiles on the hub.
 print_provision_step "Sync Incus profiles on ${hub_host}"
 if [[ "$sync_profiles" == true ]]; then
-  sync_profile worker "${profiles_directory}/worker.json"
-  if [[ "$enable_docker" == true ]]; then
-    sync_profile worker-docker "${profiles_directory}/worker-docker.json"
-  fi
+  sync_worker_profiles
 else
   printf '  Skipped (--no-sync-profiles)\n' >&2
 fi
 
+# step 2/9: create or start the worker container and apply resource limits.
 print_provision_step "Create or start ${container_name}"
-# create the container from the published template image or start an existing one.
-exists="$(ssh_hub "incus info '${container_name}' >/dev/null 2>&1 && printf yes || printf no")"
-if [[ "$exists" == "no" ]]; then
-  if ! ssh_hub "incus image info '${image_alias}' >/dev/null 2>&1"; then
-    printf 'template image %s not found on %s; run worker/build-template.sh first\n' "$image_alias" "$hub_host" >&2
-    exit 1
-  fi
+ensure_worker_container
 
-  ssh_hub "incus launch '${image_alias}' '${container_name}' ${profile_args[*]}"
-else
-  status="$(ssh_hub "incus list '${container_name}' -c s --format csv")"
-  if [[ "$status" != "RUNNING" ]]; then
-    ssh_hub "incus start '${container_name}'"
-  fi
-fi
-
-# apply optional per-project cgroup and storage quota overrides.
-if [[ -n "$cpu_limit" ]]; then
-  ssh_hub "incus config set '${container_name}' limits.cpu='${cpu_limit}'"
-fi
-
-if [[ -n "$memory_limit" ]]; then
-  ssh_hub "incus config set '${container_name}' limits.memory='${memory_limit}'"
-fi
-
-if [[ -n "$disk_size" ]]; then
-  ssh_hub "incus config device override '${container_name}' root size='${disk_size}' 2>/dev/null || incus config device set '${container_name}' root size='${disk_size}'"
-fi
-
+# step 3/9: wait for container networking/systemd and authorize workstation SSH keys.
 print_provision_step 'Wait for worker networking and set up SSH access'
-# wait for IPv4 networking and systemd inside the container before configuring SSH keys or enrolling tailscale.
-ssh_hub "set -euo pipefail
-  for _ in \$(seq 1 60); do
-    ip4=\$(incus list '${container_name}' -c 4 --format csv | awk '{ print \$1 }')
-    if [[ -n \"\$ip4\" ]]; then break; fi
-    sleep 1
-  done
-  incus exec '${container_name}' -- sh -eu -c '
-    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
-    for _ in \$(seq 1 60); do
-      state=\$(systemctl is-system-running 2>/dev/null || true)
-      if [ \"\$state\" = running ] || [ \"\$state\" = degraded ]; then exit 0; fi
-      sleep 1
-    done
-    exit 1
-  '
-"
+wait_for_worker_networking
+authorize_worker_ssh_keys
 
-# resolve workstation SSH public key(s) from the selected file, or fall back to ssh-add -L when using an SSH agent.
-ssh_public_keys=""
-if [[ -n "$ssh_key_path" ]]; then
-  ssh_public_keys="$(cat "$ssh_key_path")"
-elif command -v ssh-add >/dev/null 2>&1; then
-  ssh_public_keys="$(ssh-add -L 2>/dev/null || true)"
-fi
-
-# authorize each workstation SSH public key for the worker account without duplicating entries.
-if [[ -n "$ssh_public_keys" ]]; then
-  printf '%s\n' "$ssh_public_keys" | ssh_hub_stdin "incus exec '${container_name}' -- sh -eu -c '
-    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
-    install -d -m 0700 -o worker -g users /home/worker/.ssh
-    touch /home/worker/.ssh/authorized_keys
-    chown worker:users /home/worker/.ssh/authorized_keys
-    chmod 0600 /home/worker/.ssh/authorized_keys
-    while IFS= read -r key; do
-      [ -n \"\$key\" ] || continue
-      grep -Fxq \"\$key\" /home/worker/.ssh/authorized_keys || printf \"%s\\n\" \"\$key\" >> /home/worker/.ssh/authorized_keys
-    done
-  '"
-fi
-
-# shellcheck source=worker/worker-tailscale-certs.sh
-source "${script_directory}/worker-tailscale-certs.sh"
-
+# step 4/9: restore cached certs (if enabled), enroll tailscale, and wait for its MagicDNS FQDN.
 print_provision_step 'Connect the worker to Tailscale'
-# restore cached Let's Encrypt certs from the hub before enrollment so recreated containers reuse the existing certificate.
 if [[ "$cache_tailscale_certs" == true ]]; then
   restore_worker_tailscale_certs
 fi
+connect_worker_tailscale
 
-# enroll tailscale over stdin when the container is not already connected to the tailnet.
-# Note: the auth key is written to a mode-0600 runtime file and removed immediately so it never enters incus config.
-tailscale_state="$(ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale status --json" 2>/dev/null | jq -r '.BackendState // empty' || true)"
-if [[ "$tailscale_state" != "Running" ]]; then
-  if [[ -n "$authkey_file" ]]; then
-    authkey_value="$(tr -d '\r\n' < "$authkey_file")"
-  elif [[ -n "${TAILSCALE_AUTHKEY:-}" ]]; then
-    authkey_value="$TAILSCALE_AUTHKEY"
-  elif [[ -r "$default_authkey_file" ]]; then
-    authkey_value="$(tr -d '\r\n' < "$default_authkey_file")"
-  else
-    printf 'tailscale is not enrolled in %s; save a key at %s, pass --tailscale-authkey-file, or set TAILSCALE_AUTHKEY\n' "$container_name" "$default_authkey_file" >&2
-    exit 1
-  fi
-
-  printf '%s\n' "$authkey_value" | ssh_hub_stdin "incus exec '${container_name}' -- sh -eu -c '
-    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
-    umask 077
-    trap \"rm -f /run/tailscale-authkey\" EXIT
-    cat > /run/tailscale-authkey
-    tailscale up \
-      --authkey=file:/run/tailscale-authkey \
-      --hostname=${container_name} \
-      --advertise-tags=tag:worker \
-      --accept-routes=false \
-      --ssh=false \
-      </dev/null
-  '"
-fi
-
-# wait for Tailscale MagicDNS FQDN to be assigned.
-tailscale_fqdn=""
-for _ in $(seq 1 30); do
-  tailscale_fqdn="$(ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale status --json" 2>/dev/null | jq -r '.Self.DNSName // empty' | sed 's/\.$//' || true)"
-  if [[ -n "$tailscale_fqdn" ]]; then
-    break
-  fi
-  sleep 1
-done
-
-if [[ -z "$tailscale_fqdn" ]]; then
-  printf 'tailscale MagicDNS hostname was not assigned for %s\n' "$container_name" >&2
-  exit 1
-fi
-
-wait_for_t3_server() {
-  ssh_hub "incus exec '${container_name}' -- sh -eu -c '
-    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
-    for _ in \$(seq 1 60); do
-      if curl --silent --fail --max-time 2 http://127.0.0.1:3773/ >/dev/null 2>&1; then exit 0; fi
-      sleep 1
-    done
-    exit 1
-  '"
-}
-
+# step 5/9: configure T3 server, project/worktrees directories, and expose T3 over tailscale HTTPS.
 print_provision_step 'Configure the T3 server and project directories'
-# wait for the loopback T3 Code server inside the container before configuring its label and exposing it via Tailscale Serve.
-wait_for_t3_server
+configure_worker_t3
+enable_worker_tailscale_serve
 
-# set PRETTY_HOSTNAME in /etc/machine-info so T3 reports the worker as <project>-worker instead of the NixOS default hostname.
-label_changed="$(ssh_hub "incus exec '${container_name}' -- sh -eu -c '
-  export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
-  target=/etc/machine-info
-  desired=\"PRETTY_HOSTNAME=${container_name}\"
-  if [ -f \"\$target\" ] && grep -Fxq \"\$desired\" \"\$target\"; then
-    printf no
-    exit 0
-  fi
-  tmp=\"\$target.tmp.\$\$\"
-  trap \"rm -f \$tmp\" EXIT
-  if [ -f \"\$target\" ]; then
-    grep -v \"^PRETTY_HOSTNAME=\" \"\$target\" > \"\$tmp\" || true
-  fi
-  printf \"%s\\n\" \"\$desired\" >> \"\$tmp\"
-  chmod 0644 \"\$tmp\"
-  mv -f \"\$tmp\" \"\$target\"
-  printf yes
-'")"
-
-# create /<project> and /<project>.worktrees owned by worker so git clones, T3 worktrees, and VS Code worktrees share one layout.
-ssh_hub "incus exec '${container_name}' -- sh -eu -c '
-  export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
-  install -d -m 0755 -o worker -g users \"${project_dir}\" \"${worktrees_dir}\"
-'"
-
-# point T3 worktrees at /<project>.worktrees so T3 and VS Code create worktrees in the same directory.
-worktrees_changed="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- sh -eu -c '
-  export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
-  settings=/home/worker/.t3/userdata/settings.json
-  desired=\"${worktrees_dir}\"
-  mkdir -p /home/worker/.t3/userdata
-  chmod 0700 /home/worker/.t3/userdata
-  current=\"\"
-  if [ -f \"\$settings\" ]; then
-    current=\$(jq -r \".worktreesDirectory // empty\" \"\$settings\")
-  fi
-  if [ \"\$current\" = \"\$desired\" ]; then
-    printf no
-    exit 0
-  fi
-  tmp=\"\$settings.tmp.\$\$\"
-  trap \"rm -f \$tmp\" EXIT
-  if [ -f \"\$settings\" ]; then
-    jq --arg dir \"\$desired\" \".worktreesDirectory = \\\$dir\" \"\$settings\" > \"\$tmp\"
-  else
-    jq -n --arg dir \"\$desired\" \"{worktreesDirectory: \\\$dir}\" > \"\$tmp\"
-  fi
-  chmod 0600 \"\$tmp\"
-  mv -f \"\$tmp\" \"\$settings\"
-  printf yes
-'")"
-
-# reset any baked-in T3 identity on brand-new containers (and restart t3-server when identity, label, or worktrees config changed).
-if [[ "$exists" == "no" ]]; then
-  ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker --env XDG_RUNTIME_DIR=/run/user/1000 --env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '${container_name}' -- sh -eu -c '
-    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
-    systemctl --user stop t3-server.service
-    rm -rf /home/worker/.t3/userdata/environment-id /home/worker/.t3/userdata/anonymous-id /home/worker/.t3/userdata/secrets /home/worker/.t3/userdata/server-runtime.json /home/worker/.t3/userdata/statev2.sqlite*
-    systemctl --user start t3-server.service
-  '"
-  wait_for_t3_server
-elif [[ "$label_changed" == "yes" || "$worktrees_changed" == "yes" ]]; then
-  ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker --env XDG_RUNTIME_DIR=/run/user/1000 --env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '${container_name}' -- \
-    /run/current-system/sw/bin/systemctl --user restart t3-server.service"
-  wait_for_t3_server
-fi
-
-# expose the loopback T3 server over Tailscale HTTPS on port 443.
-ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale serve --bg --https=443 http://127.0.0.1:3773" >/dev/null
-
-# shellcheck source=worker/sync-worker-auth.sh
-source "${script_directory}/sync-worker-auth.sh"
-
+# step 6/9: sync workstation provider credentials into the worker.
 print_provision_step 'Sync provider credentials from the workstation'
 if [[ "$sync_auth" == true ]]; then
   sync_worker_auth
@@ -578,6 +381,7 @@ else
   printf '  Skipped (--no-sync-auth)\n' >&2
 fi
 
+# step 7/9: register deploy key, clone or verify repository, and register the T3 project.
 print_provision_step 'Prepare the repository and register the T3 project'
 if [[ -n "$repo_url" ]]; then
   if [[ -n "$github_repository" ]]; then
@@ -587,69 +391,18 @@ if [[ -n "$repo_url" ]]; then
 else
   printf '  Repository setup skipped (no --repo)\n' >&2
 fi
+register_worker_t3_project
 
-# register /<project> as a T3 project named after the project slug when missing.
-project_add_output=""
-if ! project_add_output="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \
-  /etc/profiles/per-user/worker/bin/t3 project add \
-    --base-dir /home/worker/.t3 \
-    --title '${project_name}' \
-    '${project_dir}'" 2>&1)"; then
-  if [[ "$project_add_output" != *"ProjectAlreadyExistsError"* && "$project_add_output" != *"An active project already exists for"* ]]; then
-    printf 'failed to register T3 project %s in %s:\n%s\n' "$project_name" "$container_name" "$project_add_output" >&2
-    exit 1
-  fi
-fi
-
+# step 8/9: warm up T3 HTTPS endpoint and back up /var/lib/tailscale/certs to the hub.
 print_provision_step "Wait for T3 HTTPS at https://${tailscale_fqdn}"
-# warm up Tailscale MagicDNS, WireGuard, and on-demand HTTPS certificate provisioning before opening T3 Desktop.
-# Note: first-time Let's Encrypt cert issuance can exceed T3 Desktop's 10s pairing timeout.
-https_ready=false
-https_attempts=12
-for attempt in $(seq 1 "$https_attempts"); do
-  if curl --silent --fail --max-time 30 "https://${tailscale_fqdn}/.well-known/t3/environment" >/dev/null 2>&1; then
-    https_ready=true
-    break
-  fi
-  if [[ "$attempt" -lt "$https_attempts" ]]; then
-    printf '  T3 HTTPS not ready (attempt %d/%d); retrying in 2s\n' "$attempt" "$https_attempts" >&2
-  fi
-  sleep 2
-done
-
-if [[ "$https_ready" != true ]]; then
-  printf 'T3 HTTPS endpoint did not become ready: https://%s/.well-known/t3/environment\n' "$tailscale_fqdn" >&2
-  exit 1
-fi
-
-# back up /var/lib/tailscale/certs to the hub once HTTPS succeeds so future recreations stay under Let's Encrypt rate limits.
+wait_for_worker_https
 if [[ "$cache_tailscale_certs" == true ]]; then
   backup_worker_tailscale_certs
 fi
 
+# step 9/9: mint T3 pairing link, update workstation SSH and VS Code trust, print summary, and open apps.
 print_provision_step 'Create the T3 pairing link and configure workstation access'
-# mint a short-lived one-time pairing link bound to the container Tailscale HTTPS URL.
-pairing_json="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \
-  /etc/profiles/per-user/worker/bin/t3 auth pairing create \
-    --base-dir /home/worker/.t3 \
-    --base-url 'https://${tailscale_fqdn}' \
-    --ttl 15m \
-    --label workstation \
-    --json")"
-
-pairing_url="$(printf '%s' "$pairing_json" | jq -r '.pairUrl // .pairingUrl // .url // .link // empty')"
-if [[ -z "$pairing_url" ]]; then
-  printf 'failed to parse pairing URL from t3 auth pairing create output\n' >&2
-  exit 1
-fi
-
-encoded_pairing_url="$(printf '%s' "$pairing_url" | jq -sRr @uri)"
-desktop_pair_url="t3code://pair?pairingUrl=${encoded_pairing_url}"
-
-# shellcheck source=worker/worker-ssh-config.sh
-source "${script_directory}/worker-ssh-config.sh"
-# shellcheck source=worker/worker-vscode-trust.sh
-source "${script_directory}/worker-vscode-trust.sh"
+create_worker_t3_pairing_link
 
 worker_ssh_config_file=""
 if [[ "$write_ssh_config" == true ]]; then

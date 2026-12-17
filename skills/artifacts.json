@@ -10,8 +10,16 @@
       "dest": "scripts/worker-repo.sh"
     },
     {
-      "src": "worker/worker-tailscale-certs.sh",
-      "dest": "scripts/worker-tailscale-certs.sh"
+      "src": "worker/worker-incus.sh",
+      "dest": "scripts/worker-incus.sh"
+    },
+    {
+      "src": "worker/worker-tailscale.sh",
+      "dest": "scripts/worker-tailscale.sh"
+    },
+    {
+      "src": "worker/worker-t3.sh",
+      "dest": "scripts/worker-t3.sh"
     },
     {
       "src": "worker/worker-ssh-config.sh",

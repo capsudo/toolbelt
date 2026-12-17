@@ -178,37 +178,48 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(templatePlan, /^image_alias=toolbelt-worker-docker$/m);
 
   const provisionScript = readFileSync(provisionScriptPath, 'utf8');
+  const incusHelper = read('worker-incus.sh');
+  const tailscaleHelper = read('worker-tailscale.sh');
+  const t3Helper = read('worker-t3.sh');
+
   assert.match(provisionScript, /default_authkey_file="\$\{HOME\}\/\.config\/toolbelt\/worker-tailscale-authkey"/);
-  assert.match(provisionScript, /--authkey=file:\/run\/tailscale-authkey/);
-  assert.match(provisionScript, /trap .*rm -f \/run\/tailscale-authkey.* EXIT/);
-  assert.match(provisionScript, /--advertise-tags=tag:worker/);
-  assert.match(provisionScript, /tailscale serve --bg --https=443 http:\/\/127\.0\.0\.1:3773/);
-  assert.match(provisionScript, /PRETTY_HOSTNAME=\$\{container_name\}/);
-  assert.match(provisionScript, /\/etc\/machine-info/);
-  assert.match(provisionScript, /systemctl --user restart t3-server\.service/);
-  assert.match(provisionScript, /\/home\/worker\/\.t3\/userdata\/environment-id/);
-  assert.match(provisionScript, /t3 project add/);
-  assert.match(provisionScript, /--title '\$\{project_name\}'/);
-  assert.match(provisionScript, /'\$\{project_dir\}'/);
-  assert.doesNotMatch(provisionScript, /\/home\/worker\/workspace/);
+  assert.match(provisionScript, /worker-incus\.sh/);
+  assert.match(provisionScript, /worker-tailscale\.sh/);
+  assert.match(provisionScript, /worker-t3\.sh/);
   assert.match(provisionScript, /worker-vscode-trust\.sh/);
   assert.match(provisionScript, /write_worker_vscode_trust/);
   assert.match(provisionScript, /env -u ELECTRON_RUN_AS_NODE code --folder-uri "\$vscode_folder_uri"/);
-  assert.match(provisionScript, /https:\/\/\$\{tailscale_fqdn\}\/\.well-known\/t3\/environment/);
-  assert.match(provisionScript, /t3 auth pairing create/);
-  assert.match(provisionScript, /\.pairUrl /);
-  assert.match(provisionScript, /ssh-add -L/);
-  assert.match(provisionScript, /jq -sRr @uri/);
-  assert.match(provisionScript, /t3code:\/\/pair\?pairingUrl=/);
   assert.match(provisionScript, /env -u ELECTRON_RUN_AS_NODE xdg-open "\$desktop_pair_url"/);
   assert.doesNotMatch(provisionScript, /xdg-open "\$pairing_url"/);
   assert.match(provisionScript, /worker-ssh-config\.sh/);
   assert.match(provisionScript, /write_worker_ssh_config/);
-  assert.match(provisionScript, /worker-tailscale-certs\.sh/);
   assert.match(provisionScript, /restore_worker_tailscale_certs/);
   assert.match(provisionScript, /backup_worker_tailscale_certs/);
   assert.match(provisionScript, /ssh -n /);
-  assert.match(provisionScript, /incus profile create \${profile_name} <\/dev\/null/);
+  assert.doesNotMatch(provisionScript, /\/home\/worker\/workspace/);
+
+  assert.match(incusHelper, /incus profile create \${profile_name} <\/dev\/null/);
+  assert.match(incusHelper, /ssh-add -L/);
+  assert.doesNotMatch(incusHelper, /\/home\/worker\/workspace/);
+
+  assert.match(tailscaleHelper, /--authkey=file:\/run\/tailscale-authkey/);
+  assert.match(tailscaleHelper, /trap .*rm -f \/run\/tailscale-authkey.* EXIT/);
+  assert.match(tailscaleHelper, /--advertise-tags=tag:worker/);
+  assert.match(tailscaleHelper, /tailscale serve --bg --https=443 http:\/\/127\.0\.0\.1:3773/);
+  assert.match(tailscaleHelper, /https:\/\/\$\{tailscale_fqdn\}\/\.well-known\/t3\/environment/);
+
+  assert.match(t3Helper, /PRETTY_HOSTNAME=\$\{container_name\}/);
+  assert.match(t3Helper, /\/etc\/machine-info/);
+  assert.match(t3Helper, /systemctl --user restart t3-server\.service/);
+  assert.match(t3Helper, /\/home\/worker\/\.t3\/userdata\/environment-id/);
+  assert.match(t3Helper, /t3 project add/);
+  assert.match(t3Helper, /--title '\$\{project_name\}'/);
+  assert.match(t3Helper, /'\$\{project_dir\}'/);
+  assert.match(t3Helper, /t3 auth pairing create/);
+  assert.match(t3Helper, /\.pairUrl /);
+  assert.match(t3Helper, /jq -sRr @uri/);
+  assert.match(t3Helper, /t3code:\/\/pair\?pairingUrl=/);
+  assert.doesNotMatch(t3Helper, /\/home\/worker\/workspace/);
 
   const buildScript = read('build-template.sh');
   assert.match(buildScript, /ssh -n /);

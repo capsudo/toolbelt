@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const workerRoot = fileURLToPath(new URL('..', import.meta.url));
-const helperPath = join(workerRoot, 'worker-tailscale-certs.sh');
+const helperPath = join(workerRoot, 'worker-tailscale.sh');
 const provisionScriptPath = join(workerRoot, 'provision-worker.sh');
 
 function writeExecutable(filePath, content) {
@@ -105,7 +105,7 @@ process.exit(result.status ?? 1);
   };
 }
 
-test('worker-tailscale-certs.sh caches certs on the hub, restores them on recreate, and preserves newer live certs', t => {
+test('worker-tailscale.sh caches certs on the hub, restores them on recreate, and preserves newer live certs', t => {
   const harness = createCertHarness(t);
 
   // 1. first run: no hub cache yet; restore skips cleanly without restarting tailscaled.
@@ -167,7 +167,7 @@ test('worker-tailscale-certs.sh caches certs on the hub, restores them on recrea
   assert.deepEqual(readdirSync(harness.hubCacheRoot), ['demo-worker']);
 });
 
-test('worker-tailscale-certs.sh ignores incomplete cert pairs and warns without failing on SSH errors', t => {
+test('worker-tailscale.sh ignores incomplete cert pairs and warns without failing on SSH errors', t => {
   const harness = createCertHarness(t);
 
   // incomplete cache (cert without key) is skipped rather than restoring broken state.

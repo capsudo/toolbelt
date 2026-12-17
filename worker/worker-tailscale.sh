@@ -1,5 +1,5 @@
-# hub-side Tailscale HTTPS certificate cache helpers sourced by provision-worker.sh.
-# expects container_name, hub_host, and ssh_hub to be defined by the caller.
+# hub-side tailscale enrollment, HTTPS serve, warmup, and certificate cache helpers sourced by provision-worker.sh.
+# expects container_name, hub_host, authkey_file, default_authkey_file, ssh_hub, and ssh_hub_stdin to be defined by the caller.
 
 # restore cached /var/lib/tailscale/certs from the hub into a container that has no cert pair yet, then restart tailscaled.
 # Note: private keys stay on the hub and inside the container; nothing is transferred through the workstation.
@@ -119,5 +119,85 @@ backup_worker_tailscale_certs() {
 
   if [[ "$backed_up" == "cached" ]]; then
     printf '  Cached Tailscale HTTPS certs on %s\n' "$hub_host" >&2
+  fi
+}
+
+# enroll tailscale over stdin when the container is not already connected to the tailnet, then wait for its MagicDNS FQDN.
+# Note: sets global `tailscale_fqdn` for later HTTPS, pairing, and workstation SSH steps.
+connect_worker_tailscale() {
+  local tailscale_state=""
+  local authkey_value=""
+
+  # Note: the auth key is written to a mode-0600 runtime file and removed immediately so it never enters incus config.
+  tailscale_state="$(ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale status --json" 2>/dev/null | jq -r '.BackendState // empty' || true)"
+  if [[ "$tailscale_state" != "Running" ]]; then
+    if [[ -n "$authkey_file" ]]; then
+      authkey_value="$(tr -d '\r\n' < "$authkey_file")"
+    elif [[ -n "${TAILSCALE_AUTHKEY:-}" ]]; then
+      authkey_value="$TAILSCALE_AUTHKEY"
+    elif [[ -r "$default_authkey_file" ]]; then
+      authkey_value="$(tr -d '\r\n' < "$default_authkey_file")"
+    else
+      printf 'tailscale is not enrolled in %s; save a key at %s, pass --tailscale-authkey-file, or set TAILSCALE_AUTHKEY\n' "$container_name" "$default_authkey_file" >&2
+      exit 1
+    fi
+
+    printf '%s\n' "$authkey_value" | ssh_hub_stdin "incus exec '${container_name}' -- sh -eu -c '
+      export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
+      umask 077
+      trap \"rm -f /run/tailscale-authkey\" EXIT
+      cat > /run/tailscale-authkey
+      tailscale up \
+        --authkey=file:/run/tailscale-authkey \
+        --hostname=${container_name} \
+        --advertise-tags=tag:worker \
+        --accept-routes=false \
+        --ssh=false \
+        </dev/null
+    '"
+  fi
+
+  # wait for Tailscale MagicDNS FQDN to be assigned.
+  tailscale_fqdn=""
+  for _ in $(seq 1 30); do
+    tailscale_fqdn="$(ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale status --json" 2>/dev/null | jq -r '.Self.DNSName // empty' | sed 's/\.$//' || true)"
+    if [[ -n "$tailscale_fqdn" ]]; then
+      break
+    fi
+    sleep 1
+  done
+
+  if [[ -z "$tailscale_fqdn" ]]; then
+    printf 'tailscale MagicDNS hostname was not assigned for %s\n' "$container_name" >&2
+    exit 1
+  fi
+}
+
+# expose the loopback T3 server over Tailscale HTTPS on port 443.
+enable_worker_tailscale_serve() {
+  ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale serve --bg --https=443 http://127.0.0.1:3773" >/dev/null
+}
+
+# warm up Tailscale MagicDNS, WireGuard, and on-demand HTTPS certificate provisioning before opening T3 Desktop.
+# Note: first-time Let's Encrypt cert issuance can exceed T3 Desktop's 10s pairing timeout.
+wait_for_worker_https() {
+  local https_ready=false
+  local https_attempts=12
+  local attempt=""
+
+  for attempt in $(seq 1 "$https_attempts"); do
+    if curl --silent --fail --max-time 30 "https://${tailscale_fqdn}/.well-known/t3/environment" >/dev/null 2>&1; then
+      https_ready=true
+      break
+    fi
+    if [[ "$attempt" -lt "$https_attempts" ]]; then
+      printf '  T3 HTTPS not ready (attempt %d/%d); retrying in 2s\n' "$attempt" "$https_attempts" >&2
+    fi
+    sleep 2
+  done
+
+  if [[ "$https_ready" != true ]]; then
+    printf 'T3 HTTPS endpoint did not become ready: https://%s/.well-known/t3/environment\n' "$tailscale_fqdn" >&2
+    exit 1
   fi
 }
