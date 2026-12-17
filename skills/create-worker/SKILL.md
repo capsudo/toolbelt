@@ -48,12 +48,12 @@ scripts/provision-worker.sh \
 1. Sync incus profiles (`profiles/worker.json`, plus `profiles/worker-docker.json` with `--docker`) to the hub.
 2. Create or start `PROJECT-worker` from `toolbelt-worker` (or `toolbelt-worker-docker`); existing containers keep workspace and `T3` state.
 3. Wait for container networking and authorize the workstation SSH public key (`--ssh-key` to override).
-4. Enroll `tailscaled` with `tag:worker` and wait for the MagicDNS hostname.
+4. Restore any cached Tailscale HTTPS certificate from the hub (`--no-cert-cache` to skip), enroll `tailscaled` with `tag:worker`, and wait for the MagicDNS hostname.
 5. Create `/PROJECT` and `/PROJECT.worktrees`, configure `T3` worktrees, and expose `T3` over HTTPS via `tailscale serve`.
 6. Sync workstation provider credentials (`--no-sync-auth` to skip).
 7. For `--repo OWNER/REPO` github repos, worker generates a SSH key<sup>[1]</sup> which is registered on github (scoped to that repo) using gh auth from workstation<sup>[2]</sup>.
 8. Clone or verify `--repo` in `/PROJECT` (refusing origin mismatches or non-empty non-git directories) and register the `T3` project.
-9. Wait for the `T3` HTTPS endpoint to respond.
+9. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub (`--no-cert-cache` to skip).
 10. Mint a one-time `T3` pairing link, pin host keys in `~/.ssh/known_hosts`, write `~/.ssh/config.d/PROJECT-worker.conf` (`--no-ssh-config` to skip), add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust (`--no-vscode-trust` to skip), and print or open the links.
 
 [1] An Ed25519 key pair is generated inside the worker; the private key stays in the worker and no github account token is copied.<br/>

@@ -26,6 +26,7 @@ authkey_file=""
 default_authkey_file="${HOME}/.config/toolbelt/worker-tailscale-authkey"
 sync_profiles=true
 sync_auth=true
+cache_tailscale_certs=true
 write_ssh_config=true
 write_vscode_trust=true
 open_ade=false
@@ -50,6 +51,7 @@ Options:
   --tailscale-authkey-file <path>   scoped tag:worker OAuth client secret or auth key file (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
   --no-sync-auth                    skip copying local provider auth tokens and refreshing providers
+  --no-cert-cache                   skip restoring and backing up /var/lib/tailscale/certs on the hub
   --no-ssh-config                   skip writing the workstation SSH alias and known_hosts entries
   --no-vscode-trust                 skip adding /<project> and /<project>.worktrees to VS Code Workspace Trust
   --open-ade                        open the T3 Desktop pairing dialog via t3code://pair
@@ -120,6 +122,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --no-sync-auth)
       sync_auth=false
+      shift
+      ;;
+    --no-cert-cache)
+      cache_tailscale_certs=false
       shift
       ;;
     --no-ssh-config)
@@ -271,9 +277,9 @@ if [[ -n "$authkey_file" && ! -r "$authkey_file" ]]; then
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\nwrite_ssh_config=%s\nwrite_vscode_trust=%s\nopen_ade=%s\nopen_ide=%s\nrepo=%s\ngithub_deploy_key=%s\n' \
+  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\ncache_tailscale_certs=%s\nwrite_ssh_config=%s\nwrite_vscode_trust=%s\nopen_ade=%s\nopen_ide=%s\nrepo=%s\ngithub_deploy_key=%s\n' \
     "$project_name" "$container_name" "$project_dir" "$worktrees_dir" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
-    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "$write_ssh_config" "$write_vscode_trust" "$open_ade" "$open_ide" "${repo_url:-none}" "${github_repository:-none}"
+    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "$cache_tailscale_certs" "$write_ssh_config" "$write_vscode_trust" "$open_ade" "$open_ide" "${repo_url:-none}" "${github_repository:-none}"
   exit 0
 fi
 
@@ -422,7 +428,15 @@ if [[ -n "$ssh_public_keys" ]]; then
   '"
 fi
 
+# shellcheck source=worker/worker-tailscale-certs.sh
+source "${script_directory}/worker-tailscale-certs.sh"
+
 print_provision_step 'Connect the worker to Tailscale'
+# restore cached Let's Encrypt certs from the hub before enrollment so recreated containers reuse the existing certificate.
+if [[ "$cache_tailscale_certs" == true ]]; then
+  restore_worker_tailscale_certs
+fi
+
 # enroll tailscale over stdin when the container is not already connected to the tailnet.
 # Note: the auth key is written to a mode-0600 runtime file and removed immediately so it never enters incus config.
 tailscale_state="$(ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale status --json" 2>/dev/null | jq -r '.BackendState // empty' || true)"
@@ -606,6 +620,11 @@ done
 if [[ "$https_ready" != true ]]; then
   printf 'T3 HTTPS endpoint did not become ready: https://%s/.well-known/t3/environment\n' "$tailscale_fqdn" >&2
   exit 1
+fi
+
+# back up /var/lib/tailscale/certs to the hub once HTTPS succeeds so future recreations stay under Let's Encrypt rate limits.
+if [[ "$cache_tailscale_certs" == true ]]; then
+  backup_worker_tailscale_certs
 fi
 
 print_provision_step 'Create the T3 pairing link and configure workstation access'

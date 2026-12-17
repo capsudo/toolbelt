@@ -57,3 +57,13 @@ A newer version of `update-worker.sh` is downloaded automatically from github on
 ## Provision a project worker
 
 Use the [create-worker skill](../skills/create-worker/SKILL.md) (`worker/provision-worker.sh`) from a workstation to create, start, or repair a `<project>-worker` container.
+
+## Tailscale certificate cache
+
+During provisioning, `/var/lib/tailscale/certs/` (the Let's Encrypt TLS certificate, private key, and ACME account key<sup>[1]</sup>) is cached on the hub under `~/.local/share/toolbelt/tailscale-certs/<project>-worker` (mode `0700` directory, `0600` files).<br/>
+This allows to reuse the Let's Encrypt certificates when a container is deleted and later recreated with the same name<sup>[2]</sup> because Let's Encrypt limits to 5 certificates per week (on free plan).
+
+> Pass `--no-cert-cache` to bypass caching, and delete `~/.local/share/toolbelt/tailscale-certs/<project>-worker` on the hub when permanently retiring a worker.
+
+[1] Key used by `tailscaled` to authenticate certificate requests to Let's Encrypt under the [ACME protocol (RFC 8555)](https://datatracker.ietf.org/doc/html/rfc8555).<br/>
+[2] Files in `/var/lib/tailscale/certs/` are restored before tailscale enrollment.

@@ -11,6 +11,7 @@ const workerRoot = join(repoRoot, 'worker');
 const scriptFiles = [
   'provision-worker.sh',
   'worker-repo.sh',
+  'worker-tailscale-certs.sh',
   'worker-ssh-config.sh',
   'worker-vscode-trust.sh',
   'sync-worker-auth.sh',

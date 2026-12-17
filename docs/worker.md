@@ -99,4 +99,4 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 1. Delete the container on the hub (`incus delete --force <project>-worker`).
 2. Remove `<project>-worker` from Tailscale Admin Console -> Machines.
 3. Revoke the github deploy key under repository **Settings → Deploy keys** (deleting the container does not revoke it).
-4. Optionally remove workstation entries (`~/.ssh/config.d/<project>-worker.conf`, `~/.ssh/known_hosts`, and the `T3` Desktop environment).
+4. Optionally remove workstation entries (`~/.ssh/config.d/<project>-worker.conf`, `~/.ssh/known_hosts`, and the `T3` Desktop environment) and the cached Tailscale certificate directory on the hub (`~/.local/share/toolbelt/tailscale-certs/<project>-worker`).

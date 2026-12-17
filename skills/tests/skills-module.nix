@@ -19,6 +19,7 @@ let
   createWorkerFiles = [
     "scripts/provision-worker.sh"
     "scripts/worker-repo.sh"
+    "scripts/worker-tailscale-certs.sh"
     "scripts/worker-ssh-config.sh"
     "scripts/worker-vscode-trust.sh"
     "scripts/sync-worker-auth.sh"

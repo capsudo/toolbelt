@@ -151,6 +151,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(dockerPlan, /^memory=1024MiB$/m);
   assert.match(dockerPlan, /^disk=20GiB$/m);
   assert.match(dockerPlan, /^sync_auth=true$/m);
+  assert.match(dockerPlan, /^cache_tailscale_certs=true$/m);
   assert.match(dockerPlan, /^project_dir=\/demo-app$/m);
   assert.match(dockerPlan, /^worktrees_dir=\/demo-app\.worktrees$/m);
   assert.match(dockerPlan, /^write_ssh_config=true$/m);
@@ -203,6 +204,9 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.doesNotMatch(provisionScript, /xdg-open "\$pairing_url"/);
   assert.match(provisionScript, /worker-ssh-config\.sh/);
   assert.match(provisionScript, /write_worker_ssh_config/);
+  assert.match(provisionScript, /worker-tailscale-certs\.sh/);
+  assert.match(provisionScript, /restore_worker_tailscale_certs/);
+  assert.match(provisionScript, /backup_worker_tailscale_certs/);
   assert.match(provisionScript, /ssh -n /);
   assert.match(provisionScript, /incus profile create \${profile_name} <\/dev\/null/);
 
