@@ -27,17 +27,8 @@ let
     hm.dag.entryAfter = after: data: { inherit after data; };
   };
   contains = needle: text: builtins.replaceStrings [ needle ] [ "" ] text != text;
-  createWorkerFiles = [
-    "scripts/provision-worker.sh"
-    "scripts/worker-repo.sh"
-    "scripts/worker-tailscale-certs.sh"
-    "scripts/worker-ssh-config.sh"
-    "scripts/worker-vscode-trust.sh"
-    "scripts/sync-worker-auth.sh"
-    "scripts/refresh-antigravity-provider.mjs"
-    "profiles/worker.json"
-    "profiles/worker-docker.json"
-  ];
+  artifacts = builtins.fromJSON (builtins.readFile ../artifacts.json);
+  createWorkerFiles = map (item: item.dest) artifacts.create-worker;
   pkgsFor = setup: {
     nodejs_24 = "/fixture/node";
     callPackage = _: _: "/fixture/ruler";

@@ -54,20 +54,23 @@ let
   ) allSkillEntries;
   skillNames = map skillEntryName selectedSkillEntries;
   skillSources = map (name: "${./.}/${name}") selectedSkillEntries;
+
+  # load per-skill external artifact mappings (scripts, profiles, etc.) from artifacts.json
+  skillArtifacts = builtins.fromJSON (builtins.readFile ./artifacts.json);
+  installSkillArtifacts = name:
+    lib.concatMapStrings (item:
+      let
+        mode = item.mode or "644";
+      in
+      ''
+        install -Dm${mode} ${../. + "/${item.src}"} "$out/${name}/${item.dest}"
+      ''
+    ) (skillArtifacts.${name} or [ ]);
+
   builtSkills = pkgs.runCommand "toolbelt-agent-skills" { nativeBuildInputs = [ pkgs.nodejs_24 ]; } ''
     bash ${../ruler/build-skills.sh} ${ruler}/dist/cli/index.js "$out" \
       ${lib.escapeShellArgs skillSources}
-    ${lib.optionalString (builtins.elem "create-worker" skillNames) ''
-      install -Dm755 ${../worker/provision-worker.sh} "$out/create-worker/scripts/provision-worker.sh"
-      install -Dm644 ${../worker/worker-repo.sh} "$out/create-worker/scripts/worker-repo.sh"
-      install -Dm644 ${../worker/worker-tailscale-certs.sh} "$out/create-worker/scripts/worker-tailscale-certs.sh"
-      install -Dm644 ${../worker/worker-ssh-config.sh} "$out/create-worker/scripts/worker-ssh-config.sh"
-      install -Dm644 ${../worker/worker-vscode-trust.sh} "$out/create-worker/scripts/worker-vscode-trust.sh"
-      install -Dm644 ${../worker/sync-worker-auth.sh} "$out/create-worker/scripts/sync-worker-auth.sh"
-      install -Dm644 ${../worker/refresh-antigravity-provider.mjs} "$out/create-worker/scripts/refresh-antigravity-provider.mjs"
-      install -Dm644 ${../worker/profiles/worker.json} "$out/create-worker/profiles/worker.json"
-      install -Dm644 ${../worker/profiles/worker-docker.json} "$out/create-worker/profiles/worker-docker.json"
-    ''}
+    ${lib.concatMapStrings installSkillArtifacts skillNames}
   '';
   agentDirInHome = lib.hasPrefix "${config.home.homeDirectory}/" cfg.agentDir;
   skillLink = name: "${cfg.agentDir}/skills/${name}";

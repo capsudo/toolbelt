@@ -1,0 +1,41 @@
+{
+  "create-worker": [
+    {
+      "src": "worker/provision-worker.sh",
+      "dest": "scripts/provision-worker.sh",
+      "mode": "755"
+    },
+    {
+      "src": "worker/worker-repo.sh",
+      "dest": "scripts/worker-repo.sh"
+    },
+    {
+      "src": "worker/worker-tailscale-certs.sh",
+      "dest": "scripts/worker-tailscale-certs.sh"
+    },
+    {
+      "src": "worker/worker-ssh-config.sh",
+      "dest": "scripts/worker-ssh-config.sh"
+    },
+    {
+      "src": "worker/worker-vscode-trust.sh",
+      "dest": "scripts/worker-vscode-trust.sh"
+    },
+    {
+      "src": "worker/sync-worker-auth.sh",
+      "dest": "scripts/sync-worker-auth.sh"
+    },
+    {
+      "src": "worker/refresh-antigravity-provider.mjs",
+      "dest": "scripts/refresh-antigravity-provider.mjs"
+    },
+    {
+      "src": "worker/profiles/worker.json",
+      "dest": "profiles/worker.json"
+    },
+    {
+      "src": "worker/profiles/worker-docker.json",
+      "dest": "profiles/worker-docker.json"
+    }
+  ]
+}

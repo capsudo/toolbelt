@@ -32,5 +32,6 @@ test('the skills module discovers update-workers via frontmatter metadata.setup 
   const module = readFileSync(join(repoRoot, 'skills/module.nix'), 'utf8');
   assert.match(module, /builtins\.readDir \.\/\./);
   assert.match(module, /readSkillSetup/);
-  assert.doesNotMatch(module, /\$out\/update-workers\/scripts/);
+  const artifacts = JSON.parse(readFileSync(join(repoRoot, 'skills/artifacts.json'), 'utf8'));
+  assert.equal(artifacts['update-workers'], undefined);
 });

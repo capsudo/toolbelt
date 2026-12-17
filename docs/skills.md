@@ -8,7 +8,7 @@
 | [create-worker](../skills/create-worker.md) | workstations only |
 | [update-workers](../skills/update-workers.md) | workstations only |
 
-> Skills are discovered automatically from `skills/*.md` (packaged as `<name>/SKILL.md` during the nix build) and filtered by `metadata.setup` in frontmatter (defaults to `shared` when omitted). `create-worker` also bundles `worker/provision-worker.sh`, its helpers, and `worker/profiles/` during the nix build.
+> Skills are discovered automatically from `skills/*.md` (packaged as `<name>/SKILL.md` during the nix build) and filtered by `metadata.setup` in frontmatter (defaults to `shared` when omitted).<br/>External files required by a skill (such as scripts and profiles) are declared in [artifacts.json](../skills/artifacts.json).
 
 ## Delivery
 

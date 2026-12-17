@@ -1,23 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const workerRoot = join(repoRoot, 'worker');
-const scriptFiles = [
-  'provision-worker.sh',
-  'worker-repo.sh',
-  'worker-tailscale-certs.sh',
-  'worker-ssh-config.sh',
-  'worker-vscode-trust.sh',
-  'sync-worker-auth.sh',
-  'refresh-antigravity-provider.mjs',
-];
-const profileFiles = ['worker.json', 'worker-docker.json'];
+const artifacts = JSON.parse(readFileSync(join(repoRoot, 'skills/artifacts.json'), 'utf8'));
 
 function printPlan(script, args) {
   const env = { ...process.env };
@@ -44,36 +35,35 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.doesNotMatch(skill, /gh codespace|pcloud:codesync|netcup/i);
 });
 
-test('the skills module installs the create-worker scripts and profiles only when create-worker is selected', () => {
+test('the skills module installs create-worker artifacts from skills/artifacts.json when selected', () => {
   const skill = readFileSync(join(repoRoot, 'skills/create-worker.md'), 'utf8');
   assert.match(skill, /^metadata:\n  setup: workstation$/m);
 
-  const module = readFileSync(join(repoRoot, 'skills/module.nix'), 'utf8');
-  const installCommands = module.match(/\$\{lib\.optionalString \(builtins\.elem "create-worker" skillNames\) ''([\s\S]*?)''\}/)?.[1];
-  assert.ok(installCommands, 'missing create-worker build commands');
+  const createWorkerArtifacts = artifacts['create-worker'];
+  assert.ok(Array.isArray(createWorkerArtifacts) && createWorkerArtifacts.length > 0);
+  for (const item of createWorkerArtifacts) {
+    assert.ok(existsSync(join(repoRoot, item.src)), `missing artifact source: ${item.src}`);
+  }
+  const entryScript = createWorkerArtifacts.find(item => item.dest === 'scripts/provision-worker.sh');
+  assert.equal(entryScript?.mode, '755');
 
-  for (const file of scriptFiles) {
-    const mode = file === 'provision-worker.sh' ? '755' : '644';
-    assert.ok(installCommands.includes(`install -Dm${mode} \${../worker/${file}} "$out/create-worker/scripts/${file}"`), file);
-  }
-  for (const file of profileFiles) {
-    assert.ok(installCommands.includes(`install -Dm644 \${../worker/profiles/${file}} "$out/create-worker/profiles/${file}"`), file);
-  }
+  const module = readFileSync(join(repoRoot, 'skills/module.nix'), 'utf8');
+  assert.match(module, /builtins\.fromJSON \(builtins\.readFile \.\/artifacts\.json\)/);
+  assert.match(module, /lib\.concatMapStrings installSkillArtifacts skillNames/);
+  assert.doesNotMatch(module, /create-worker/);
 });
 
 test('built create-worker skill runs through a Home Manager skill symlink', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-skill-link-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const built = join(temp, 'built', 'create-worker');
-  mkdirSync(join(built, 'scripts'), { recursive: true });
-  mkdirSync(join(built, 'profiles'));
+  mkdirSync(built, { recursive: true });
   copyFileSync(join(repoRoot, 'skills/create-worker.md'), join(built, 'SKILL.md'));
-  for (const file of scriptFiles) {
-    copyFileSync(join(workerRoot, file), join(built, 'scripts', file));
-  }
-  chmodSync(join(built, 'scripts', 'provision-worker.sh'), 0o755);
-  for (const file of profileFiles) {
-    copyFileSync(join(workerRoot, 'profiles', file), join(built, 'profiles', file));
+  for (const item of artifacts['create-worker']) {
+    const dest = join(built, item.dest);
+    mkdirSync(dirname(dest), { recursive: true });
+    copyFileSync(join(repoRoot, item.src), dest);
+    chmodSync(dest, Number.parseInt(item.mode ?? '644', 8));
   }
 
   const installed = join(temp, 'create-worker');
