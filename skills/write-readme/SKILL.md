@@ -1,6 +1,8 @@
 ---
 name: write-readme
 description: Write, restructure, or review a repository README or docs/ overview so it stays visually compact, harmonious, and easy to scan. Use when creating a new README, cleaning up an overloaded one, or splitting documentation into docs/ subpages.
+metadata:
+  setup: shared
 ---
 
 # Write a readable README

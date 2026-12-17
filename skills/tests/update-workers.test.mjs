@@ -25,8 +25,12 @@ test('workstation instructions delegate worker updates to the update-workers ski
   assert.match(instruction, /~\/\.pi\/agent\/skills\/update-workers\/SKILL\.md/);
 });
 
-test('the skills module installs update-workers only for workstations without bundling extra scripts', () => {
+test('the skills module discovers update-workers via SKILL.md metadata.setup without bundling extra scripts', () => {
+  const skill = readFileSync(join(repoRoot, 'skills/update-workers/SKILL.md'), 'utf8');
+  assert.match(skill, /^metadata:\n  setup: workstation$/m);
+
   const module = readFileSync(join(repoRoot, 'skills/module.nix'), 'utf8');
-  assert.match(module, /lib\.optionals \(cfg\.setup == "workstation"\) \[ "create-worker" "update-workers" \]/);
+  assert.match(module, /builtins\.readDir \.\/\./);
+  assert.match(module, /readSkillSetup/);
   assert.doesNotMatch(module, /\$out\/update-workers\/scripts/);
 });

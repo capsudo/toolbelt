@@ -2,6 +2,8 @@
 name: create-worker
 description: Use on a workstation when creating, starting, or repairing an isolated incus project worker on the hub.
 compatibility: SSH access to the hub (incus-admin user), bash and jq on the workstation; signed-in gh for github deploy keys.
+metadata:
+  setup: workstation
 ---
 
 # Create worker

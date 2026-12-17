@@ -44,10 +44,13 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.doesNotMatch(skill, /gh codespace|pcloud:codesync|netcup/i);
 });
 
-test('the skills module installs the create-worker scripts and profiles only for workstations', () => {
+test('the skills module installs the create-worker scripts and profiles only when create-worker is selected', () => {
+  const skill = readFileSync(join(repoRoot, 'skills/create-worker/SKILL.md'), 'utf8');
+  assert.match(skill, /^metadata:\n  setup: workstation$/m);
+
   const module = readFileSync(join(repoRoot, 'skills/module.nix'), 'utf8');
-  const installCommands = module.match(/\$\{lib\.optionalString \(cfg\.setup == "workstation"\) ''([\s\S]*?)''\}/)?.[1];
-  assert.ok(installCommands, 'missing workstation-only build commands');
+  const installCommands = module.match(/\$\{lib\.optionalString \(builtins\.elem "create-worker" skillNames\) ''([\s\S]*?)''\}/)?.[1];
+  assert.ok(installCommands, 'missing create-worker build commands');
 
   for (const file of scriptFiles) {
     const mode = file === 'provision-worker.sh' ? '755' : '644';

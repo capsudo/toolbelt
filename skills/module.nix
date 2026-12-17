@@ -2,12 +2,54 @@
 let
   cfg = config.programs.toolbelt-skills;
   ruler = import ../ruler/package.nix { inherit pkgs; };
-  skillNames = [ "write-readme" ] ++ lib.optionals (cfg.setup == "workstation") [ "create-worker" "update-workers" ];
+
+  # read metadata.setup from SKILL.md YAML frontmatter; defaults to "shared" when omitted
+  readSkillSetup = path:
+    let
+      raw = builtins.replaceStrings [ "\r\n" ] [ "\n" ] (builtins.readFile path);
+      lines = builtins.filter builtins.isString (builtins.split "\n" raw);
+      step = state: line:
+        if state.phase == "start" then
+          if line == "---" then state // { phase = "frontmatter"; }
+          else state // { phase = "done"; }
+        else if state.phase == "frontmatter" then
+          if line == "---" then state // { phase = "done"; }
+          else if builtins.match "metadata:[ \t]*" line != null then state // { phase = "metadata"; }
+          else state
+        else if state.phase == "metadata" then
+          if line == "---" then state // { phase = "done"; }
+          else if line != "" && !(lib.hasPrefix " " line) then state // { phase = "frontmatter"; }
+          else
+            let
+              matched = builtins.match " +setup:[ \t]*([a-z]+)[ \t]*" line;
+            in
+            if matched != null then state // { setup = builtins.head matched; }
+            else state
+        else
+          state;
+      parsed = builtins.foldl' step { phase = "start"; setup = "shared"; } lines;
+    in
+    assert builtins.elem parsed.setup [ "shared" "worker" "workstation" ];
+    parsed.setup;
+
+  # discover subdirectories containing SKILL.md so non-skill folders such as tests/ are skipped
+  entries = builtins.readDir ./.;
+  allSkillNames = builtins.sort builtins.lessThan (
+    builtins.filter (name: entries.${name} == "directory" && builtins.pathExists (./. + "/${name}/SKILL.md"))
+      (builtins.attrNames entries)
+  );
+  skillNames = builtins.filter (
+    name:
+    let
+      skillSetup = readSkillSetup (./. + "/${name}/SKILL.md");
+    in
+    skillSetup == "shared" || skillSetup == cfg.setup
+  ) allSkillNames;
   skillSources = map (name: "${./.}/${name}") skillNames;
   builtSkills = pkgs.runCommand "toolbelt-agent-skills" { nativeBuildInputs = [ pkgs.nodejs_24 ]; } ''
     bash ${../ruler/build-skills.sh} ${ruler}/dist/cli/index.js "$out" \
       ${lib.escapeShellArgs skillSources}
-    ${lib.optionalString (cfg.setup == "workstation") ''
+    ${lib.optionalString (builtins.elem "create-worker" skillNames) ''
       install -Dm755 ${../worker/provision-worker.sh} "$out/create-worker/scripts/provision-worker.sh"
       install -Dm644 ${../worker/worker-repo.sh} "$out/create-worker/scripts/worker-repo.sh"
       install -Dm644 ${../worker/worker-tailscale-certs.sh} "$out/create-worker/scripts/worker-tailscale-certs.sh"
@@ -30,7 +72,7 @@ in
     setup = lib.mkOption {
       type = lib.types.enum [ "worker" "workstation" ];
       default = "workstation";
-      description = "Install the create-worker and update-workers skills only in the workstation setup.";
+      description = "Target setup used to filter skills by metadata.setup in SKILL.md frontmatter.";
     };
 
     agentDir = lib.mkOption {

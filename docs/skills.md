@@ -8,7 +8,7 @@
 | [create-worker](../skills/create-worker/SKILL.md) | workstations only |
 | [update-workers](../skills/update-workers/SKILL.md) | workstations only |
 
-> `setup = "workstation";` includes [create-worker](../skills/create-worker/SKILL.md) (bundling `worker/provision-worker.sh`, its helpers, and `worker/profiles/` during the nix build) and [update-workers](../skills/update-workers/SKILL.md) (triggers `~/.local/bin/update-workers.sh` installed on the hub).
+> Skills are discovered automatically from `skills/*/SKILL.md` and filtered by `metadata.setup` in frontmatter (defaults to shared when omitted). `create-worker` also bundles `worker/provision-worker.sh`, its helpers, and `worker/profiles/` during the nix build.
 
 ## Delivery
 

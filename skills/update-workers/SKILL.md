@@ -2,6 +2,8 @@
 name: update-workers
 description: Use on a workstation when updating incus project workers or worker incus profiles on the hub.
 compatibility: SSH access to the hub (incus-admin user) with ~/.local/bin/update-workers.sh installed on the hub.
+metadata:
+  setup: workstation
 ---
 
 # Update workers
