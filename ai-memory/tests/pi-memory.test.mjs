@@ -19,6 +19,13 @@ test('startup inspection sends no prompt', () => {
   assert.doesNotMatch(source, /type: 'prompt'/);
 });
 
+test('ai-memory image limits retention of raw events and monthly hook logs', () => {
+  const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
+  const env = dockerfile.replace(/\\\n\s*/g, ' ').split('\n').filter(line => line.startsWith('ENV ')).join(' ');
+  assert.match(env, /\bAI_MEMORY_DECAY__OBSERVATION_RETENTION_DAYS=60(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_DECAY__LEDGER_RETENTION_MONTHS=3(?:\s|$)/);
+});
+
 test('ai-memory startup enables its API and web interface on container loopback', () => {
   const command = source.match(/startService\('ai-memory', \[([^\]]+)\], logDirectory\)/)?.[1];
   assert.ok(command, 'the ai-memory startup command must be present');

@@ -69,6 +69,8 @@ RUN usermod -d /data/home node \
 ENV HOME=/data/home \
     PI_CODING_AGENT_DIR=/data/pi \
     AI_MEMORY_DATA_DIR=/data/ai-memory \
+    AI_MEMORY_DECAY__OBSERVATION_RETENTION_DAYS=60 \
+    AI_MEMORY_DECAY__LEDGER_RETENTION_MONTHS=3 \
     AI_MEMORY_EMBEDDING_PROVIDER=none \
     AI_MEMORY_IN_CONTAINER=1 \
     T3CODE_HOME=/data/t3 \

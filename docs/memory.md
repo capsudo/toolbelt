@@ -21,8 +21,8 @@ System serving/receiving *memories* to/from clients.
 | Memory decay | Removal of session pages with a retention score below the threshold<sup>[7]</sup> | Daily | ✅ | No |
 | Permanent deletion | Deletion of page history after removal by decay<sup>[8]</sup> | Daily | ✅ | No |
 | Expiration | Deletion of pages past their expiration date<sup>[9]</sup> | Daily | ✅ | No |
-| Raw event pruning | Deletion of old session events when a consolidated summary exists | Daily<sup>[5]</sup> | ❌ | No |
-| Log file pruning | Deletion of old monthly hook logs<sup>[10]</sup> | Daily<sup>[5]</sup> | ❌ | No |
+| Raw events | Deletion of old session events if the session summary still exists | Daily<sup>[10]</sup> | ❌ | No |
+| Log file | Deletion of old monthly hook logs<sup>[11]</sup> | Daily<sup>[10]</sup> | ❌ | No |
 
 [1] `No` = no generative model needed. `Not set up` = no model configured for this feature.<br/>
 [2] Events are stored in SQLite by session ID.<br/>
@@ -33,7 +33,8 @@ System serving/receiving *memories* to/from clients.
 [7] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
 [8] Page history is deleted from SQLite 180 days after removal from the wiki.<br/>
 [9] An explicit `expires_at` date applies even to pinned pages.<br/>
-[10] One file per month: `log-YYYY-MM.md`.
+[10] Retention: 60 days for raw events, 3 full months for hook logs.<br/>
+[11] One file per month: `log-YYYY-MM.md`. Retention starts at the end of the month (UTC).
 
 ### Storage
 
