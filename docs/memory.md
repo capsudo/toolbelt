@@ -26,7 +26,7 @@ System serving/receiving *memories* to/from clients.
 
 [1] `No` = no generative model needed. `Not set up` = no model configured for this feature.<br/>
 [2] Events are stored in SQLite by session ID.<br/>
-[3] Number of projects needed for a preference to become global is defined by `min_projects`, currently set to `1`.<br/>
+[3] Number of projects needed for a preference to become global is defined by [MIN_PROJECTS](../ai-memory/Dockerfile), currently set to `2`.<br/>
 [4] GPT‑6.1 Sol via ChatGPT OAuth, with a rule-based fallback.<br/>
 [5] [Default frequency](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/docs/ARCHITECTURE.md), currently not enabled.<br/>
 [6] Similarity is measured using page embeddings.<br/>

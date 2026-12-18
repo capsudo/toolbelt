@@ -19,9 +19,10 @@ test('startup inspection sends no prompt', () => {
   assert.doesNotMatch(source, /type: 'prompt'/);
 });
 
-test('ai-memory image limits retention of raw events and monthly hook logs', () => {
+test('ai-memory image sets the cross-project preference threshold and retention periods', () => {
   const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
   const env = dockerfile.replace(/\\\n\s*/g, ' ').split('\n').filter(line => line.startsWith('ENV ')).join(' ');
+  assert.match(env, /\bAI_MEMORY_PROFILE__MIN_PROJECTS=2(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_DECAY__OBSERVATION_RETENTION_DAYS=60(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_DECAY__LEDGER_RETENTION_MONTHS=3(?:\s|$)/);
 });
