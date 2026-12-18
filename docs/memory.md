@@ -56,29 +56,23 @@ ai-memory adds a session-start hook that inserts a *start-up summary* into the a
 
 ### Learning
 
+![Lessons require admin approval before saving to the project wiki. Preferences from user messages and selected lesson summaries are saved automatically in the shared profile.](memory-learning.svg)
+
 #### Lessons
 
-Completed conversations are reviewed hourly<sup>[1]</sup> by an LLM to extract reusable project knowledge and turned into *lessons*.
+Completed conversations are reviewed hourly<sup>[2]</sup> by an LLM to extract reusable project knowledge and turned into *lessons*.
 
-Those *lessons* are saved<sup>[2]</sup> in `<project>/<category>/<name>.md` (categories: `_rules`, `decisions`, `procedures`, `gotchas`, `concepts`).
+Those *lessons* are saved<sup>[3]</sup> in `<project>/<category>/<name>.md` (categories: `_rules`, `decisions`, `procedures`, `gotchas`, `concepts`).
 
 >  eg. the cause of a failed deployment and how to prevent it.
 
-[1] At most one conversation per project per review, and only if it ended at least 10 minutes earlier.<br/>
-[2] After admin approval in Web UI.
-
 #### Preferences
 
-User messages and summaries of selected lessons files<sup>[1]</sup> are periodically<sup>[2]</sup> reviewed<sup>[3]</sup> by an LLM to extract recurring (or explicitly listed as cross-project) conventions/expectations, turned into global *preferences*.
+User messages and summaries of selected lessons files<sup>[4]</sup> are periodically<sup>[5]</sup> reviewed<sup>[6]</sup> by an LLM to extract recurring<sup>[1]</sup> conventions/expectations, turned into global *preferences*.
 
-Those *preferences* are saved automatically in *profile*<sup>[4]</sup>: `profile/<category>/<name>.md` (categories: `stack`, `architecture`, `workflow`, `testing`, `tools`, `style`, `habits`).
+Those *preferences* are saved automatically in *profile*<sup>[7]</sup>: `profile/<category>/<name>.md` (categories: `stack`, `architecture`, `workflow`, `testing`, `tools`, `style`, `habits`).
 
 > eg. commit work in small identifiable chunks.
-
-[1] wiki pages in special folders (`_rules/`, `decisions/`, `procedures/`, `gotchas/`) on each project.<br/>
-[2] First review 2 minutes after server startup, then 30 seconds after a session ends or hourly if no session ends.<br/>
-[3] With *profile learning* enabled.<br/>
-[4] "Shared project", ie. applies across all projects.
 
 #### Management - Memories vs Rules
 
@@ -110,6 +104,14 @@ For each candidate, show the original correction, the proposed action, and the d
 
 For a promoted, merged, or project-only rule, open the destination and verify it first. Then run `ai-memory profile forget <original-path>` on the generated entry.
 ````
+
+[1] Recurring means expressed in at least 2 projects ([`MIN_PROJECTS`](../ai-memory/Dockerfile)). Explicitly cross-project preferences qualify even in 1 project.<br/>
+[2] At most one conversation per project per review, and only if it ended at least 10 minutes earlier.<br/>
+[3] After admin approval in Web UI.<br/>
+[4] wiki pages in special folders (`_rules/`, `decisions/`, `procedures/`, `gotchas/`) on each project.<br/>
+[5] First review 2 minutes after server startup, then 30 seconds after a session ends or hourly if no session ends.<br/>
+[6] With *profile learning* enabled.<br/>
+[7] "Shared project", ie. applies across all projects.
 
 ### Project marker
 

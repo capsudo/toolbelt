@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 788 484" width="788" height="484" role="img" aria-labelledby="title description">
+  <title id="title">Lessons and preferences in ai-memory</title>
+  <desc id="description">After hourly review of completed sessions, approved lessons are saved in the wiki for each project. User messages and summaries of selected lessons are reviewed for preferences. Preferences repeated across two or more projects or explicitly stated as global are saved automatically in the shared profile.</desc>
+  <style>
+    svg {
+      color-scheme: light dark;
+      --text: #203440;
+      --line: #506575;
+      --source: #f5f7fa;
+      --lesson: #e8f2fd;
+      --blue: #316994;
+      --preference: #e6f5ee;
+      --green: #237359;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --text: #ebf2f8;
+        --line: #b0c1ce;
+        --source: #222f3a;
+        --lesson: #1c354c;
+        --blue: #8bc4f5;
+        --preference: #183c34;
+        --green: #7bdcbb;
+      }
+    }
+    text { font: 16px system-ui, sans-serif; text-anchor: middle; fill: var(--text); }
+    .label { font-weight: 650; font-size: 19px; }
+    .detail { font-size: 14px; }
+    .project-label { font-size: 15px; font-weight: 650; }
+    .path { font: 12px ui-monospace, monospace; text-anchor: start; }
+    .path tspan { font-weight: 650; }
+    .step { font-size: 14px; font-weight: 500; }
+    .rows { stroke: var(--line); stroke-opacity: .24; }
+    .project { fill: #fff3da; stroke: #91651f; stroke-dasharray: 4 2; }
+    @media (prefers-color-scheme: dark) {
+      .project { fill: #42341e; stroke: #d7af62; }
+    }
+    rect { stroke-width: 1.4; fill: var(--source); stroke: var(--line); }
+    .lesson { fill: var(--lesson); stroke: var(--blue); }
+    .preference { fill: var(--preference); stroke: var(--green); }
+    .flow { stroke: var(--line); stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 L6 3.5 0 7Z" fill="var(--line)"/>
+    </marker>
+  </defs>
+
+  <g transform="translate(200 0)">
+    <rect x="-196" y="5" width="392" height="44" rx="9"/>
+    <text y="33">Completed sessions</text>
+    <path class="flow" d="M0 50V68 M0 91V109"/>
+    <text class="step" y="84">Hourly LLM review</text>
+
+    <rect class="lesson" x="-196" y="110" width="392" height="88" rx="10"/>
+    <text class="label" y="138">Proposed lessons</text>
+    <text class="detail" y="171">reusable project knowledge</text>
+    <path class="flow" d="M0 199V213 M0 235V249"/>
+    <text class="step" y="229">Admin approval</text>
+
+    <rect class="lesson" x="-196" y="250" width="392" height="230" rx="10"/>
+    <text class="label" y="279">Project wikis</text>
+    <g transform="translate(-188 293)">
+      <rect class="project" width="184" height="177" rx="7"/>
+      <text class="project-label" x="92" y="24">Project A</text>
+      <path class="rows" d="M7 34h170 M7 62h170 M7 90h170 M7 118h170 M7 146h170"/>
+      <text class="path" x="10" y="52">A/<tspan>_rules</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="80">A/<tspan>decisions</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="108">A/<tspan>procedures</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="136">A/<tspan>gotchas</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="164">A/<tspan>concepts</tspan>/&lt;name&gt;.md</text>
+    </g>
+    <g transform="translate(4 293)">
+      <rect class="project" width="184" height="177" rx="7"/>
+      <text class="project-label" x="92" y="24">Project B</text>
+      <path class="rows" d="M7 34h170 M7 62h170 M7 90h170 M7 118h170 M7 146h170"/>
+      <text class="path" x="10" y="52">B/<tspan>_rules</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="80">B/<tspan>decisions</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="108">B/<tspan>procedures</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="136">B/<tspan>gotchas</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="164">B/<tspan>concepts</tspan>/&lt;name&gt;.md</text>
+    </g>
+  </g>
+
+  <g transform="translate(642 0)">
+    <rect x="-142" y="5" width="284" height="44" rx="9"/>
+    <text y="33">User messages</text>
+    <path class="flow" d="M0 50V68 M0 91V109"/>
+    <text class="step" y="84">Hourly or post-session LLM review</text>
+
+    <rect class="preference" x="-142" y="110" width="284" height="88" rx="10"/>
+    <text class="label" y="138">Preferences</text>
+    <text class="detail" y="171">recurring<tspan dy="-5" font-size="10">[1]</tspan><tspan dy="5"> conventions/expectations</tspan></text>
+    <path class="flow" d="M0 199V213 M0 235V249"/>
+    <text class="step" y="229">Automatic save</text>
+
+    <rect class="preference" x="-142" y="250" width="284" height="230" rx="10"/>
+    <text class="label" y="279">Shared profile</text>
+    <g transform="translate(-134 293)">
+      <path class="rows" d="M0 0h268 M0 26h268 M0 52h268 M0 78h268 M0 104h268 M0 130h268 M0 156h268"/>
+      <text class="path" x="10" y="17">profile/<tspan>stack</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="43">profile/<tspan>architecture</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="69">profile/<tspan>workflow</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="95">profile/<tspan>testing</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="121">profile/<tspan>tools</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="147">profile/<tspan>style</tspan>/&lt;name&gt;.md</text>
+      <text class="path" x="10" y="173">profile/<tspan>habits</tspan>/&lt;name&gt;.md</text>
+    </g>
+  </g>
+
+  <path class="flow" stroke-dasharray="5 4" d="M397 365H438Q448 365 448 355V164Q448 154 458 154H499"/>
+  <rect x="402" y="218" width="92" height="69" rx="7" style="stroke:none"/>
+  <text class="detail" x="448" y="239">Selected</text>
+  <text class="detail" x="448" y="257">lesson</text>
+  <text class="detail" x="448" y="275">summaries</text>
+</svg>
