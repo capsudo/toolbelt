@@ -72,6 +72,10 @@ let
       ${lib.escapeShellArgs skillSources}
     ${lib.concatMapStrings installSkillArtifacts skillNames}
   '';
+  createWorkstationMarker = pkgs.writeShellScriptBin "toolbelt-memory-init" ''
+    export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.git ]}:$PATH
+    exec ${pkgs.bash}/bin/bash ${../ai-memory/scripts}/create-workstation-marker.sh "$@"
+  '';
   agentDirInHome = lib.hasPrefix "${config.home.homeDirectory}/" cfg.agentDir;
   skillLink = name: "${cfg.agentDir}/skills/${name}";
   buildSkill = name: "${builtSkills}/${name}";
@@ -99,6 +103,7 @@ in
       message = "programs.toolbelt-skills.agentDir must be an absolute path";
     }];
 
+    home.packages = lib.optional (cfg.setup == "workstation") createWorkstationMarker;
     home.file = lib.mkIf agentDirInHome (lib.genAttrs (map skillLink skillNames) (
       target: { source = buildSkill (baseNameOf target); }
     ));

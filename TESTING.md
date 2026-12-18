@@ -23,7 +23,7 @@ node --test \
 | ai‑memory | `node --test ai-memory/tests/*.test.mjs` |
 | ai‑memory&nbsp;(hostvim) | `node --test ai-memory/hostvim/tests/*.test.mjs` |
 
-[1] Two tests in `pi/tests/ai-memory-extension.test.mjs` are skipped unless `PI_AI_MEMORY_EXTENSION` points to the generated extension.
+[1] Tests in `pi/tests/ai-memory-extension.test.mjs` are skipped unless `PI_AI_MEMORY_EXTENSION` points to the generated extension.
 
 ## Shell and Python tests
 

@@ -34,30 +34,22 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
 
 ## Pi launcher wrapper
 
-[`toolbelt.t3-pi-ai-memory` HM module](../t3-pi-ai-memory/module.nix) provides a pi launcher at `$HOME/.local/bin/t3-pi-ai-memory` that does 2 things before starting pi:
-
-1. read `ai-memory` client token, exports it as `AI_MEMORY_AUTH_TOKEN`.
-2. get the project name from T3 and creates the `ai-memory` marker with this as the ai-memory *project*.
+[`toolbelt.t3-pi-ai-memory` HM module](../t3-pi-ai-memory/module.nix) provides a pi launcher at `$HOME/.local/bin/t3-pi-ai-memory` that read `ai-memory` client token and exports it as `AI_MEMORY_AUTH_TOKEN` before starting pi:
 
 ### `ai-memory` token loader
 
 If `clientTokenFile` is provided, [`load-ai-memory-token.sh`](../t3-pi-ai-memory/load-ai-memory-token.sh) checks if `AI_MEMORY_AUTH_TOKEN` is unset or empty. If it is, it reads the file at `clientTokenFile` path and exports `AI_MEMORY_AUTH_TOKEN` env var with its value.
 
-> If no token is inherited and none can be read from the configured file, pi is still started but with `TOOLBELT_AI_MEMORY_DISABLED=1`<sup>[1]</sup> and a warning is shown<sup>[2]</sup>. The marker setup is skipped.
+> If no token is inherited and none can be read from the configured file, pi is still started but with `TOOLBELT_AI_MEMORY_DISABLED=1`<sup>[1]</sup> and a warning is shown<sup>[2]</sup>.
 
 [1] This is a signal to ai-memory extension which by default tries a different credential on its own.<br/>
-&ensp;&ensp;&ensp;[ai-memory-extension from `toolbelt.pi`](pi-setup.md#ai-memory-extension) checks this flag before trying any credential.<br/>
+&ensp;&ensp;&ensp;[ai-memory-extension from `toolbelt.pi`](harness.md#ai-memory-extension) checks this flag before trying any credential.<br/>
 [2] warning written to standard error.(`stderr`)<br/>
-&ensp;&ensp;&ensp;[ai-memory-extension from `toolbelt.pi`](pi-setup.md#ai-memory-extension) adds a message **ai-memory off** in pi footer / T3 status strip.
+&ensp;&ensp;&ensp;[ai-memory-extension from `toolbelt.pi`](harness.md#ai-memory-extension) adds a message **ai-memory off** in pi footer / T3 status strip.
 
-### `ai-memory` marker creator 
+### `ai-memory` capture
 
-If no ai-memory *marker* (`.ai-memory.toml`) exists<sup>&#42;</sup>, [t3-pi-ai-memory-marker-creator.py](../t3-pi-ai-memory/t3-pi-ai-memory-marker-creator.py) creates one using T3 project title as ai-memory *project*.<br/>
-This prevents using  the default which is git remote URL (username-repo) or folder name if not a git repo. 
-
-> For **No project**, an unscoped launch or a setup error, pi starts without automatic ai-memory capture or handoff.
-
-*<sup>&#42;</sup> in current directory or its ancestors, up to ~/.*
+Automatic capture and handoff are disabled if the [marker](ai-memory.md#project-marker) is missing or invalid, if current T3 thread has **No project**, or if the [check](../t3-pi-ai-memory/check-capture-scope.py) fails.
 
 ## Enable
 

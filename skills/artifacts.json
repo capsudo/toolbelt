@@ -1,6 +1,10 @@
 {
   "create-worker": [
     {
+      "src": "ai-memory/scripts/create-marker.sh",
+      "dest": "ai-memory/scripts/create-marker.sh"
+    },
+    {
       "src": "worker/provision-worker.sh",
       "dest": "scripts/provision-worker.sh",
       "mode": "755"

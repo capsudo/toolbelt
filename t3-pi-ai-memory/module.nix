@@ -6,26 +6,26 @@ let
   pythonEnv = python.withPackages (ps: [ ps.httpx ps.mcp ]);
   tokenLoader = pkgs.writeShellScript "load-ai-memory-token" (builtins.readFile ./load-ai-memory-token.sh);
   # load only the packaged dependencies without passing Python wrapper variables on to pi
-  markerLauncher = pkgs.writeScript "t3-pi-ai-memory-with-marker" ''
+  captureLauncher = pkgs.writeScript "t3-pi-ai-memory-capture" ''
     #!${python.interpreter} -I
     import runpy
     import sys
 
     sys.path.append("${pythonEnv}/${python.sitePackages}")
-    launcher = runpy.run_path("${./t3-pi-ai-memory-marker-creator.py}")
+    launcher = runpy.run_path("${./check-capture-scope.py}")
     launcher["main"](${builtins.toJSON cfg.piPath}, *sys.argv[1:])
   '';
   launcher =
     if cfg.clientTokenFile == null then
-      markerLauncher
+      captureLauncher
     else
       pkgs.writeShellScript "t3-pi-ai-memory" ''
-        exec ${tokenLoader} ${lib.escapeShellArg cfg.clientTokenFile} ${markerLauncher} "$@"
+        exec ${tokenLoader} ${lib.escapeShellArg cfg.clientTokenFile} ${captureLauncher} "$@"
       '';
 in
 {
   options.programs.toolbelt-t3-pi-ai-memory = {
-    enable = lib.mkEnableOption "pi launcher (for T3 Code server) with ai-memory project markers";
+    enable = lib.mkEnableOption "pi launcher (for T3 Code server) with ai-memory credentials and capture checks";
 
     clientTokenFile = lib.mkOption {
       type = lib.types.nullOr (lib.types.strMatching "/.+");

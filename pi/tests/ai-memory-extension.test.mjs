@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 
@@ -53,3 +56,29 @@ for (const disabled of [true, false]) {
     }
   });
 }
+
+test('direct pi skips automatic capture and handoff outside marked projects', { skip }, async t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'toolbelt-unmarked-'));
+  t.after(() => rmSync(cwd, { force: true, recursive: true }));
+  setEnv(t, 'HOME', cwd);
+  setEnv(t, 'TOOLBELT_AI_MEMORY_DISABLED', undefined);
+  setEnv(t, 'AI_MEMORY_CAPTURE_OWNER', undefined);
+  setEnv(t, 'AI_MEMORY_AUTH_TOKEN', 'fixture-runtime-token');
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    requests.push(new URL(url));
+    return new Response(null, { status: 503 });
+  });
+  const { default: activate } = await import(pathToFileURL(extensionFile).href);
+  const hooks = new Map();
+  activate({ on: (event, handler) => hooks.set(event, handler), registerTool() {} });
+  const start = id => hooks.get('before_agent_start')({ prompt: 'fixture' }, {
+    cwd, sessionManager: { getSessionId: () => id },
+  });
+
+  await start('unmarked');
+  assert.ok(requests.every(url => url.pathname.endsWith('/mcp')));
+  writeFileSync(join(cwd, '.ai-memory.toml'), 'workspace = "default"\nproject = "fixture"\n');
+  await start('marked');
+  assert.ok(requests.some(url => url.pathname.endsWith('/handoff') && url.searchParams.get('project') === 'fixture'));
+});

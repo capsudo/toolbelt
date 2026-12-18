@@ -5,10 +5,15 @@
 | Skill | Setup |
 | --- | --- |
 | [write-readme](../skills/write-readme.md) | workstations and workers |
+| [create-ai-memory-marker](../skills/create-ai-memory-marker.md) | workstations only |
 | [create-worker](../skills/create-worker.md) | workstations only |
 | [update-workers](../skills/update-workers.md) | workstations only |
 
 > Skills are discovered automatically from `skills/*.md` (packaged as `<name>/SKILL.md` during the nix build) and filtered by `metadata.setup` in frontmatter (defaults to `shared` when omitted).<br/>External files required by a skill (such as scripts and profiles) are declared in [artifacts.json](../skills/artifacts.json).
+
+## Local project setup
+
+With `toolbelt.skills` enabled for `setup = "workstation"`, use [create-ai-memory-marker](../skills/create-ai-memory-marker.md) or run `toolbelt-memory-init ~/code/toolbelt-setup` directly. See [project marker setup](ai-memory.md#project-marker) for naming and worktrees.
 
 ## Delivery
 

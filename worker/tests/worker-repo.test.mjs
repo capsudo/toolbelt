@@ -226,6 +226,7 @@ test('worker marker uses the explicit project name without --repo or auth sync a
   const cwd = mkdtempSync(join(tmpdir(), 'toolbelt-marker-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const marker = join(cwd, '.ai-memory.toml');
+  assert.equal(call.stdin, readFileSync(join(workerRoot, '../ai-memory/scripts/create-marker.sh'), 'utf8'));
   const run = () => execFileSync('sh', ['-eu', '-s', '--', 'demo-app'], { cwd, input: call.stdin });
 
   run();

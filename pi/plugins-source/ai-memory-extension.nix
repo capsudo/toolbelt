@@ -46,7 +46,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     # isolate the generator from existing config and credentials so no token can be embedded
     env -i HOME="$(mktemp -d)" PATH="$PATH" ./ai-memory install-hooks \
-      --agent pi --apply \
+      --agent pi --apply --capture-mode allowlist \
       --server-url ${lib.escapeShellArg serverUrl} \
       --config-file "$PWD/generated/index.ts"
 

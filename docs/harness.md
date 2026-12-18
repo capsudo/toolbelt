@@ -49,7 +49,7 @@ Set `programs.toolbelt-pi.aiMemoryServerUrl = "https://memory.example.com";` to 
 
 This module also adds a *guard* to this extension, it checks if `TOOLBELT_AI_MEMORY_DISABLED=1`<sup>[1]</sup> is set, in which case  **ai-memory off** is shown in pi footer / T3 status strip<sup>[2]</sup>  and no ai-memory capture hooks or tools are started for that session.
 
-[1] set by [T3 pi launcher wrapper](t3-server.md#ai-memory-token-loader).<br/>
+[1] set by [T3 pi launcher wrapper](ADE.md#ai-memory-token-loader).<br/>
 [2] the thing above the message box.
 
 ### Model definitions

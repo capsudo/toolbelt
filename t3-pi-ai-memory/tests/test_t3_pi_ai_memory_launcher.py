@@ -11,12 +11,11 @@ import unittest
 
 
 HERE = Path(__file__).resolve().parent
-LAUNCHER = HERE.parent / 't3-pi-ai-memory-marker-creator.py'
+LAUNCHER = HERE.parent / 'check-capture-scope.py'
 TOKEN_LOADER = HERE.parent / 'load-ai-memory-token.sh'
 TOKEN = 'fixture-token-not-for-logs'
 MEMORY_TOKEN = 'fixture-ai-memory-credential'
 MARKER_NAME = '.ai-memory.toml'
-MARKER = 'workspace = "default"\nproject = "Exact.T3-title_9"\n'
 CUSTOM = 'workspace = "custom"\nproject = "custom-project"\n'
 ARGS = ['--mode', 'rpc', '', 'space and \'quotes\'', '--no-session']
 RPC = '{"type":"get_state","id":"fixture"}\n'
@@ -49,18 +48,12 @@ class McpHandler(BaseHTTPRequestHandler):
         elif method == 'tools/list':
             result = {'tools': [
                 {'name': name, 'inputSchema': {'type': 'object'}, 'outputSchema': {'type': 'object'}}
-                for name in ('t3_thread_list', 't3_project_list')
+                for name in ('t3_thread_list',)
             ]}
         else:
             params = request['params']
-            if params['name'] == 't3_thread_list':
-                data = fixture.caller
-            elif params['arguments'].get('cursor') == 100:
-                if fixture.concurrent_marker is not None:
-                    fixture.concurrent_marker.write_text(CUSTOM)
-                data = {'projects': [{'id': 'caller-project', 'title': fixture.title}], 'nextCursor': None}
-            else:
-                data = {'projects': [{'id': 'not-caller', 'title': 'Wrong'}], 'nextCursor': 100}
+            assert params['name'] == 't3_thread_list'
+            data = fixture.caller
             result = {'content': [], 'isError': False, 'structuredContent': data}
 
         body = json.dumps({'jsonrpc': '2.0', 'id': request['id'], 'result': result}).encode()
@@ -91,9 +84,7 @@ class LauncherTest(unittest.TestCase):
         self.fake_pi.chmod(0o700)
         self.requests = []
         self.caller = {'currentThreadId': 'caller-thread', 'projectId': 'caller-project'}
-        self.title = 'Exact.T3-title_9'
         self.reject_mcp = False
-        self.concurrent_marker = None
         self.env = {
             **os.environ,
             'HOME': str(self.home),
@@ -153,9 +144,8 @@ class LauncherTest(unittest.TestCase):
         reply, stderr = self.launch()
         self.assertEqual(reply['capture_owner'], 't3-pi-ai-memory')
         self.assertEqual(reply['auto_handoff'], '0')
-        self.assertFalse(self.marker.exists())
         if failed:
-            self.assertIn('marker setup failed', stderr)
+            self.assertIn('scope check failed', stderr)
         else:
             self.assertEqual(stderr, '')
 
@@ -197,20 +187,19 @@ class LauncherTest(unittest.TestCase):
         self.token_file.chmod(0)
         self.assert_launch_without_ai_memory('cannot read ai-memory token file')
 
-    def test_exact_t3_title_before_exec(self):
+    def test_first_session_cannot_create_or_infer_a_scope(self):
+        self.assert_disabled()
+        self.assertFalse(self.marker.exists())
+
+    def test_scoped_launch_needs_only_the_thread_lookup(self):
+        self.marker.write_text(CUSTOM)
         reply, stderr = self.launch()
         self.assertEqual(stderr, '')
-        self.assertEqual(reply['marker'], MARKER)
         self.assertEqual(reply['capture_owner'], 'pi')
         self.assertEqual(reply['auto_handoff'], '1')
-        self.assertEqual(self.marker.read_text(), MARKER)
         self.assertTrue(all(auth == f'Bearer {TOKEN}' for _, auth in self.requests))
         calls = [request['params'] for request, _ in self.requests if request['method'] == 'tools/call']
-        self.assertEqual(calls, [
-            {'name': 't3_thread_list', 'arguments': {'limit': 1}},
-            {'name': 't3_project_list', 'arguments': {'limit': 100}},
-            {'name': 't3_project_list', 'arguments': {'limit': 100, 'cursor': 100}},
-        ])
+        self.assertEqual(calls, [{'name': 't3_thread_list', 'arguments': {'limit': 1}}])
 
     def test_direct_pi_ignores_t3_launcher_settings(self):
         reply, stderr = self.launch(direct=True)
@@ -224,7 +213,6 @@ class LauncherTest(unittest.TestCase):
 
     def test_existing_custom_marker(self):
         self.marker.write_text(CUSTOM)
-        self.title = 'ignored'
         reply, _ = self.launch()
         self.assertEqual(reply['marker'], CUSTOM)
         self.assertEqual(self.marker.read_text(), CUSTOM)
@@ -251,31 +239,43 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(reply['capture_owner'], 'pi')
         self.assertFalse(self.marker.exists())
 
+    def test_worker_subdirectory_uses_checkout_marker_outside_home(self):
+        self.env['HOME'] = str(self.home.parent / 'elsewhere')
+        (self.cwd.parent / '.git').mkdir()
+        (self.cwd.parent / MARKER_NAME).write_text(CUSTOM)
+        reply, _ = self.launch()
+        self.assertEqual(reply['capture_owner'], 'pi')
+        self.assertFalse(self.marker.exists())
+
     def test_outside_home_ignores_ancestor(self):
         self.env['HOME'] = str(self.cwd.parent.parent.parent / 'elsewhere')
         ancestor = self.cwd.parent / MARKER_NAME
         ancestor.write_text(CUSTOM)
-        reply, _ = self.launch()
-        self.assertEqual(reply['marker'], MARKER)
+        self.assert_disabled()
+        self.assertFalse(self.marker.exists())
         self.assertEqual(ancestor.read_text(), CUSTOM)
 
     def test_marker_above_home_is_ignored(self):
         ancestor = self.home.parent / MARKER_NAME
         ancestor.write_text(CUSTOM)
-        reply, _ = self.launch()
-        self.assertEqual(reply['marker'], MARKER)
+        self.assert_disabled()
+        self.assertFalse(self.marker.exists())
         self.assertEqual(ancestor.read_text(), CUSTOM)
 
-    def test_concurrent_marker_is_not_replaced(self):
-        self.concurrent_marker = self.marker
+    def test_worktree_marker_symlink(self):
+        target = self.home / 'main-marker'
+        self.marker.symlink_to(target)
+        self.assert_disabled()
+        self.assertTrue(self.marker.is_symlink())
+        target.write_text(CUSTOM)
         reply, _ = self.launch()
-        self.assertEqual(reply['marker'], CUSTOM)
-        self.assertEqual(list(self.cwd.iterdir()), [self.marker])
+        self.assertEqual(reply['capture_owner'], 'pi')
 
-    def test_no_project_does_not_create_marker(self):
+    def test_no_project_even_with_existing_marker(self):
+        self.marker.write_text(CUSTOM)
         self.caller['projectId'] = None
         self.assert_disabled()
-        self.assertFalse(any('t3_project_list' in str(request) for request, _ in self.requests))
+        self.assertEqual(self.marker.read_text(), CUSTOM)
 
     def test_unscoped_call_cannot_use_project_id_from_mcp(self):
         self.caller['currentThreadId'] = None
@@ -286,20 +286,17 @@ class LauncherTest(unittest.TestCase):
         self.assert_disabled()
         self.assertEqual(self.requests, [])
 
-    def test_unsupported_title_is_not_rewritten(self):
-        self.title = 'Unsupported Title'
-        self.assert_disabled(failed=True)
+    def test_invalid_marker_cannot_enable_capture(self):
+        for body in ('', 'project =', 'workspace = "default"', 'project = "bad/title"'):
+            with self.subTest(body=body):
+                self.marker.write_text(body)
+                self.assert_disabled(failed=True)
+                self.assertEqual(self.marker.read_text(), body)
 
     def test_mcp_failure(self):
+        self.marker.write_text(CUSTOM)
         self.reject_mcp = True
         self.assert_disabled(failed=True)
-
-    @unittest.skipIf(os.geteuid() == 0, 'filesystem permission fixture requires an unprivileged user')
-    def test_marker_write_failure(self):
-        self.cwd.chmod(0o500)
-        self.addCleanup(self.cwd.chmod, 0o700)
-        self.assert_disabled(failed=True)
-        self.assertEqual(list(self.cwd.iterdir()), [])
 
 
 if __name__ == '__main__':

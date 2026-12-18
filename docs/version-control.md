@@ -26,7 +26,9 @@ This can be enabled with `globalGitignored.enable = true`.
 [1] defined as `globalGitignoredWithoutSymlinkInWorktree`.<br/>
 [2] defined as `globalGitignoredWithSymlinkInWorktree`.<br/>
 
-## Worktree setup
+## Worktrees setup
+
+Worktree directories are sibling of the main checkout, eg. `path/to/<project-name>.worktrees/` if main folder is `path/to/<project-name>/`.
 
 [module](../git/module.nix) **symlinks specific paths<sup>[1]</sup> on worktree creation**, using a `post-checkout` git hook.
 

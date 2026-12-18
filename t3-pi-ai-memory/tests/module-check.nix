@@ -86,7 +86,7 @@ assert t3Only.programs.toolbelt-t3.settings.providerInstances.antigravity.config
 {
   workerLauncher = worker.home.file.${launcherFile}.source;
   workstationLauncher = workstationEnabled.home.file.${launcherFile}.source;
-  markerOnlyLauncher = workstationWithoutLoader.home.file.${launcherFile}.source;
+  captureOnlyLauncher = workstationWithoutLoader.home.file.${launcherFile}.source;
   directPi = fixturePi;
   python = pkgs.python3;
   versions = {

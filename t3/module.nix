@@ -21,7 +21,7 @@ in
           };
         }
         // lib.optionalAttrs (piLauncherPath != null) {
-          # the launcher adds the ai-memory project marker before pi starts
+          # check the ai-memory scope before pi starts
           pi.config.binaryPath = piLauncherPath;
         };
     };

@@ -1,6 +1,7 @@
 # evaluate both install paths without activating a Home Manager profile.
 let
   lib = {
+    makeBinPath = values: builtins.concatStringsSep ":" values;
     hasPrefix = prefix: value: builtins.substring 0 (builtins.stringLength prefix) value == prefix;
     hasSuffix = suffix: value:
       let
@@ -30,6 +31,12 @@ let
   artifacts = builtins.fromJSON (builtins.readFile ../artifacts.json);
   createWorkerFiles = map (item: item.dest) artifacts.create-worker;
   pkgsFor = setup: {
+    coreutils = "/fixture/coreutils";
+    git = "/fixture/git";
+    bash = "/fixture/bash";
+    writeShellScriptBin = name: script:
+      assert contains "create-workstation-marker.sh" script;
+      name;
     nodejs_24 = "/fixture/node";
     callPackage = _: _: "/fixture/ruler";
     runCommand = name: _: script:
@@ -65,6 +72,10 @@ assert disabled == null;
 assert workstation.home.file."/data/home/.pi/agent/skills/write-readme".source == "/nix/store/mock-toolbelt-agent-skills/write-readme";
 assert workstation.home.file."/data/home/.pi/agent/skills/create-worker".source == "/nix/store/mock-toolbelt-agent-skills/create-worker";
 assert workstation.home.file."/data/home/.pi/agent/skills/update-workers".source == "/nix/store/mock-toolbelt-agent-skills/update-workers";
+assert workstation.home.file."/data/home/.pi/agent/skills/create-ai-memory-marker".source == "/nix/store/mock-toolbelt-agent-skills/create-ai-memory-marker";
+assert workstation.home.packages == [ "toolbelt-memory-init" ];
+assert worker.home.packages == [ ];
+assert !(contains "/data/pi/skills/create-ai-memory-marker" activation.data);
 assert workstation.home.activation.toolbeltSkills == null;
 assert worker.home.file == null;
 assert activation.after == [ "writeBoundary" ];

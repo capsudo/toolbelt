@@ -172,21 +172,10 @@ clone_or_verify_worker_repo() {
   '"
 }
 
-# set the ai-memory scope before the first agent session, without a T3 lookup or client token
+# create `.ai-memory.toml`
 create_worker_memory_marker() {
-  ssh_hub_stdin "incus exec --user 1000 --group 100 --cwd '${project_dir}' '${container_name}' -- sh -eu -s -- '${project_name}'" <<'SH'
-export PATH=/run/current-system/sw/bin:$PATH
-marker=.ai-memory.toml
-if [ -e "$marker" ] || [ -L "$marker" ]; then
-  exit 0
-fi
-
-# publish the complete file without replacing a marker created concurrently
-tmp=$(mktemp .ai-memory.toml.XXXXXX)
-trap 'rm -f "$tmp"' EXIT
-printf 'workspace = "default"\nproject = "%s"\n' "$1" > "$tmp"
-ln -T "$tmp" "$marker"
-SH
+  ssh_hub_stdin "incus exec --user 1000 --group 100 --env PATH=/run/current-system/sw/bin:/bin --cwd '${project_dir}' '${container_name}' -- sh -eu -s -- '${project_name}'" \
+    < "${script_directory}/../ai-memory/scripts/create-marker.sh"
 }
 
 # register only the public key using workstation gh so no github account token is copied into the worker.
