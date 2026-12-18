@@ -122,4 +122,21 @@ TODO
 
 ## Investigations
 
-TODO
+| Feature | [ai-memory](https://github.com/akitaonrails/ai-memory) | [MemSearch](https://github.com/zilliztech/memsearch) | [Hindsight](https://github.com/vectorize-io/hindsight) | [MCP Memory Service](https://github.com/doobidoo/mcp-memory-service) | [Engram](https://github.com/Gentleman-Programming/engram) | [*codex*](https://github.com/openai/codex/tree/main/codex-rs/memories)<sup>[1]</sup> | [*Hermes*](https://github.com/NousResearch/hermes-agent)<sup>[1]</sup> |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Agent support | ✅&nbsp;[Multiple](# "codex: hooks + MCP&#10;agy: hooks + MCP&#10;pi: extension + MCP") | ✅&nbsp;[Multiple](# "codex: hooks + skills&#10;agy: plugin (hooks + skills)&#10;pi: extension + skills") | ✅&nbsp;[Multiple](# "codex: hooks + MCP&#10;agy: hooks + MCP&#10;pi: extension + skill") | ❌&nbsp;[Single](# "codex: hooks + MCP&#10;agy: generic MCP&#10;pi: generic MCP")<sup>[2]</sup> | ✅&nbsp;[Multiple](# "codex: plugin + MCP&#10;agy: MCP + instructions&#10;pi: native package") | ❌&nbsp;[Single](# "codex: built-in memory only") | ❌&nbsp;[Single](# "Hermes: built-in memory only") |
+| Storage | Markdown + SQLite | Markdown + Milvus | PostgreSQL | SQLite | SQLite | SQLite + Markdown | Markdown |
+| Cross-machine sharing | Shared server | External file sync | Shared server | Shared server | [git sync](https://github.com/Gentleman-Programming/engram/blob/main/DOCS.md#git-sync-chunked) | Local by default | Local by default |
+| Capture | Session event logging | Turn summaries<sup>[3]</sup> | Fact extraction | Pattern matching | Explicit agent writes | LLM extraction | Agent writes with reminders |
+| Consolidation | Preference merging + optional LLM summaries | Profile and project updates<sup>[4]</sup> | Fact merging with sources<sup>[5]</sup> | Scheduled clustering | Updates by topic ID | Background LLM review | Agent edits |
+| Cleanup | Decay + expiration | Manual file edits | Duplicate reconciliation | Compression and archival<sup>[6]</sup> | Explicit deletion | Summary pruning<sup>[7]</sup> | Size limits<sup>[8]</sup> |
+| Inspection | Web UI + Markdown | Markdown files | Web UI | Web UI | Terminal UI | Markdown files | Markdown files |
+
+[1] *codex* and *Hermes* are agent harnesses. Each built-in memory system is specific to its own harness.<br/>
+[2] Of the three agents, only [codex hooks](https://github.com/doobidoo/mcp-memory-service/blob/main/codex/README.md) were verified. Generic MCP access alone does not count as agent-specific support.<br/>
+[3] Summarization with the native agent model or a separate LLM provider.<br/>
+[4] Optional [background updates](https://github.com/zilliztech/memsearch#advanced-memory-maintenance) to `USER.md` (preferences) and `PROJECT.md` (project state).<br/>
+[5] [Consolidated observations](https://hindsight.ai/oss/developer/observations) retain links to supporting facts. By default, agents share one memory bank per repository.<br/>
+[6] [Scheduled maintenance](https://github.com/doobidoo/mcp-memory-service/blob/main/docs/guides/memory-consolidation-guide.md) includes statistical compression without a generative LLM.<br/>
+[7] Selection by usage count and recency. Removal of obsolete summary files, not the original conversations.<br/>
+[8] Separate size limits for `MEMORY.md` (agent notes) and `USER.md` (preferences). At capacity, entries must be shortened or removed before adding more.
