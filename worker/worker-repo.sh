@@ -79,17 +79,24 @@ clone_or_verify_worker_repo() {
     normalize_repo() {
       printf \"%s\" \"\$1\" | tr \"[:upper:]\" \"[:lower:]\" | sed -E -e \"s|^[a-z][a-z0-9+.-]*://([^/@]+@)?||\" -e \"s|^[^/@:]+@([^:/]+):|\\1/|\" -e \"s|^([^/:]+):[0-9]+/|\\1/|\" -e \"s|/+\\$||\" -e \"s|\\.git\\$||\"
     }
-    checkout_exists=no
+    action=clone
     if [ -e \"\$workspace/.git\" ]; then
-      checkout_exists=yes
+      action=reuse
       existing_origin=\$(git -C \"\$workspace\" remote get-url --all origin 2>/dev/null || true)
       if [ -z \"\$existing_origin\" ] || [ \"\$(normalize_repo \"\$existing_origin\")\" != \"\$(normalize_repo \"\$repo_url\")\" ]; then
         printf \"workspace origin does not match requested --repo (existing: %s, requested: %s)\\n\" \"\${existing_origin:-none}\" \"\$repo_url\" >&2
         exit 1
       fi
-    elif [ -d \"\$workspace\" ] && [ -n \"\$(ls -A \"\$workspace\")\" ]; then
-      printf \"%s is not empty and not a git repository; refusing to clone\\n\" \"\$workspace\" >&2
-      exit 1
+    elif [ -d \"\$workspace\" ]; then
+      # escape newlines in filenames so an extra file cannot disappear in command substitution
+      entries=\$(ls -Ab -- \"\$workspace\")
+      marker=\"\$workspace/.ai-memory.toml\"
+      if [ \"\$entries\" = .ai-memory.toml ] && [ -f \"\$marker\" ] && [ ! -L \"\$marker\" ]; then
+        action=attach
+      elif [ -n \"\$entries\" ]; then
+        printf \"%s is not empty and not a git repository; refusing to clone\\n\" \"\$workspace\" >&2
+        exit 1
+      fi
     fi
 
     if [ -n \"\$github_repository\" ]; then
@@ -97,7 +104,7 @@ clone_or_verify_worker_repo() {
       key_file=\"\$key_dir/id_ed25519\"
       # configure Git only in this checkout and its worktrees, without changing worker SSH defaults.
       ssh_command=\"ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile=\\\"\$key_dir/known_hosts\\\" -i \\\"\$key_file\\\"\"
-      if [ \"\$checkout_exists\" = yes ]; then
+      if [ \"\$action\" = reuse ]; then
         existing_ssh_command=\$(git -C \"\$workspace\" config --local --get-all core.sshCommand || true)
         if [ -n \"\$existing_ssh_command\" ] && [ \"\$existing_ssh_command\" != \"\$ssh_command\" ]; then
           printf \"workspace has a custom core.sshCommand; use --no-deploy-key to keep it\\n\" >&2
@@ -122,16 +129,64 @@ clone_or_verify_worker_repo() {
         exec ssh-keygen -y -P \"\" -f \"\$key_file\"
       fi
 
-      if [ \"\$checkout_exists\" = yes ]; then
+      if [ \"\$action\" = reuse ]; then
         git -C \"\$workspace\" config --local core.sshCommand \"\$ssh_command\"
         git -C \"\$workspace\" remote set-url origin \"\$repo_url\"
-      else
-        GIT_TERMINAL_PROMPT=0 git clone --config \"core.sshCommand=\$ssh_command\" -- \"\$repo_url\" \"\$workspace\" >&2
+        exit 0
       fi
-    elif [ \"\$checkout_exists\" = no ]; then
-      GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND=\"\${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new}\" git clone -- \"\$repo_url\" \"\$workspace\" >&2
+    elif [ \"\$action\" = reuse ]; then
+      exit 0
+    else
+      export GIT_SSH_COMMAND=\"\${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new}\"
+    fi
+
+    export GIT_TERMINAL_PROMPT=0
+    if [ \"\$action\" = attach ]; then
+      # keep .git temporary so a failed fetch or switch cannot be mistaken for a completed checkout on retry
+      tmp=\$(mktemp -d \"\$workspace/.attach.XXXXXX\")
+      trap \"rm -rf -- \$tmp\" EXIT
+      cd \"\$tmp\"
+      git init -q
+      if [ -n \"\$github_repository\" ]; then
+        git config --local core.sshCommand \"\$ssh_command\"
+      fi
+      git remote add origin \"\$repo_url\"
+      git fetch origin
+
+      # empty remotes have no branch to check out yet
+      first_ref=\$(git for-each-ref --count=1 refs/remotes/origin)
+      if [ -n \"\$first_ref\" ]; then
+        # only query the remote again if origin/HEAD was not set during fetch
+        if ! branch=\$(git symbolic-ref -q refs/remotes/origin/HEAD); then
+          git remote set-head origin --auto
+          branch=\$(git symbolic-ref refs/remotes/origin/HEAD)
+        fi
+        git --work-tree=\"\$workspace\" switch --no-overwrite-ignore --track \"\$branch\"
+      fi
+      mv -T .git \"\$workspace/.git\"
+    elif [ -n \"\$github_repository\" ]; then
+      git clone --config \"core.sshCommand=\$ssh_command\" -- \"\$repo_url\" \"\$workspace\" >&2
+    else
+      git clone -- \"\$repo_url\" \"\$workspace\" >&2
     fi
   '"
+}
+
+# set the ai-memory scope before the first agent session, without a T3 lookup or client token
+create_worker_memory_marker() {
+  ssh_hub_stdin "incus exec --user 1000 --group 100 --cwd '${project_dir}' '${container_name}' -- sh -eu -s -- '${project_name}'" <<'SH'
+export PATH=/run/current-system/sw/bin:$PATH
+marker=.ai-memory.toml
+if [ -e "$marker" ] || [ -L "$marker" ]; then
+  exit 0
+fi
+
+# publish the complete file without replacing a marker created concurrently
+tmp=$(mktemp .ai-memory.toml.XXXXXX)
+trap 'rm -f "$tmp"' EXIT
+printf 'workspace = "default"\nproject = "%s"\n' "$1" > "$tmp"
+ln -T "$tmp" "$marker"
+SH
 }
 
 # register only the public key using workstation gh so no github account token is copied into the worker.

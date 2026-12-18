@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -183,7 +183,9 @@ test('provision-worker.sh clones --repo over stdin before registering T3 project
   const repoCallIndex = withRepo.calls.findIndex(c => c.remoteCmd.includes('git clone --'));
   const addCallIndex = withRepo.calls.findIndex(c => c.remoteCmd.includes('t3 project add'));
   assert.ok(repoCallIndex >= 0, 'expected SSH call cloning or verifying --repo');
-  assert.ok(addCallIndex > repoCallIndex, 'expected --repo clone before t3 project add');
+  const markerIndex = withRepo.calls.findIndex(c => c.stdin.includes('.ai-memory.toml'));
+  assert.ok(markerIndex > repoCallIndex && markerIndex < addCallIndex, 'expected marker setup between clone and T3 registration');
+  assert.match(withRepo.calls[markerIndex].remoteCmd, /--cwd '\/toolbelt'.*'toolbelt'$/);
 
   const repoCall = withRepo.calls[repoCallIndex];
   assert.match(repoCall.stdin, /^https:\/\/github\.com\/capsudo\/toolbelt\.git$/m);
@@ -209,11 +211,33 @@ test('provision-worker.sh clones --repo over stdin before registering T3 project
   });
   assert.notEqual(failed.status, 0);
   assert.match(failed.stderr, /workspace origin does not match/);
+  assert.equal(failed.calls.some(c => c.stdin.includes('.ai-memory.toml')), false);
   assert.equal(failed.calls.some(c => c.remoteCmd.includes('t3 project add')), false);
   assert.equal(failed.calls.some(c => c.remoteCmd.includes('t3 auth pairing create')), false);
 });
 
-test('worker-repo.sh remote script clones into empty workspace, verifies origin across URL formats, and rejects mismatches', t => {
+test('worker marker uses the explicit project name without --repo or auth sync and preserves a custom scope', t => {
+  const result = runProvisionWithRepoMocks(t, { projectArg: 'demo-app' });
+  assert.equal(result.status, 0, result.stderr);
+  const call = result.calls.find(c => c.stdin.includes('.ai-memory.toml'));
+  assert.ok(call, 'expected marker setup even without --repo');
+  assert.match(call.remoteCmd, /incus exec --user 1000 --group 100 .*--cwd '\/demo-app'.*'demo-app'$/);
+
+  const cwd = mkdtempSync(join(tmpdir(), 'toolbelt-marker-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const marker = join(cwd, '.ai-memory.toml');
+  const run = () => execFileSync('sh', ['-eu', '-s', '--', 'demo-app'], { cwd, input: call.stdin });
+
+  run();
+  assert.equal(readFileSync(marker, 'utf8'), 'workspace = "default"\nproject = "demo-app"\n');
+
+  const custom = 'workspace = "other"\nproject = "original"\n';
+  writeFileSync(marker, custom);
+  run();
+  assert.equal(readFileSync(marker, 'utf8'), custom);
+});
+
+function createRepoFixture(t) {
   const withRepo = runProvisionWithRepoMocks(t, {
     projectArg: null,
     extraArgs: ['--repo', 'capsudo/toolbelt', '--no-deploy-key'],
@@ -236,7 +260,7 @@ test('worker-repo.sh remote script clones into empty workspace, verifies origin 
     const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
   };
-  gitRun(seed, ['init', '-b', 'main']);
+  gitRun(seed, ['init', '-b', 'release']);
   gitRun(seed, ['config', 'user.email', 'test@example.com']);
   gitRun(seed, ['config', 'user.name', 'Test']);
   writeFileSync(join(seed, 'README.md'), 'hello\n');
@@ -244,13 +268,68 @@ test('worker-repo.sh remote script clones into empty workspace, verifies origin 
   gitRun(seed, ['commit', '-m', 'init']);
   gitRun(temp, ['clone', '--bare', seed, bare]);
 
+  const excludes = join(temp, 'global-ignore');
+  writeFileSync(excludes, '/.ai-memory.toml\n');
   const runRemoteScript = (targetWorkspace, repoUrl) => {
     const scriptBody = match[1].replace('workspace=/toolbelt', `workspace=${targetWorkspace}`);
     return spawnSync('sh', ['-eu', '-c', scriptBody], {
+      env: { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.excludesFile', GIT_CONFIG_VALUE_0: excludes },
       input: repoCall.stdin.replace('https://github.com/capsudo/toolbelt.git', repoUrl),
       encoding: 'utf8',
     });
   };
+
+  return { temp, bare, seed, workspace, gitRun, runRemoteScript };
+}
+
+test('attaching a repository to a marker-only worker tracks the remote default branch and allows retries', t => {
+  const { temp, bare, seed, workspace, gitRun, runRemoteScript } = createRepoFixture(t);
+  const marker = join(workspace, '.ai-memory.toml');
+  const scope = 'workspace = "other"\nproject = "kept"\n';
+  writeFileSync(marker, scope);
+
+  const failed = runRemoteScript(workspace, join(temp, 'missing.git'));
+  assert.notEqual(failed.status, 0);
+  assert.deepEqual(readdirSync(workspace), ['.ai-memory.toml']);
+
+  // an ignored marker must not be overwritten even if the remote tracks one
+  writeFileSync(join(seed, '.ai-memory.toml'), 'different scope\n');
+  gitRun(seed, ['add', '-f', '.ai-memory.toml']);
+  gitRun(seed, ['commit', '-m', 'track marker']);
+  const conflict = runRemoteScript(workspace, seed);
+  assert.notEqual(conflict.status, 0);
+  assert.match(conflict.stderr, /\.ai-memory\.toml/);
+  assert.deepEqual(readdirSync(workspace), ['.ai-memory.toml']);
+  assert.equal(readFileSync(marker, 'utf8'), scope);
+
+  const attached = runRemoteScript(workspace, bare);
+  assert.equal(attached.status, 0, attached.stderr);
+  assert.equal(readFileSync(marker, 'utf8'), scope);
+  assert.equal(readFileSync(join(workspace, 'README.md'), 'utf8'), 'hello\n');
+  const git = (...args) => execFileSync('git', args, { cwd: workspace, encoding: 'utf8' }).trim();
+  assert.equal(git('branch', '--show-current'), 'release');
+  assert.equal(git('rev-parse', '--abbrev-ref', '@{u}'), 'origin/release');
+  assert.equal(git('remote', 'get-url', 'origin'), bare);
+
+  writeFileSync(join(workspace, 'README.md'), 'local edits\n');
+  const reused = runRemoteScript(workspace, bare);
+  assert.equal(reused.status, 0, reused.stderr);
+  assert.equal(readFileSync(join(workspace, 'README.md'), 'utf8'), 'local edits\n');
+});
+
+test('attaching an empty remote keeps the worker marker and configures origin without a checkout', t => {
+  const { temp, workspace, gitRun, runRemoteScript } = createRepoFixture(t);
+  const empty = join(temp, 'empty.git');
+  gitRun(temp, ['init', '--bare', empty]);
+  writeFileSync(join(workspace, '.ai-memory.toml'), 'keep');
+  const result = runRemoteScript(workspace, empty);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readdirSync(workspace).sort(), ['.ai-memory.toml', '.git']);
+  assert.equal(execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: workspace, encoding: 'utf8' }).trim(), empty);
+});
+
+test('worker-repo.sh remote script clones into empty workspace, verifies origin across URL formats, and rejects mismatches', t => {
+  const { temp, bare, workspace, gitRun, runRemoteScript } = createRepoFixture(t);
 
   // clones into an existing empty workspace directory.
   const first = runRemoteScript(workspace, bare);
@@ -275,6 +354,7 @@ test('worker-repo.sh remote script clones into empty workspace, verifies origin 
   const nonEmpty = join(temp, 'non-empty');
   mkdirSync(nonEmpty, { recursive: true });
   writeFileSync(join(nonEmpty, 'stray.txt'), 'data\n');
+  writeFileSync(join(nonEmpty, '.ai-memory.toml'), 'keep');
   const refused = runRemoteScript(nonEmpty, bare);
   assert.notEqual(refused.status, 0);
   assert.match(refused.stderr, /is not empty and not a git repository; refusing to clone/);
@@ -388,6 +468,19 @@ test('the worker reuses its private key and configures the same SSH identity in 
   const sshCommand = git('-C', worktree, 'config', '--local', 'core.sshCommand');
   assert.match(sshCommand, /StrictHostKeyChecking=yes/);
   assert.ok(sshCommand.includes(`-i "${keyFile}"`));
+
+  const marked = join(home, 'marked');
+  mkdirSync(marked);
+  writeFileSync(join(marked, '.ai-memory.toml'), 'keep');
+  const prepared = runRemote(prepareCall, marked);
+  assert.equal(prepared.status, 0, prepared.stderr);
+  assert.equal(prepared.stdout, first.stdout);
+  assert.deepEqual(readdirSync(marked), ['.ai-memory.toml']);
+  const attached = runRemote(cloneCall, marked);
+  assert.equal(attached.status, 0, attached.stderr);
+  assert.equal(git('-C', marked, 'config', '--local', 'core.sshCommand'), sshCommand);
+  assert.equal(git('-C', marked, 'rev-parse', 'HEAD'), git('rev-parse', 'HEAD'));
+  assert.equal(readFileSync(join(marked, '.ai-memory.toml'), 'utf8'), 'keep');
 
   const freshCheckout = join(home, 'fresh-checkout');
   const cloned = runRemote(cloneCall, freshCheckout);

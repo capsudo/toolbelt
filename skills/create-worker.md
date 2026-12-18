@@ -54,14 +54,23 @@ scripts/provision-worker.sh \
 5. Create `/PROJECT` and `/PROJECT.worktrees`, configure `T3` worktrees, and expose `T3` over HTTPS via `tailscale serve`.
 6. Sync workstation provider credentials (`--no-sync-auth` to skip).
 7. For `--repo OWNER/REPO` github repos, worker generates a SSH key<sup>[1]</sup> which is registered on github (scoped to that repo) using gh auth from workstation<sup>[2]</sup>.
-8. Clone or verify `--repo` in `/PROJECT` (refusing origin mismatches or non-empty non-git directories) and register the `T3` project.
-9. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub (`--no-cert-cache` to skip).
-10. Mint a one-time `T3` pairing link, pin host keys in `~/.ssh/known_hosts`, write `~/.ssh/config.d/PROJECT-worker.conf` (`--no-ssh-config` to skip), add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust (`--no-vscode-trust` to skip), and print or open the links.
+8. With `--repo`, clone into an empty `/PROJECT`, [attach a repository later](#attach-a-repository-later) or verify that the existing origin matches.
+9. Create `/PROJECT/.ai-memory.toml` for `default/PROJECT` if missing, then register the `T3` project. No ai-memory connection is required.
+10. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub (`--no-cert-cache` to skip).
+11. Mint a one-time `T3` pairing link, pin host keys in `~/.ssh/known_hosts`, write `~/.ssh/config.d/PROJECT-worker.conf` (`--no-ssh-config` to skip), add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust (`--no-vscode-trust` to skip), and print or open the links.
 
 [1] An Ed25519 key pair is generated inside the worker; the private key stays in the worker and no github account token is copied.<br/>
 [2] Workstation `gh` uploads the (public) key under **Settings → Deploy keys** (for git over SSH, not `gh` login).
 
 > Reruns reuse a matching SSH key and switch existing checkouts to SSH without recloning.
+
+### Attach a repository later
+
+For a worker created without `--repo`, rerun `scripts/provision-worker.sh PROJECT --repo OWNER/REPO --host <hub-host>` with the original `PROJECT` name.
+
+If `/PROJECT` contains only `.ai-memory.toml`, git is initialized in place and the remote default branch is checked out. No manual clone is needed.
+
+> Provisioning stops if the non-git directory contains other files or the remote default branch would overwrite the marker.
 
 ### Failure handling
 

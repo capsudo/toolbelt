@@ -29,6 +29,9 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.match(skill, /known_hosts/);
   assert.match(skill, /does not apply or verify tailnet ACLs/);
   assert.match(skill, /--repo/);
+  assert.ok(skill.includes('/PROJECT/.ai-memory.toml'));
+  assert.ok(skill.includes('default/PROJECT'));
+  assert.ok(skill.includes('scripts/provision-worker.sh PROJECT --repo OWNER/REPO --host <hub-host>'));
   assert.match(skill, /private key stays in the worker/);
   assert.match(skill, /--no-deploy-key/);
   assert.match(skill, /tag:worker/);

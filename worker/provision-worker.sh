@@ -391,6 +391,8 @@ if [[ -n "$repo_url" ]]; then
 else
   printf '  Repository setup skipped (no --repo)\n' >&2
 fi
+
+create_worker_memory_marker
 register_worker_t3_project
 
 # step 8/9: warm up T3 HTTPS endpoint and back up /var/lib/tailscale/certs to the hub.
