@@ -11,30 +11,32 @@ System serving/receiving *memories* to/from clients.
 | Conversation capture | Logging of prompts, tool calls and result excerpts<sup>[2]</sup> | Per event | ✅ | No |
 | Session summaries | Generation of one wiki page per session from the logged events | Session end | ✅ | No |
 | **Learning** | | | | |
-| Preference learning | Extraction of preferences from prompts and project pages into the cross-project profile<sup>[3]</sup>, cf. [Automatic recording](#automatic-recording) | Session end + hourly | ✅ | GPT‑6.1&nbsp;Sol<sup>[4]</sup> |
-| Project rule learning | Review of completed sessions for reusable project rules and procedures | Hourly<sup>[5]</sup> | ❌ | Not set up |
+| Preferences | Extraction of [cross-project preferences](#preferences)<sup>[3]</sup> from prompts and wiki pages | Session end + hourly | ✅ | GPT‑6.1&nbsp;Sol<sup>[4]</sup><sup>[5]</sup> |
+| Lessons | Review of completed sessions for [project-specific lessons](#lessons) | Hourly | ✅<sup>[6]</sup> | GPT‑6.1&nbsp;Sol<sup>[4]</sup> |
 | **Consolidation** | | | | |
-| Detailed consolidation | Extraction of decisions, concepts and pitfalls from session history | On context compaction<sup>[5]</sup> | ❌ | Not set up |
-| Duplicate consolidation | Merging of near-duplicate session pages<sup>[6]</sup> | Daily<sup>[5]</sup> | ❌ | No |
-| Dreaming | Synthesis of similar, rarely used pages into a single summary | Hourly when idle<sup>[5]</sup> | ❌ | Not set up |
+| Detailed consolidation | Extraction of decisions, concepts and pitfalls from session history | On context compaction<sup>[7]</sup> | ❌ | Not set up |
+| Duplicate consolidation | Merging of near-duplicate session pages<sup>[8]</sup> | Daily<sup>[7]</sup> | ❌ | No |
+| Dreaming | Synthesis of similar, rarely used pages into a single summary | Hourly when idle<sup>[7]</sup> | ❌ | Not set up |
 | **Cleanup** | | | | |
-| Memory decay | Removal of session pages with a retention score below the threshold<sup>[7]</sup> | Daily | ✅ | No |
-| Permanent deletion | Deletion of page history after removal by decay<sup>[8]</sup> | Daily | ✅ | No |
-| Expiration | Deletion of pages past their expiration date<sup>[9]</sup> | Daily | ✅ | No |
-| Raw events | Deletion of old session events if the session summary still exists | Daily<sup>[10]</sup> | ❌ | No |
-| Log file | Deletion of old monthly hook logs<sup>[11]</sup> | Daily<sup>[10]</sup> | ❌ | No |
+| Memory decay | Removal of session pages with a retention score below the threshold<sup>[9]</sup> | Daily | ✅ | No |
+| Permanent deletion | Deletion of page history after removal by decay<sup>[10]</sup> | Daily | ✅ | No |
+| Expiration | Deletion of pages past their expiration date<sup>[11]</sup> | Daily | ✅ | No |
+| Raw events | Deletion of old session events if the session summary still exists | Daily<sup>[12]</sup> | ❌ | No |
+| Log file | Deletion of old monthly hook logs<sup>[13]</sup> | Daily<sup>[12]</sup> | ❌ | No |
 
 [1] `No` = no generative model needed. `Not set up` = no model configured for this feature.<br/>
 [2] Events are stored in SQLite by session ID.<br/>
-[3] Number of projects needed for a preference to become global is defined by [MIN_PROJECTS](../ai-memory/Dockerfile), currently set to `2`.<br/>
-[4] GPT‑6.1 Sol via ChatGPT OAuth, with a rule-based fallback.<br/>
-[5] [Default frequency](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/docs/ARCHITECTURE.md), currently not enabled.<br/>
-[6] Similarity is measured using page embeddings.<br/>
-[7] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
-[8] Page history is deleted from SQLite 180 days after removal from the wiki.<br/>
-[9] An explicit `expires_at` date applies even to pinned pages.<br/>
-[10] Retention: 60 days for raw events, 3 full months for hook logs.<br/>
-[11] One file per month: `log-YYYY-MM.md`. Retention starts at the end of the month (UTC).
+[3] Number of projects needed for a preference to become global is defined by [`MIN_PROJECTS`](../ai-memory/Dockerfile), currently set to `2`.<br/>
+[4] GPT‑6.1 Sol via ChatGPT OAuth.<br/>
+[5] If the LLM is unavailable, preferences are identified and merged using predefined rules.<br/>
+[6] Enabled by [`AUTO_IMPROVE`](../ai-memory/Dockerfile). Admin approval required for each proposal in the ai-memory web UI (`/web/pending`).<br/>
+[7] [Default frequency](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/docs/ARCHITECTURE.md), currently not enabled.<br/>
+[8] Similarity is measured using page embeddings.<br/>
+[9] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
+[10] Page history is deleted from SQLite 180 days after removal from the wiki.<br/>
+[11] An explicit `expires_at` date applies even to pinned pages.<br/>
+[12] Retention: 60 days for raw events, 3 full months for hook logs.<br/>
+[13] One file per month: `log-YYYY-MM.md`. Retention starts at the end of the month (UTC).
 
 ### Storage
 
@@ -52,17 +54,35 @@ Ask in natural language, specify scope: project or global. *memory* is created/s
 
 ai-memory adds a session-start hook that inserts a *start-up summary* into the agent’s context. It's a short list of preferences. *Memories* that are not in this short list are still available, but the agent has to look them up.
 
-### Automatic recording
+### Automatic recording/learning
 
-ai-memory server periodically scans prompts and wiki pages in special folders (`_rules/`, `procedures/`, `decisions/`, and `gotchas/`) on each project for global preferences that it automatically records as a rule in *profile* as `profile/<category>/<rule-name>.md`, for example under `profile/style/` or `profile/architecture/`.
+#### Lessons
 
-> *profile learning* needs to be enabled in ai-memory settings.
+Completed conversations are reviewed by an LLM to extract reusable project knowledge and turned into *lessons*.
+
+Those *lessons* are saved<sup>[1]</sup> in `<project>/<category>/<name>.md` (categories: `_rules`, `decisions`, `procedures`, `gotchas`, `concepts`).
+
+>  eg. the cause of a failed deployment and how to prevent it.
+
+[1] After admin approval in Web UI.
+
+#### Preferences
+
+User messages and summaries of selected lessons files<sup>[1]</sup> are periodically reviewed<sup>[2]</sup> by an LLM to extract recurring or explicitly global preferences.
+
+Those *preferences* are saved automatically in *profile*<sup>[3]</sup>: `profile/<category>/<name>.md` (categories: `stack`, `architecture`, `workflow`, `testing`, `tools`, `style`, `habits`).
+
+> eg. a preference for declarative configuration.
+
+[1] wiki pages in special folders (`_rules/`, `decisions/`, `procedures/`, `gotchas/`) on each project.<br/>
+[2] With profile learning enabled.<br/>
+[3] "Shared project", ie. applies across all projects.
 
 #### Management - Memories vs Rules
 
-Those recordings do not follow [rules format](rules.md#format) and **they are not appended as instructions**. Therefore those automatically recorded rules should not be treated as *approved* writing rules.
+Neither type of memory is automatically added to `AGENTS.md`. Even a page under `_rules/` is a project memory, not an approved [Ruler rule](rules.md#format).
 
-They should be reviewed from time to time by asking the following to the coding agent:
+To review automatically learned preferences, ask the coding agent:
 
 ````markdown
 1. Find candidates

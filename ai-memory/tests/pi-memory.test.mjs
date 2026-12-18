@@ -19,9 +19,18 @@ test('startup inspection sends no prompt', () => {
   assert.doesNotMatch(source, /type: 'prompt'/);
 });
 
+const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
+const env = dockerfile.replace(/\\\n\s*/g, ' ').split('\n').filter(line => line.startsWith('ENV ')).join(' ');
+
+test('ai-memory schedules project reviews and requires approval before applying proposals', () => {
+  assert.match(env, /\bAI_MEMORY_AUTO_IMPROVE__REQUIRE_APPROVAL=true(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_AUTO_IMPROVE__SCHEDULER__ENABLED=true(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_LLM__AUTO_IMPROVE__PROVIDER=openai-oauth(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_LLM__AUTO_IMPROVE__MODEL=gpt-6\.1-sol(?:\s|$)/);
+  assert.doesNotMatch(env, /\bAI_MEMORY_LLM_PROVIDER=/);
+});
+
 test('ai-memory image sets the cross-project preference threshold and retention periods', () => {
-  const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
-  const env = dockerfile.replace(/\\\n\s*/g, ' ').split('\n').filter(line => line.startsWith('ENV ')).join(' ');
   assert.match(env, /\bAI_MEMORY_PROFILE__MIN_PROJECTS=2(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_DECAY__OBSERVATION_RETENTION_DAYS=60(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_DECAY__LEDGER_RETENTION_MONTHS=3(?:\s|$)/);
