@@ -54,29 +54,31 @@ Ask in natural language, specify scope: project or global. *memory* is created/s
 
 ai-memory adds a session-start hook that inserts a *start-up summary* into the agent’s context. It's a short list of preferences. *Memories* that are not in this short list are still available, but the agent has to look them up.
 
-### Automatic recording/learning
+### Learning
 
 #### Lessons
 
-Completed conversations are reviewed by an LLM to extract reusable project knowledge and turned into *lessons*.
+Completed conversations are reviewed hourly<sup>[1]</sup> by an LLM to extract reusable project knowledge and turned into *lessons*.
 
-Those *lessons* are saved<sup>[1]</sup> in `<project>/<category>/<name>.md` (categories: `_rules`, `decisions`, `procedures`, `gotchas`, `concepts`).
+Those *lessons* are saved<sup>[2]</sup> in `<project>/<category>/<name>.md` (categories: `_rules`, `decisions`, `procedures`, `gotchas`, `concepts`).
 
 >  eg. the cause of a failed deployment and how to prevent it.
 
-[1] After admin approval in Web UI.
+[1] At most one conversation per project per review, and only if it ended at least 10 minutes earlier.<br/>
+[2] After admin approval in Web UI.
 
 #### Preferences
 
-User messages and summaries of selected lessons files<sup>[1]</sup> are periodically reviewed<sup>[2]</sup> by an LLM to extract recurring or explicitly global preferences.
+User messages and summaries of selected lessons files<sup>[1]</sup> are periodically<sup>[2]</sup> reviewed<sup>[3]</sup> by an LLM to extract recurring (or explicitly listed as cross-project) conventions/expectations, turned into global *preferences*.
 
-Those *preferences* are saved automatically in *profile*<sup>[3]</sup>: `profile/<category>/<name>.md` (categories: `stack`, `architecture`, `workflow`, `testing`, `tools`, `style`, `habits`).
+Those *preferences* are saved automatically in *profile*<sup>[4]</sup>: `profile/<category>/<name>.md` (categories: `stack`, `architecture`, `workflow`, `testing`, `tools`, `style`, `habits`).
 
-> eg. a preference for declarative configuration.
+> eg. commit work in small identifiable chunks.
 
 [1] wiki pages in special folders (`_rules/`, `decisions/`, `procedures/`, `gotchas/`) on each project.<br/>
-[2] With profile learning enabled.<br/>
-[3] "Shared project", ie. applies across all projects.
+[2] First review 2 minutes after server startup, then 30 seconds after a session ends or hourly if no session ends.<br/>
+[3] With *profile learning* enabled.<br/>
+[4] "Shared project", ie. applies across all projects.
 
 #### Management - Memories vs Rules
 
