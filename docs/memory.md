@@ -11,28 +11,29 @@ System serving/receiving *memories* to/from clients.
 | Conversation capture | Logging of prompts, tool calls and result excerpts<sup>[2]</sup> | Per event | ✅ | No |
 | Session summaries | Generation of one wiki page per session from the logged events | Session end | ✅ | No |
 | **Learning** | | | | |
-| Preference learning | Extraction of preferences from prompts and project pages into the cross-project profile, cf. [Automatic recording](#automatic-recording) | Session end + hourly | ✅ | GPT‑6.1&nbsp;Sol<sup>[3]</sup> |
-| Project rule learning | Review of completed sessions for reusable project rules and procedures | Hourly<sup>[4]</sup> | ❌ | Not set up |
+| Preference learning | Extraction of preferences from prompts and project pages into the cross-project profile<sup>[3]</sup>, cf. [Automatic recording](#automatic-recording) | Session end + hourly | ✅ | GPT‑6.1&nbsp;Sol<sup>[4]</sup> |
+| Project rule learning | Review of completed sessions for reusable project rules and procedures | Hourly<sup>[5]</sup> | ❌ | Not set up |
 | **Consolidation** | | | | |
-| Detailed consolidation | Extraction of decisions, concepts and pitfalls from session history | On context compaction<sup>[4]</sup> | ❌ | Not set up |
-| Duplicate consolidation | Merging of near-duplicate session pages<sup>[5]</sup> | Daily<sup>[4]</sup> | ❌ | No |
-| Dreaming | Synthesis of similar, rarely used pages into a single summary | Hourly when idle<sup>[4]</sup> | ❌ | Not set up |
+| Detailed consolidation | Extraction of decisions, concepts and pitfalls from session history | On context compaction<sup>[5]</sup> | ❌ | Not set up |
+| Duplicate consolidation | Merging of near-duplicate session pages<sup>[6]</sup> | Daily<sup>[5]</sup> | ❌ | No |
+| Dreaming | Synthesis of similar, rarely used pages into a single summary | Hourly when idle<sup>[5]</sup> | ❌ | Not set up |
 | **Cleanup** | | | | |
-| Memory decay | Removal of session pages with a retention score below the threshold<sup>[6]</sup> | Daily | ✅ | No |
-| Permanent deletion | Deletion of page history after removal by decay<sup>[7]</sup> | Daily | ✅ | No |
-| Expiration | Deletion of pages past their expiration date<sup>[8]</sup> | Daily | ✅ | No |
-| Raw event pruning | Deletion of old session events when a consolidated summary exists | Daily<sup>[4]</sup> | ❌ | No |
-| Log file pruning | Deletion of old monthly hook logs<sup>[9]</sup> | Daily<sup>[4]</sup> | ❌ | No |
+| Memory decay | Removal of session pages with a retention score below the threshold<sup>[7]</sup> | Daily | ✅ | No |
+| Permanent deletion | Deletion of page history after removal by decay<sup>[8]</sup> | Daily | ✅ | No |
+| Expiration | Deletion of pages past their expiration date<sup>[9]</sup> | Daily | ✅ | No |
+| Raw event pruning | Deletion of old session events when a consolidated summary exists | Daily<sup>[5]</sup> | ❌ | No |
+| Log file pruning | Deletion of old monthly hook logs<sup>[10]</sup> | Daily<sup>[5]</sup> | ❌ | No |
 
 [1] `No` = no generative model needed. `Not set up` = no model configured for this feature.<br/>
 [2] Events are stored in SQLite by session ID.<br/>
-[3] GPT‑6.1 Sol via ChatGPT OAuth, with a rule-based fallback.<br/>
-[4] [Default frequency](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/docs/ARCHITECTURE.md), currently not enabled.<br/>
-[5] Similarity is measured using page embeddings.<br/>
-[6] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
-[7] Page history is deleted from SQLite 180 days after removal from the wiki.<br/>
-[8] An explicit `expires_at` date applies even to pinned pages.<br/>
-[9] One file per month: `log-YYYY-MM.md`.
+[3] Number of projects needed for a preference to become global is defined by `min_projects`, currently set to `1`.<br/>
+[4] GPT‑6.1 Sol via ChatGPT OAuth, with a rule-based fallback.<br/>
+[5] [Default frequency](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/docs/ARCHITECTURE.md), currently not enabled.<br/>
+[6] Similarity is measured using page embeddings.<br/>
+[7] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
+[8] Page history is deleted from SQLite 180 days after removal from the wiki.<br/>
+[9] An explicit `expires_at` date applies even to pinned pages.<br/>
+[10] One file per month: `log-YYYY-MM.md`.
 
 ### Storage
 
