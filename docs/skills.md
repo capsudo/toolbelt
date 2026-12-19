@@ -13,7 +13,9 @@
 
 ## Local project setup
 
-With `toolbelt.skills` enabled for `setup = "workstation"`, use [create-ai-memory-marker](../skills/create-ai-memory-marker.md) or run `toolbelt-memory-init ~/code/toolbelt-setup` directly. See [project marker setup](ai-memory.md#project-marker) for naming and worktrees.
+With `toolbelt.skills` enabled for `setup = "workstation"`, run [create-ai-memory-marker](../skills/create-ai-memory-marker.md) from a thread in the registered T3 project. The skill requires T3 MCP access to verify the project and target directory.
+
+The standalone command `toolbelt-memory-init ~/code/toolbelt-setup` does not require T3. See [project marker setup](memory.md#project-marker) for naming and worktrees.
 
 ## Delivery
 

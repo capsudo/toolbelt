@@ -21,12 +21,22 @@ function fixture(t, name = 'toolbelt-setup') {
   return { home, main, env, init };
 }
 
-test('workstation skill uses the CLI without requiring T3; worker kit includes the same writer', () => {
+test('workstation skill verifies the current T3 project before invoking the standalone CLI', () => {
   const skill = readFileSync(join(repo, 'skills/create-ai-memory-marker.md'), 'utf8');
   assert.match(skill, /^name: create-ai-memory-marker$/m);
   assert.match(skill, /^metadata:\n  setup: workstation$/m);
-  assert.match(skill, /toolbelt-memory-init/);
+  const checks = skill.split('toolbelt-memory-init')[0];
+  assert.match(checks, /t3_thread_list.*currentThreadId.*projectId/);
+  assert.match(checks, /t3_project_read.*workspaceRoot/);
+  assert.match(checks, /No project/);
+  assert.match(checks, /scratch/);
+  assert.match(checks, /git worktree list --porcelain/);
+  assert.match(checks, /stop without writing/i);
+  assert.match(skill, /toolbelt-memory-init "\$project_dir"/);
   assert.doesNotMatch(skill, /t3 project add/i);
+});
+
+test('worker kit includes the shared marker writer', () => {
   const artifacts = JSON.parse(readFileSync(join(repo, 'skills/artifacts.json')));
   assert.ok(artifacts['create-worker'].some(item => item.src === 'ai-memory/scripts/create-marker.sh'
     && item.dest === item.src));
