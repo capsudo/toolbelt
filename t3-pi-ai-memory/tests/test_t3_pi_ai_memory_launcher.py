@@ -12,7 +12,6 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 LAUNCHER = HERE.parent / 'check-capture-scope.py'
-TOKEN_LOADER = HERE.parent / 'load-ai-memory-token.sh'
 TOKEN = 'fixture-token-not-for-logs'
 MEMORY_TOKEN = 'fixture-ai-memory-credential'
 MARKER_NAME = '.ai-memory.toml'
@@ -73,12 +72,6 @@ class LauncherTest(unittest.TestCase):
         self.cwd = self.home / 'different-folder' / 'nested'
         self.cwd.mkdir(parents=True)
         self.marker = self.cwd / MARKER_NAME
-        token_path = os.getenv('T3_PI_AI_MEMORY_TEST_TOKEN_FILE') if os.getenv('T3_PI_AI_MEMORY_TEST_BIN') else None
-        self.token_file = Path(token_path) if token_path else root / 'credential directory' / 'client-token'
-        self.token_file.parent.mkdir(parents=True, exist_ok=True)
-        with self.token_file.open('x') as token_file:
-            self.addCleanup(self.token_file.unlink, missing_ok=True)
-            token_file.write(MEMORY_TOKEN + '\n')
         self.fake_pi = root / "pi target's executable"
         self.fake_pi.write_text(f'#!{sys.executable}\n' + (HERE / 'fake-pi.py').read_text())
         self.fake_pi.chmod(0o700)
@@ -95,7 +88,6 @@ class LauncherTest(unittest.TestCase):
             'AI_MEMORY_AUTO_HANDOFF': '1',
         }
         self.env.pop('AI_MEMORY_AUTH_TOKEN', None)
-        self.env.pop('TOOLBELT_AI_MEMORY_DISABLED', None)
         self.env.pop('PYTHONNOUSERSITE', None)
         self.env.pop('NIX_PYTHONPREFIX', None)
         server = ThreadingHTTPServer(('127.0.0.1', 0), McpHandler)
@@ -114,7 +106,7 @@ class LauncherTest(unittest.TestCase):
         elif binary:
             command = [binary]
         else:
-            command = ['/bin/sh', str(TOKEN_LOADER), str(self.token_file), sys.executable, str(LAUNCHER), str(self.fake_pi)]
+            command = [sys.executable, str(LAUNCHER), str(self.fake_pi)]
         with subprocess.Popen(
             [*command, *ARGS], cwd=self.cwd, env=self.env,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
@@ -149,43 +141,19 @@ class LauncherTest(unittest.TestCase):
         else:
             self.assertEqual(stderr, '')
 
-    def test_loads_configured_client_token_file(self):
+    def test_launcher_does_not_export_client_credentials(self):
+        directory = self.home / '.local/share/ai-memory'
+        directory.mkdir(parents=True)
+        for filename in ('client-token', 'auth-token'):
+            (directory / filename).write_text(MEMORY_TOKEN)
         reply, _ = self.launch()
-        self.assertEqual(reply['auth_token_hash'], hashlib.sha256(MEMORY_TOKEN.encode()).hexdigest())
-        self.assertIsNone(reply['ai_memory_disabled'])
+        self.assertIsNone(reply['auth_token_hash'])
 
-    def test_inherited_token_does_not_require_token_file(self):
-        self.token_file.unlink()
+    def test_inherited_token_passes_through(self):
         self.env['AI_MEMORY_AUTH_TOKEN'] = 'inherited-credential'
         reply, stderr = self.launch()
         self.assertEqual(reply['auth_token_hash'], hashlib.sha256(b'inherited-credential').hexdigest())
-        self.assertIsNone(reply['ai_memory_disabled'])
         self.assertEqual(stderr, '')
-
-    def assert_launch_without_ai_memory(self, reason):
-        reply, stderr = self.launch()
-        self.assertIn(reason, stderr)
-        self.assertIn('ai-memory could not be loaded', stderr)
-        self.assertEqual(reply['ai_memory_disabled'], '1')
-        self.assertIsNone(reply['auth_token_hash'])
-        self.assertEqual(reply['capture_owner'], 't3-pi-ai-memory')
-        self.assertEqual(reply['auto_handoff'], '0')
-        self.assertFalse(self.marker.exists())
-        self.assertEqual(self.requests, [])
-
-    def test_missing_token_file_warns_and_starts_pi_without_ai_memory(self):
-        self.token_file.unlink()
-        self.assert_launch_without_ai_memory('cannot read ai-memory token file')
-
-    def test_empty_token_file_warns_and_starts_pi_without_ai_memory(self):
-        self.env['AI_MEMORY_AUTH_TOKEN'] = ''
-        self.token_file.write_text('\n')
-        self.assert_launch_without_ai_memory('empty ai-memory token file')
-
-    @unittest.skipIf(os.geteuid() == 0, 'filesystem permission fixture requires an unprivileged user')
-    def test_unreadable_token_file_warns_and_starts_pi_without_ai_memory(self):
-        self.token_file.chmod(0)
-        self.assert_launch_without_ai_memory('cannot read ai-memory token file')
 
     def test_first_session_cannot_create_or_infer_a_scope(self):
         self.assert_disabled()

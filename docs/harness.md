@@ -45,12 +45,11 @@ Pi setup (config + plugins), shared by workstations and workers.
 
 Set `programs.toolbelt-pi.aiMemoryServerUrl = "https://memory.example.com";` to generate and install the ai-memory extension at `<pi-dir>/extensions/ai-memory-pi.ts`. With the option unset, the extension is not managed by Toolbelt.
 
-> Only the server URL is stored in Nix. The token is read at runtime.
+Additional feature: if no token is available at startup, **ai-memory off** appears in the pi footer<sup>[1]</sup> and no capture hooks or memory tools are registered for that session, cf. [ai-memory-extension.nix](pi/plugins-source/ai-memory-extension.nix).
 
-This module also adds a *guard* to this extension, it checks if `TOOLBELT_AI_MEMORY_DISABLED=1`<sup>[1]</sup> is set, in which case  **ai-memory off** is shown in pi footer / T3 status strip<sup>[2]</sup>  and no ai-memory capture hooks or tools are started for that session.
+> The [client token](memory.md#client-token) is read at runtime. A nonempty `AI_MEMORY_AUTH_TOKEN` takes priority over the file.
 
-[1] set by [T3 pi launcher wrapper](ADE.md#ai-memory-token-loader).<br/>
-[2] the thing above the message box.
+[1] visible in T3 status strip.
 
 ### Model definitions
 

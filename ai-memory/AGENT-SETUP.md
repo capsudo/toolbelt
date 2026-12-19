@@ -74,11 +74,9 @@ Keep `/data` and its native sign-in files across replacements. A Git clone does 
 
 Back up SQLite state with an application-aware procedure, not an uncoordinated copy of live files.
 
-### T3 pi provider migration
+### ai-memory client token
 
-Before replacing an existing worker that uses a different Pi launcher, follow the [shutdown procedure](#stopping-and-restarting-applications). Copy the existing ai-memory client credential to `/data/pi/ai-memory/client-token` with mode `0600`, owned by `node`. Keep the old launcher and its token file until the new worker is running. Do not copy the ai-memory server credential.
-
-> This file stays on `/data` after container replacement.
+Store the client credential in `/data/home/.local/share/ai-memory/auth-token` (mode `0600`, owned by `node`). Keep the server credential in `/data/ai-memory` separate.
 
 ## Shared application state
 

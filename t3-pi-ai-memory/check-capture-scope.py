@@ -74,12 +74,7 @@ def has_project_marker():
 
 def main(pi_launcher, *args):
     project_session = False
-    # skip the lookup after a token-loading failure
-    if (
-        os.getenv("TOOLBELT_AI_MEMORY_DISABLED") != "1"
-        and (url := os.getenv("T3_MCP_URL"))
-        and (token := os.getenv("T3_MCP_BEARER_TOKEN"))
-    ):
+    if (url := os.getenv("T3_MCP_URL")) and (token := os.getenv("T3_MCP_BEARER_TOKEN")):
         try:
             # report failed checks without printing MCP responses or credentials
             logging.disable(logging.CRITICAL)

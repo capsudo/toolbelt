@@ -50,10 +50,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       --server-url ${lib.escapeShellArg serverUrl} \
       --config-file "$PWD/generated/index.ts"
 
-    # register only the status hook before returning, so no fallback credentials are tried
+    # use the native token lookup before starting the MCP bridge or registering capture hooks
     entry='export default function AiMemoryExtension(pi: any): void {'
     substituteInPlace generated/index.ts --replace-fail "$entry" "$entry"'
-      if (process.env.TOOLBELT_AI_MEMORY_DISABLED === "1") {
+      if (!resolveToken()) {
         pi.on("session_start", (_event: unknown, ctx: any) => {
           ctx.ui.setStatus("ai-memory", "ai-memory off");
         });

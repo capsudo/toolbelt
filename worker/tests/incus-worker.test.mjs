@@ -88,7 +88,7 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.doesNotMatch(nixos, /\/home\/worker\/workspace/);
   assert.doesNotMatch(nixos, /home-manager|toolbelt-pi|t3-server/);
 
-  assert.ok(hm.includes('clientTokenFile = "${config.xdg.dataHome}/ai-memory/client-token";'));
+  assert.doesNotMatch(hm, /clientTokenFile|AI_MEMORY_AUTH_TOKEN/);
   assert.match(hm, /upstreamT3Server/);
   assert.match(hm, /llm-agents\.packages\.\$\{pkgs\.stdenv\.hostPlatform\.system\}\.pi/);
   assert.doesNotMatch(hm, /pkgs\.pi-coding-agent/);

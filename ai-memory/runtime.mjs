@@ -19,11 +19,17 @@ export function defaultSettings() {
   };
 }
 
+// keep the server bearer and data directory out of client credential lookup
+export function clientEnvironment(env = process.env) {
+  const { AI_MEMORY_DATA_DIR, AI_MEMORY_AUTH_TOKEN, ...client } = env;
+  return client;
+}
+
 // redirect child output to an owner-only file because startup output can contain pairing links or other application credentials.
-export function startService(name, command, logDirectory) {
+export function startService(name, command, logDirectory, env = process.env) {
   const logPath = join(logDirectory, `${name}.log`);
   const descriptor = openSync(logPath, 'a', 0o600);
-  const child = spawn(command[0], command.slice(1), { stdio: ['ignore', descriptor, descriptor] });
+  const child = spawn(command[0], command.slice(1), { env, stdio: ['ignore', descriptor, descriptor] });
   closeSync(descriptor);
   const closed = new Promise((resolve, reject) => {
     child.once('error', reject);
@@ -47,8 +53,8 @@ export async function stopService(service, timeoutMilliseconds = 10000) {
   }
 }
 
-async function runPrivate(name, command, logDirectory) {
-  const service = startService(name, command, logDirectory);
+async function runPrivate(name, command, logDirectory, env = process.env) {
+  const service = startService(name, command, logDirectory, env);
   const timer = setTimeout(() => { service.child.kill('SIGKILL'); }, 60000);
   try {
     const result = await service.closed;
@@ -80,7 +86,7 @@ async function waitForHttp(url) {
 // send inspection commands only; no prompt is sent, so this check cannot perform a model inference.
 async function inspectPi(logDirectory) {
   const descriptor = openSync(join(logDirectory, 'pi-rpc.log'), 'a', 0o600);
-  const child = spawn('pi', ['--mode', 'rpc', '--no-session'], { stdio: ['pipe', 'pipe', descriptor] });
+  const child = spawn('pi', ['--mode', 'rpc', '--no-session'], { env: clientEnvironment(), stdio: ['pipe', 'pipe', descriptor] });
   closeSync(descriptor);
   let buffer = '';
   const replies = new Map();
@@ -248,7 +254,7 @@ async function main() {
     // install the official Pi client extension once, retaining an existing installation and its configuration.
     const extensionPath = '/data/pi/extensions/ai-memory-pi.ts';
     if (!existsSync(extensionPath)) {
-      await runPrivate('memory-pi-install', ['ai-memory', 'install-hooks', '--agent', 'pi', '--apply'], logDirectory);
+      await runPrivate('memory-pi-install', ['ai-memory', 'install-hooks', '--agent', 'pi', '--apply'], logDirectory, clientEnvironment());
     }
     assert.ok(existsSync(extensionPath), 'ai-memory must install the generated Pi extension');
 
@@ -266,7 +272,7 @@ async function main() {
     await runPrivate('memory-status', ['ai-memory', 'status'], logDirectory);
     emit('memory-ready', { bind: '127.0.0.1:49374' });
 
-    const t3 = startService('t3', ['t3', 'serve', '--host', '127.0.0.1', '--port', '3773', '--base-dir', '/data/t3', '--no-browser', '--lan'], logDirectory);
+    const t3 = startService('t3', ['t3', 'serve', '--host', '127.0.0.1', '--port', '3773', '--base-dir', '/data/t3', '--no-browser', '--lan'], logDirectory, clientEnvironment());
     services.push(t3);
 
     // configure memory's private tailnet connection separately; the controller waits for login and retries tailscaled without restarting the application services.

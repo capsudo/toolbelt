@@ -32,7 +32,7 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.ok(skill.includes('/PROJECT/.ai-memory.toml'));
   assert.match(skill, /workspace `default`.*project `PROJECT`/);
   assert.match(skill, /ai-memory client token \(API\).*account `cap`/);
-  assert.ok(skill.includes('~/.local/share/ai-memory/client-token'));
+  assert.ok(skill.includes('~/.local/share/ai-memory/auth-token'));
   assert.ok(artifacts['create-worker'].some(item => item.dest === 'scripts/worker-memory.py'));
   assert.ok(skill.includes('scripts/provision-worker.sh PROJECT --repo OWNER/REPO --host <hub-host>'));
   assert.match(skill, /private key stays in the worker/);

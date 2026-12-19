@@ -56,7 +56,6 @@
 
   programs.toolbelt-t3-pi-ai-memory = {
     enable = true;
-    clientTokenFile = "${config.xdg.dataHome}/ai-memory/client-token";
     piPath = "${config.home.profileDirectory}/bin/pi";
   };
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { defaultSettings } from '../runtime.mjs';
+import { clientEnvironment, defaultSettings } from '../runtime.mjs';
 
 const source = readFileSync(new URL('../runtime.mjs', import.meta.url), 'utf8');
 
@@ -61,4 +61,11 @@ test('initial T3 settings enable only Pi and disable automatic thread continuati
     providerInstances: { pi: { driver: 'pi', enabled: true } },
   });
   assert.match(source, /spawn\('pi', \['--mode', 'rpc', '--no-session'\]/);
+});
+
+test('clients in the combined container do not inherit server credentials or its data directory', () => {
+  const env = { HOME: '/data/home', AI_MEMORY_AUTH_TOKEN: 'server-only', AI_MEMORY_DATA_DIR: '/data/ai-memory' };
+  assert.deepEqual(clientEnvironment(env), { HOME: '/data/home' });
+  assert.equal(env.AI_MEMORY_DATA_DIR, '/data/ai-memory');
+  assert.equal(env.AI_MEMORY_AUTH_TOKEN, 'server-only');
 });

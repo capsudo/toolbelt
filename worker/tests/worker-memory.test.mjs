@@ -65,7 +65,7 @@ if [[ -n "$FAIL_INSTALL" && ! -t 0 ]]; then
 fi
 exec "$@"
 `, { mode: 0o755 });
-  const file = (name = 'demo') => join(home, `${name}-worker/.local/share/ai-memory/client-token`);
+  const file = (name = 'demo') => join(home, `${name}-worker/.local/share/ai-memory/auth-token`);
   async function run(action = 'ensure', name = 'demo', failInstall = false) {
     const source = readFileSync(new URL('../worker-memory.py', import.meta.url));
     const child = spawn('python3', ['-I', '-', action, `${name}-worker`], {

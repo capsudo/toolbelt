@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -24,10 +24,22 @@ function setEnv(t, key, value) {
   }
 }
 
-for (const disabled of [true, false]) {
-  test(disabled ? 'missing-token session shows status without starting ai-memory' : 'normal session uses the configured URL and runtime token', { skip }, async t => {
-    setEnv(t, 'TOOLBELT_AI_MEMORY_DISABLED', disabled ? '1' : undefined);
-    setEnv(t, 'AI_MEMORY_AUTH_TOKEN', 'fixture-runtime-token');
+for (const source of ['missing', 'blank', 'file', 'xdg', 'override', 'environment']) {
+  test('pi credential lookup: ' + source, { skip }, async t => {
+    const home = mkdtempSync(join(tmpdir(), 'toolbelt-token-'));
+    t.after(() => rmSync(home, { force: true, recursive: true }));
+    const xdg = source === 'xdg' ? join(home, 'custom') : undefined;
+    const override = source === 'override' ? join(home, 'data') : undefined;
+    setEnv(t, 'HOME', home);
+    setEnv(t, 'XDG_DATA_HOME', xdg);
+    setEnv(t, 'AI_MEMORY_DATA_DIR', override);
+    setEnv(t, 'AI_MEMORY_AUTH_TOKEN', source === 'environment' ? 'env-token' : undefined);
+    const dir = override ?? join(xdg ?? join(home, '.local/share'), 'ai-memory');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'client-token'), 'not-a-fallback', { mode: 0o600 });
+    if (source !== 'missing') {
+      writeFileSync(join(dir, 'auth-token'), source === 'blank' ? '  \n' : 'file-token\n', { mode: 0o600 });
+    }
     const requests = [];
     t.mock.method(globalThis, 'fetch', async (url, options) => {
       requests.push({ url: String(url), headers: new Headers(options.headers) });
@@ -38,7 +50,7 @@ for (const disabled of [true, false]) {
     const tools = [];
     activate({ on: (event, handler) => hooks.set(event, handler), registerTool: tool => tools.push(tool) });
 
-    if (disabled) {
+    if (source === 'missing' || source === 'blank') {
       assert.deepEqual([...hooks.keys()], ['session_start']);
       const statuses = new Map();
       await hooks.get('session_start')({}, { ui: { setStatus: (key, text) => statuses.set(key, text) } });
@@ -52,7 +64,7 @@ for (const disabled of [true, false]) {
       const expectedUrl = new URL(serverUrl.endsWith('/mcp') ? serverUrl : `${serverUrl}/mcp`);
       const requestUrl = new URL(requests[0].url);
       assert.equal(requestUrl.origin + requestUrl.pathname, expectedUrl.origin + expectedUrl.pathname);
-      assert.equal(requests[0].headers.get('authorization'), 'Bearer fixture-runtime-token');
+      assert.equal(requests[0].headers.get('authorization'), source === 'environment' ? 'Bearer env-token' : 'Bearer file-token');
     }
   });
 }
@@ -61,7 +73,6 @@ test('direct pi skips automatic capture and handoff outside marked projects', { 
   const cwd = mkdtempSync(join(tmpdir(), 'toolbelt-unmarked-'));
   t.after(() => rmSync(cwd, { force: true, recursive: true }));
   setEnv(t, 'HOME', cwd);
-  setEnv(t, 'TOOLBELT_AI_MEMORY_DISABLED', undefined);
   setEnv(t, 'AI_MEMORY_CAPTURE_OWNER', undefined);
   setEnv(t, 'AI_MEMORY_AUTH_TOKEN', 'fixture-runtime-token');
   const requests = [];

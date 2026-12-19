@@ -85,7 +85,7 @@ class Admin:
 WORKER_SHELL = '''
 export PATH=/run/current-system/sw/bin:$PATH
 directory="$HOME/.local/share/ai-memory"
-file="$directory/client-token"
+file="$directory/auth-token"
 '''
 PROBE = '''
 if [ -L "$file" ]; then exit 1; fi
@@ -101,7 +101,7 @@ fi
 INSTALL = '''
 umask 077
 mkdir -p "$directory"
-tmp=$(mktemp "$directory/.client-token.XXXXXX")
+tmp=$(mktemp "$directory/.auth-token.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 IFS= read -r token
 printf '%s\\n' "$token" > "$tmp"
@@ -147,7 +147,7 @@ def ensure(admin, container, record):
                 }, output)
             worker(container, INSTALL, data)
         except (OSError, subprocess.SubprocessError):
-            print('could not install client-token; revoking the new ai-memory key', file=sys.stderr)
+            print('could not install auth-token; revoking the new ai-memory key', file=sys.stderr)
             admin.revoke(key_id)
             record.unlink(missing_ok=True)
             raise

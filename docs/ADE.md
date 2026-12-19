@@ -34,22 +34,9 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
 
 ## Pi launcher wrapper
 
-[`toolbelt.t3-pi-ai-memory` HM module](../t3-pi-ai-memory/module.nix) provides a pi launcher at `$HOME/.local/bin/t3-pi-ai-memory` that read `ai-memory` client token and exports it as `AI_MEMORY_AUTH_TOKEN` before starting pi:
+[`toolbelt.t3-pi-ai-memory` HM module](../t3-pi-ai-memory/module.nix) provides a pi launcher at `$HOME/.local/bin/t3-pi-ai-memory` that [checks](../t3-pi-ai-memory/check-capture-scope.py) if the [marker](memory.md#project-marker) is missing/invalid or if current T3 thread has **No project**, in which case `ai-memory` automatic capture and handoff are disabled.
 
-### `ai-memory` token loader
-
-If `clientTokenFile` is provided, [`load-ai-memory-token.sh`](../t3-pi-ai-memory/load-ai-memory-token.sh) checks if `AI_MEMORY_AUTH_TOKEN` is unset or empty. If it is, it reads the file at `clientTokenFile` path and exports `AI_MEMORY_AUTH_TOKEN` env var with its value.
-
-> If no token is inherited and none can be read from the configured file, pi is still started but with `TOOLBELT_AI_MEMORY_DISABLED=1`<sup>[1]</sup> and a warning is shown<sup>[2]</sup>.
-
-[1] This is a signal to ai-memory extension which by default tries a different credential on its own.<br/>
-&ensp;&ensp;&ensp;[ai-memory-extension from `toolbelt.pi`](harness.md#ai-memory-extension) checks this flag before trying any credential.<br/>
-[2] warning written to standard error.(`stderr`)<br/>
-&ensp;&ensp;&ensp;[ai-memory-extension from `toolbelt.pi`](harness.md#ai-memory-extension) adds a message **ai-memory off** in pi footer / T3 status strip.
-
-### `ai-memory` capture
-
-Automatic capture and handoff are disabled if the [marker](ai-memory.md#project-marker) is missing or invalid, if current T3 thread has **No project**, or if the [check](../t3-pi-ai-memory/check-capture-scope.py) fails.
+> Nothing is shown in this case in pi footer / T3 status bar.
 
 ## Enable
 
@@ -79,8 +66,6 @@ imports = [ inputs.toolbelt.pi inputs.toolbelt.t3-pi-ai-memory ];
 
 programs.toolbelt-t3-pi-ai-memory = {
   enable = true;
-  # `clientTokenFile` = the path where ai-memory client token is located
-  clientTokenFile = "${config.xdg.dataHome}/ai-memory/client-token";
   # `piPath` = path of pi agent binary
   piPath = "${config.home.profileDirectory}/bin/pi";
 };

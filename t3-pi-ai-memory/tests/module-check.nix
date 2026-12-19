@@ -6,12 +6,12 @@ let
     system = "x86_64-linux";
     config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "antigravity-cli";
   };
-  worker = ((import ../../worker/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt; }).homeConfigurations.worker.config;
+  worker = ((import ../../ai-memory/hm/flake.nix).outputs { inherit nixpkgs home-manager toolbelt; }).homeConfigurations.worker.config;
   workerT3Servers = builtins.filter (pkg: pkgs.lib.getName pkg == "t3code-unwrapped") worker.home.packages;
   fixturePi = pkgs.writeShellScriptBin "pi" ''
     exec ${pkgs.python3.interpreter} ${./fake-pi.py} "$@"
   '';
-  evaluateWorkstation = enable: clientTokenFile: (home-manager.lib.homeManagerConfiguration {
+  evaluateWorkstation = enable: (home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
     modules = [
       toolbelt.t3-pi-ai-memory
@@ -25,7 +25,6 @@ let
         };
         programs.toolbelt-t3-pi-ai-memory = lib.optionalAttrs enable {
           enable = true;
-          inherit clientTokenFile;
           piPath = "${config.home.profileDirectory}/bin/pi";
         };
       })
@@ -45,9 +44,8 @@ let
       }
     ];
   }).config;
-  workstationEnabled = evaluateWorkstation true "/home/fixture/.local/share/ai-memory/client-token";
-  workstationWithoutLoader = evaluateWorkstation true null;
-  workstationDisabled = evaluateWorkstation false null;
+  workstationEnabled = evaluateWorkstation true;
+  workstationDisabled = evaluateWorkstation false;
   launcherFile = ".local/bin/t3-pi-ai-memory";
   workerT3Settings = builtins.fromJSON worker.home.file.".config/toolbelt/t3-settings.json".text;
   workstationT3Settings = workstationEnabled.programs.toolbelt-t3.settings;
@@ -69,8 +67,6 @@ assert (builtins.head workerT3Servers).version == "0.1.15";
 assert !worker.programs.t3code.enable;
 assert builtins.elem pkgs.pi-coding-agent worker.home.packages;
 assert builtins.elem pkgs.antigravity-cli worker.home.packages;
-assert worker.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == "/data/pi/ai-memory/client-token";
-assert workstationWithoutLoader.programs.toolbelt-t3-pi-ai-memory.clientTokenFile == null;
 assert worker.programs.toolbelt-t3-pi-ai-memory.piPath == "/data/home/.nix-profile/bin/pi";
 assert worker.programs.toolbelt-t3-pi-ai-memory.launcherPath == "/data/home/${launcherFile}";
 assert workstationEnabled.programs.toolbelt-t3-pi-ai-memory.launcherPath == "/home/fixture/${launcherFile}";
@@ -86,7 +82,6 @@ assert t3Only.programs.toolbelt-t3.settings.providerInstances.antigravity.config
 {
   workerLauncher = worker.home.file.${launcherFile}.source;
   workstationLauncher = workstationEnabled.home.file.${launcherFile}.source;
-  captureOnlyLauncher = workstationWithoutLoader.home.file.${launcherFile}.source;
   directPi = fixturePi;
   python = pkgs.python3;
   versions = {
