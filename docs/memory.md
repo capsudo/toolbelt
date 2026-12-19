@@ -9,13 +9,13 @@ System serving/receiving *memories* to/from clients.
 | **[Storage](#storage)** | Database + files server to save agent memories and <ins>session history</ins>. | ✅<sup>[2]</sup> | No |
 | **Activity capture** | | | |
 | Event logging | Automatic recording of <ins>session history</ins> and hook events<sup>[3]</sup> | ✅<sup>[2]</sup> | No |
-| <ins>Session summaries</ins> | One [summary per session](#consolidation), generated from logged events | ✅<sup>[4]</sup> | GPT‑6.1&nbsp;Sol<sup>[5]</sup> |
+| <ins>Session summaries</ins> | One [summary per session](#consolidation), generated from logged events | ✅<sup>[4]</sup> | GPT‑6.3&nbsp;Astra<sup>[5]</sup> |
 | **[Knowledge capture](#knowledge-capture)** | | | |
 | Manual recording | Saving information on explicit request | ✅<sup>[2]</sup> | No |
-| Session review | Learning from previous work on a project | ✅<sup>[6]</sup> | GPT‑6.1&nbsp;Sol<sup>[7]</sup> |
-| Preference detection | Identifying personal habits and conventions across projects | ✅<sup>[8]</sup> | GPT‑6.1&nbsp;Sol<sup>[9]</sup> |
+| Session review | Learning from previous work on a project | ✅<sup>[6]</sup> | GPT‑6.3&nbsp;Astra<sup>[7]</sup> |
+| Preference detection | Identifying personal habits and conventions across projects | ✅<sup>[8]</sup> | GPT‑6.3&nbsp;Astra<sup>[9]</sup> |
 | **[Consolidation](#consolidation)** | | | |
-| Multi-page consolidation | Extraction of decisions, concepts and pitfalls from <ins>session history</ins> | On request | GPT‑6.1&nbsp;Sol<sup>[5]</sup> |
+| Multi-page consolidation | Extraction of decisions, concepts and pitfalls from <ins>session history</ins> | On request | GPT‑6.3&nbsp;Astra<sup>[5]</sup> |
 | Duplicate consolidation | Merging of near-duplicate session pages | ❌<sup>[10]</sup> | No |
 | Dreaming | Synthesis of similar, rarely used pages into a single summary | ❌<sup>[10]</sup> | Not set up |
 | **Cleanup**<sup>[11]</sup> | | | |
@@ -33,14 +33,14 @@ System serving/receiving *memories* to/from clients.
 [6] Enabled by [`AUTO_IMPROVE__SCHEDULER__ENABLED`](../ai-memory/Dockerfile#L77). [Admin approval](../ai-memory/Dockerfile#L76) required for each proposal in the ai-memory web UI (`/web/pending`).<br/>
 [7] [`LLM__AUTO_IMPROVE__PROVIDER`](../ai-memory/Dockerfile#L78) + [`LLM__AUTO_IMPROVE__MODEL`](../ai-memory/Dockerfile#L79).<br/>
 [8] Enabled by `profile.enabled` in `config.toml`.<br/>
-[9] `profile.llm` + `llm.profile.provider` + `llm.profile.model` in `config.toml`. If the LLM is unavailable, <ins>preferences</ins> are identified and merged using predefined rules.<br/>
-[10] Similarity is measured using page embeddings, disabled by [`EMBEDDING_PROVIDER=none`](../ai-memory/Dockerfile#L82).<br/>
+[9] `profile.llm` in `config.toml` + [`LLM__PROFILE__PROVIDER`](../ai-memory/Dockerfile#L80) + [`LLM__PROFILE__MODEL`](../ai-memory/Dockerfile#L81). If the LLM is unavailable, <ins>preferences</ins> are identified and merged using predefined rules.<br/>
+[10] Similarity is measured using page embeddings, disabled by [`EMBEDDING_PROVIDER=none`](../ai-memory/Dockerfile#L84).<br/>
 [11] All cleanup tasks run daily.<br/>
 [12] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
 [13] Page history is deleted from SQLite 180 days after removal by decay.<br/>
 [14] An explicit `expires_at` date applies even to pinned pages.<br/>
-[15] Retention: 60 days ([`DECAY__OBSERVATION_RETENTION_DAYS`](../ai-memory/Dockerfile#L80)).<br/>
-[16] Retention: 3 full months ([`DECAY__LEDGER_RETENTION_MONTHS`](../ai-memory/Dockerfile#L81)). One file per month: `log-YYYY-MM.md`. Retention starts at the end of the month (UTC).
+[15] Retention: 60 days ([`DECAY__OBSERVATION_RETENTION_DAYS`](../ai-memory/Dockerfile#L82)).<br/>
+[16] Retention: 3 full months ([`DECAY__LEDGER_RETENTION_MONTHS`](../ai-memory/Dockerfile#L83)). One file per month: `log-YYYY-MM.md`. Retention starts at the end of the month (UTC).
 
 ## Storage
 

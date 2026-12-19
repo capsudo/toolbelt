@@ -25,15 +25,20 @@ const env = dockerfile.replace(/\\\n\s*/g, ' ').split('\n').filter(line => line.
 test('ai-memory queues session summaries at session end with a dedicated consolidation model', () => {
   assert.match(env, /\bAI_MEMORY_CONSOLIDATE_ON_SESSION_END=true(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_LLM__CONSOLIDATION__PROVIDER=openai-oauth(?:\s|$)/);
-  assert.match(env, /\bAI_MEMORY_LLM__CONSOLIDATION__MODEL=gpt-6\.1-sol(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_LLM__CONSOLIDATION__MODEL=gpt-6\.3-astra(?:\s|$)/);
 });
 
 test('ai-memory schedules project reviews and requires approval before applying proposals', () => {
   assert.match(env, /\bAI_MEMORY_AUTO_IMPROVE__REQUIRE_APPROVAL=true(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_AUTO_IMPROVE__SCHEDULER__ENABLED=true(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_LLM__AUTO_IMPROVE__PROVIDER=openai-oauth(?:\s|$)/);
-  assert.match(env, /\bAI_MEMORY_LLM__AUTO_IMPROVE__MODEL=gpt-6\.1-sol(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_LLM__AUTO_IMPROVE__MODEL=gpt-6\.3-astra(?:\s|$)/);
   assert.doesNotMatch(env, /\bAI_MEMORY_LLM_PROVIDER=/);
+});
+
+test('ai-memory uses Astra via ChatGPT OAuth for preference detection', () => {
+  assert.match(env, /\bAI_MEMORY_LLM__PROFILE__PROVIDER=openai-oauth(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_LLM__PROFILE__MODEL=gpt-6\.3-astra(?:\s|$)/);
 });
 
 test('ai-memory image sets the cross-project preference threshold and retention periods', () => {
