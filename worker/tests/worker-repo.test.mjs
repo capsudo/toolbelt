@@ -184,7 +184,8 @@ test('provision-worker.sh clones --repo over stdin before registering T3 project
   const addCallIndex = withRepo.calls.findIndex(c => c.remoteCmd.includes('t3 project add'));
   assert.ok(repoCallIndex >= 0, 'expected SSH call cloning or verifying --repo');
   const markerIndex = withRepo.calls.findIndex(c => c.stdin.includes('.ai-memory.toml'));
-  assert.ok(markerIndex > repoCallIndex && markerIndex < addCallIndex, 'expected marker setup between clone and T3 registration');
+  assert.ok(addCallIndex > repoCallIndex, 'expected T3 registration after clone');
+  assert.ok(markerIndex > addCallIndex, 'expected marker setup after T3 registration');
   assert.match(withRepo.calls[markerIndex].remoteCmd, /--cwd '\/toolbelt'.*'toolbelt'$/);
 
   const repoCall = withRepo.calls[repoCallIndex];

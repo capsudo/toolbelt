@@ -49,6 +49,7 @@ test('create-worker step numbers match the progress messages in provision-worker
   const messages = script.match(/^print_provision_step /gm);
   assert.deepEqual(numbers, messages.map((_, index) => index + 1));
 
+  assert.match(steps, /Register .* in `T3`\.[\s\S]*\.ai-memory\.toml/);
   const substeps = ['7.a', '7.b', '7.c', '7.d', '7.e'];
   assert.deepEqual([...steps.matchAll(/^   - \*\*(7\.[a-z])\*\*/gm)].map(match => match[1]), substeps);
   assert.deepEqual([...script.matchAll(/^ *# step (7\.[a-z]):/gm)].map(match => match[1]), substeps);

@@ -396,17 +396,17 @@ else
   printf '  Repository setup skipped (no --repo)\n' >&2
 fi
 
-# step 7.c: create the ai-memory marker even when credential sync is disabled
-create_worker_memory_marker
-
-# step 7.d: create or reuse a separate ai-memory API token for this worker
+# step 7.c: create or reuse a separate ai-memory API token for this worker
 if [[ "$sync_auth" == true ]]; then
   # run worker-memory.py on the hub so only the worker token, not the admin token, is sent to the container
   ssh_hub_stdin "python3 -I - ensure '${container_name}'" < "${script_directory}/worker-memory.py"
 fi
 
-# step 7.e: register the project in T3 after preparing its directory and ai-memory settings
+# step 7.d: register the project in T3 before creating the ai-memory marker
 register_worker_t3_project
+
+# step 7.e: create the ai-memory marker even when credential sync is disabled
+create_worker_memory_marker
 
 # step 8/9: warm up T3 HTTPS endpoint and back up /var/lib/tailscale/certs to the hub.
 print_provision_step "Wait for T3 HTTPS at https://${tailscale_fqdn}"

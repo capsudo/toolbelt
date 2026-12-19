@@ -299,6 +299,7 @@ test('provision-worker.sh registers the worker T3 project idempotently and fails
     mockProjectAddMode: 'exists',
   });
   assert.equal(existing.status, 0, existing.stderr);
+  assert.ok(existing.calls.some(c => c.stdin.includes('.ai-memory.toml')));
   assert.match(existing.stdout, /^pairing: https:\/\/demo-worker\.tailnet\.ts\.net\/pair\?token=demo-pair$/m);
 
   const failed = runProvisionWithMocks(t, {
@@ -308,6 +309,7 @@ test('provision-worker.sh registers the worker T3 project idempotently and fails
   assert.notEqual(failed.status, 0);
   assert.match(failed.stderr, /failed to register T3 project demo in demo-worker/);
   assert.match(failed.stderr, /simulated project add failure/);
+  assert.equal(failed.calls.some(c => c.stdin.includes('.ai-memory.toml')), false);
 });
 
 test('provision-worker.sh sets PRETTY_HOSTNAME in /etc/machine-info and restarts t3-server only when it changes', t => {

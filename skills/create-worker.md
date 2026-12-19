@@ -57,9 +57,9 @@ scripts/provision-worker.sh \
 7. Prepare the repository and register the `T3` project:
    - **7.a** For github repos, generate an SSH deploy key on the worker<sup>[1]</sup> and register it from the workstation<sup>[2]</sup> unless `--no-deploy-key` is set.
    - **7.b** With `--repo`, clone into `/PROJECT`, [attach a repository later](#attach-a-repository-later) or verify the existing origin.
-   - **7.c** If `/PROJECT/.ai-memory.toml` is missing, create it with workspace `default` and project `PROJECT`.
-   - **7.d** Create or reuse the ai-memory client token (API) labeled `PROJECT-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
-   - **7.e** Register `/PROJECT` in `T3`.
+   - **7.c** Create or reuse the ai-memory client token (API) labeled `PROJECT-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
+   - **7.d** Register `/PROJECT` in `T3`.
+   - **7.e** If `/PROJECT/.ai-memory.toml` is missing, create it with workspace `default` and project `PROJECT`.
 8. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub (`--no-cert-cache` to skip).
 9. Mint a one-time `T3` pairing link, pin host keys in `~/.ssh/known_hosts`, write `~/.ssh/config.d/PROJECT-worker.conf` (`--no-ssh-config` to skip), add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust (`--no-vscode-trust` to skip), and print or open the links.
 
