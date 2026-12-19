@@ -6,36 +6,41 @@ System serving/receiving *memories* to/from clients.
 
 | Component | Description | Enabled | LLM<sup>[1]</sup> |
 | --- | --- | :---: | --- |
-| **[Storage](#storage)** | Database + files server to save agent memories and session history. | ✅ | No |
+| **[Storage](#storage)** | Database + files server to save agent memories and session history. | ✅<sup>[2]</sup> | No |
 | **Activity capture** | | | |
-| Event logging | Automatic recording of session history and hook events | ✅ | No |
-| Session summaries | One activity report per session, generated from logged events | ✅ | No |
+| Event logging | Automatic recording of session history and hook events<sup>[3]</sup> | ✅<sup>[2]</sup> | No |
+| Session summaries | One [summary per session](#consolidation), generated from logged events | ✅<sup>[4]</sup> | GPT‑6.1&nbsp;Sol<sup>[5]</sup> |
 | **[Knowledge capture](#knowledge-capture)** | | | |
-| Manual recording | Saving information on explicit request | ✅ | No |
-| Session review | Learning from previous work on a project | ✅<sup>[2]</sup> | GPT‑6.1&nbsp;Sol<sup>[3]</sup> |
-| Preference detection | Identifying personal habits and conventions across projects | ✅ | GPT‑6.1&nbsp;Sol<sup>[3]</sup><sup>[4]</sup> |
+| Manual recording | Saving information on explicit request | ✅<sup>[2]</sup> | No |
+| Session review | Learning from previous work on a project | ✅<sup>[6]</sup> | GPT‑6.1&nbsp;Sol<sup>[7]</sup> |
+| Preference detection | Identifying personal habits and conventions across projects | ✅<sup>[8]</sup> | GPT‑6.1&nbsp;Sol<sup>[9]</sup> |
 | **[Consolidation](#consolidation)** | | | |
-| Detailed consolidation | Extraction of decisions, concepts and pitfalls from session history | ❌ | Not set up |
-| Duplicate consolidation | Merging of near-duplicate session pages<sup>[5]</sup> | ❌ | No |
-| Dreaming | Synthesis of similar, rarely used pages into a single summary | ❌ | Not set up |
-| **Cleanup**<sup>[6]</sup> | | | |
-| Memory decay | Removal of session pages with a retention score below the threshold<sup>[7]</sup> | ✅ | No |
-| Permanent deletion | Deletion of page history after removal by decay<sup>[8]</sup> | ✅ | No |
-| Expiration | Deletion of pages past their expiration date<sup>[9]</sup> | ✅ | No |
-| Raw events | Deletion of old session events if the session summary still exists<sup>[10]</sup> | ✅ | No |
-| Log file | Deletion of old monthly hook logs<sup>[10]</sup><sup>[11]</sup> | ✅ | No |
+| Multi-page consolidation | Extraction of decisions, concepts and pitfalls from session history | On request | GPT‑6.1&nbsp;Sol<sup>[5]</sup> |
+| Duplicate consolidation | Merging of near-duplicate session pages | ❌<sup>[10]</sup> | No |
+| Dreaming | Synthesis of similar, rarely used pages into a single summary | ❌<sup>[10]</sup> | Not set up |
+| **Cleanup**<sup>[11]</sup> | | | |
+| Memory decay | Removal of session pages with a retention score below the threshold<sup>[12]</sup> | ✅<sup>[2]</sup> | No |
+| Permanent deletion | Deletion of page history after removal by decay<sup>[13]</sup> | ✅<sup>[2]</sup> | No |
+| Expiration | Deletion of pages past their expiration date<sup>[14]</sup> | ✅<sup>[2]</sup> | No |
+| Raw events | Deletion of old session events if the session summary still exists | ✅<sup>[15]</sup> | No |
+| Log file | Deletion of old monthly hook logs | ✅<sup>[16]</sup> | No |
 
 [1] `No` = no generative model needed. `Not set up` = no model configured for this feature.<br/>
-[2] Enabled by [`AUTO_IMPROVE`](../ai-memory/Dockerfile). Admin approval required for each proposal in the ai-memory web UI (`/web/pending`).<br/>
-[3] GPT‑6.1 Sol via ChatGPT OAuth.<br/>
-[4] If the LLM is unavailable, preferences are identified and merged using predefined rules.<br/>
-[5] Similarity is measured using page embeddings.<br/>
-[6] All cleanup tasks run daily.<br/>
-[7] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
-[8] Page history is deleted from SQLite 180 days after removal from the wiki.<br/>
-[9] An explicit `expires_at` date applies even to pinned pages.<br/>
-[10] Retention: 60 days for raw events, 3 full months for hook logs.<br/>
-[11] One file per month: `log-YYYY-MM.md`. Retention starts at the end of the month (UTC).
+[2] Enabled by default.<br/>
+[3] Event logging requires [hooks on the client](../ai-memory/runtime.mjs#L249-L253).<br/>
+[4] Consolidation at session end enabled by [`CONSOLIDATE_ON_SESSION_END`](../ai-memory/Dockerfile#L72).<br/>
+[5] [`LLM__CONSOLIDATION__PROVIDER`](../ai-memory/Dockerfile#L73) + [`LLM__CONSOLIDATION__MODEL`](../ai-memory/Dockerfile#L74).<br/>
+[6] Enabled by [`AUTO_IMPROVE__SCHEDULER__ENABLED`](../ai-memory/Dockerfile#L77). [Admin approval](../ai-memory/Dockerfile#L76) required for each proposal in the ai-memory web UI (`/web/pending`).<br/>
+[7] [`LLM__AUTO_IMPROVE__PROVIDER`](../ai-memory/Dockerfile#L78) + [`LLM__AUTO_IMPROVE__MODEL`](../ai-memory/Dockerfile#L79).<br/>
+[8] Enabled by `profile.enabled` in `config.toml`.<br/>
+[9] `profile.llm` + `llm.profile.provider` + `llm.profile.model` in `config.toml`. If the LLM is unavailable, preferences are identified and merged using predefined rules.<br/>
+[10] Similarity is measured using page embeddings, disabled by [`EMBEDDING_PROVIDER=none`](../ai-memory/Dockerfile#L82).<br/>
+[11] All cleanup tasks run daily.<br/>
+[12] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
+[13] Page history is deleted from SQLite 180 days after removal from the wiki.<br/>
+[14] An explicit `expires_at` date applies even to pinned pages.<br/>
+[15] Retention: 60 days ([`DECAY__OBSERVATION_RETENTION_DAYS`](../ai-memory/Dockerfile#L80)).<br/>
+[16] Retention: 3 full months ([`DECAY__LEDGER_RETENTION_MONTHS`](../ai-memory/Dockerfile#L81)). One file per month: `log-YYYY-MM.md`. Retention starts at the end of the month (UTC).
 
 ## Storage
 
@@ -50,9 +55,9 @@ The *scope* determines where the data applies: one project (**project**), all pr
 | Global knowledge | [Knowledge shared across all projects and users](# "Example:&#10;All our production servers run Ubuntu 26.04.") | <code><strong>_global</strong>/&lt;category&gt;/&lt;name&gt;.md</code> |
 | Preferences<sup>[4]</sup> | [Personal habits, conventions and technical choices across projects](# "Example:&#10;I prefer declarative server configuration.") | <code><strong>_profile.&lt;user-id&gt;</strong>/profile/&lt;category&gt;/&lt;name&gt;.md</code> |
 | **Activity** | *Raw or derived data from recorded events* | |
-| Session summaries<sup>[5]</sup> | [Session metadata<sup>[6]</sup>, user prompts, tool call counts, failure details...](# "Example:&#10;Started: 10:00 UTC&#10;Ended: 10:08 UTC&#10;User prompt: Why is the staging server returning 502?&#10;Tool calls: bash (1)&#10;Failures: 0") | <code><strong>&lt;project&gt;</strong>/sessions/&lt;session-id&gt;.md</code> |
+| Session summaries<sup>[5]</sup> | [Summary<sup>[6]</sup> from session metadata<sup>[7]</sup>, user prompts, tool call counts, failure details...](# "Example:&#10;Investigated a 502 error on the staging server. nginx was forwarding requests to port 8000 instead of 8080. Updated the upstream, reloaded nginx and verified that /health returned 200.")| <code><strong>&lt;project&gt;</strong>/sessions/&lt;session-id&gt;.md</code> |
 | Hook logs | [Hook events](# "Example:&#10;10:00 session-start&#10;10:01 user-prompt&#10;10:02 pre-tool-use — check listening ports&#10;10:02 post-tool-use — check listening ports&#10;10:08 session-end") | <code><strong>&lt;project&gt;</strong>/log-YYYY-MM.md</code> |
-| Session history | [prompts, tool calls and result excerpts<sup>[7]</sup>.](# "Example:&#10;Prompt: Why is the staging server returning 502?&#10;Tool call: ss -ltn&#10;Result excerpt: LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*") | table<sup>[1]</sup> `observations` (scope = **project**) |
+| Session history | [prompts, tool calls and result excerpts<sup>[8]</sup>.](# "Example:&#10;Prompt: Why is the staging server returning 502?&#10;Tool call: ss -ltn&#10;Result excerpt: LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*") | table<sup>[1]</sup> `observations` (scope = **project**) |
 
 
 > The distinction between **Knowledge** and **Activity** is whether the information has undergone *semantic selection*.
@@ -62,8 +67,9 @@ The *scope* determines where the data applies: one project (**project**), all pr
 [3] intended for future use.<br/>
 [4] Preferences are shared across projects for the same user, not across users.<br/>
 [5] Derived.<br/>
-[6] ID, timestamps, observation count.<br/>
-[7] grouped by session ID, separate from the wiki summaries.
+[6] LLM written.<br/>
+[7] ID, timestamps, observation count.<br/>
+[8] grouped by session ID, separate from the wiki summaries.
 
 
 ## Knowledge capture
@@ -128,11 +134,12 @@ For a promoted, merged, or project-only rule, open the destination and verify it
 
 Transform recorded events into structured knowledge or summaries.
 
-| Component | [Default frequency](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/docs/ARCHITECTURE.md) |
-| --- | --- |
-| Detailed consolidation | On context compaction |
-| Duplicate consolidation | Daily |
-| Dreaming | Hourly when idle |
+| Component | Description | [Frequency](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/docs/ARCHITECTURE.md) |
+| --- | --- | --- |
+| Single-page consolidation | Improved LLM-written *session summary* instead of the default list of prompts, tool call counts and failures | On context compaction and session end |
+| Multi-page consolidation | *Session summary* plus separate knowledge pages for decisions, concepts and pitfalls | On request (`memory_consolidate` with `multi_page=true`) |
+| Duplicate consolidation | Merging of near-duplicate session pages | Daily |
+| Dreaming | Synthesis of similar, rarely used pages into a single summary | Hourly when idle |
 
 ## Retrieval
 

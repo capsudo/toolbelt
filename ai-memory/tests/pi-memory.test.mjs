@@ -22,6 +22,12 @@ test('startup inspection sends no prompt', () => {
 const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
 const env = dockerfile.replace(/\\\n\s*/g, ' ').split('\n').filter(line => line.startsWith('ENV ')).join(' ');
 
+test('ai-memory queues session summaries at session end with a dedicated consolidation model', () => {
+  assert.match(env, /\bAI_MEMORY_CONSOLIDATE_ON_SESSION_END=true(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_LLM__CONSOLIDATION__PROVIDER=openai-oauth(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_LLM__CONSOLIDATION__MODEL=gpt-6\.1-sol(?:\s|$)/);
+});
+
 test('ai-memory schedules project reviews and requires approval before applying proposals', () => {
   assert.match(env, /\bAI_MEMORY_AUTO_IMPROVE__REQUIRE_APPROVAL=true(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_AUTO_IMPROVE__SCHEDULER__ENABLED=true(?:\s|$)/);
