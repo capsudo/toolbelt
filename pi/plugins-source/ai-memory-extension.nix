@@ -58,7 +58,16 @@ stdenvNoCC.mkDerivation (finalAttrs: {
           ctx.ui.setStatus("ai-memory", "ai-memory off");
         });
         return;
-      }'
+      }
+
+      function updateCaptureStatus(_event: unknown, ctx: any): void {
+        const unmarked = CAPTURE_MODE === "allowlist" && !findMarker(ctx.cwd);
+        ctx.ui.setStatus("ai-memory", unmarked ? "ai-memory capture off" : undefined);
+      }
+
+      pi.on("session_start", updateCaptureStatus);
+      // a marker may be created during the session
+      pi.on("before_agent_start", updateCaptureStatus);'
 
     runHook postBuild
   '';
