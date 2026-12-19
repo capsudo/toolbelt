@@ -113,7 +113,7 @@ test('applyT3Settings merges managed launchers and preserves unmanaged saved set
     providerModelPreferences: { pi: { modelOrder: ['openai/gpt-6.2-sol'] } },
     providerInstances: {
       antigravity: { driver: 'antigravity', enabled: true, config: { binaryPath: '/etc/profiles/per-user/worker/bin/agy' } },
-      pi: { config: { binaryPath: '/etc/profiles/per-user/worker/bin/pi-launcher' } },
+      pi: { config: { binaryPath: '/etc/profiles/per-user/worker/bin/pi' } },
     },
   }));
 
@@ -121,6 +121,7 @@ test('applyT3Settings merges managed launchers and preserves unmanaged saved set
   const first = JSON.parse(readFileSync(settingsPath, 'utf8'));
   assert.equal(first.continueThreadsAfterServerUpdate, false);
   assert.equal(first.providerInstances.pi.enabled, true);
+  assert.equal(first.providerInstances.pi.config.binaryPath, '/etc/profiles/per-user/worker/bin/pi');
   assert.equal(first.providerInstances.antigravity.config.binaryPath, '/etc/profiles/per-user/worker/bin/agy');
 
   writeFileSync(settingsPath, JSON.stringify({ ...first, theme: 'dark' }));

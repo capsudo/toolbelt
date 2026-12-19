@@ -7,8 +7,8 @@ import { defaultSettings } from '../runtime.mjs';
 import { applyT3Settings } from '../t3-settings.mjs';
 
 const { models } = JSON.parse(readFileSync(new URL('../../t3/settings.json', import.meta.url), 'utf8'));
-const launcherPath = '/fixture/home/.local/bin/t3-pi-ai-memory';
-const managedSettings = { ...models, providerInstances: { pi: { config: { binaryPath: launcherPath } } } };
+const piPath = '/fixture/home/.nix-profile/bin/pi';
+const managedSettings = { ...models, providerInstances: { pi: { config: { binaryPath: piPath } } } };
 
 function settingsFixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'worker-t3-settings-'));
@@ -19,13 +19,13 @@ function settingsFixture(t) {
   return { settingsPath, managedPath };
 }
 
-test('a fresh worker gets its initial T3 settings and the Home Manager launcher', t => {
+test('a fresh worker gets its initial T3 settings and the Home Manager pi binary', t => {
   const { settingsPath, managedPath } = settingsFixture(t);
   applyT3Settings(settingsPath, managedPath, defaultSettings());
   assert.deepEqual(JSON.parse(readFileSync(settingsPath, 'utf8')), {
     ...defaultSettings(),
     ...models,
-    providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: launcherPath } } },
+    providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: piPath } } },
   });
   assert.equal(statSync(settingsPath).mode & 0o777, 0o600);
 });
@@ -50,7 +50,7 @@ test('each startup overrides only the T3 settings managed by Toolbelt', t => {
     ...custom,
     providerInstances: {
       ...custom.providerInstances,
-      pi: { ...custom.providerInstances.pi, config: { ...custom.providerInstances.pi.config, binaryPath: launcherPath } },
+      pi: { ...custom.providerInstances.pi, config: { ...custom.providerInstances.pi.config, binaryPath: piPath } },
     },
     defaultModelSelection: models.defaultModelSelection,
     favorites: models.favorites,
@@ -68,14 +68,14 @@ test('each startup overrides only the T3 settings managed by Toolbelt', t => {
   assert.deepEqual(JSON.parse(readFileSync(settingsPath, 'utf8')), { ...expected, favorites });
 });
 
-test('existing settings without a Pi provider get the managed launcher and Pi defaults', t => {
+test('existing settings without a Pi provider get the managed pi path and defaults', t => {
   const { settingsPath, managedPath } = settingsFixture(t);
   writeFileSync(settingsPath, JSON.stringify({ continueThreadsAfterServerUpdate: true }));
   applyT3Settings(settingsPath, managedPath, defaultSettings());
   assert.deepEqual(JSON.parse(readFileSync(settingsPath, 'utf8')), {
     continueThreadsAfterServerUpdate: true,
     ...models,
-    providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: launcherPath } } },
+    providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: piPath } } },
   });
 });
 
@@ -96,7 +96,7 @@ test('managed provider launchers are added to the saved settings and keep unmana
     ...antigravity,
     config: { extraArgs: ['--verbose'], binaryPath: antigravityPath },
   });
-  assert.equal(saved.providerInstances.pi.config.binaryPath, launcherPath);
+  assert.equal(saved.providerInstances.pi.config.binaryPath, piPath);
 });
 
 test('a managed provider launcher that is not absolute is rejected before the settings are written', t => {

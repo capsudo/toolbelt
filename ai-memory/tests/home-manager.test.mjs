@@ -93,12 +93,12 @@ test('the image does not install T3 or the agent binaries separately', () => {
   assert.doesNotMatch(dockerfile, /pi --version/);
 });
 
-test('Home Manager model settings, provider launchers and Pi launcher path are applied before the worker starts T3', () => {
+test('Home Manager model settings and agent paths are applied before the worker starts T3', () => {
   const flake = read('../hm/flake.nix');
   const runtime = read('../runtime.mjs');
   assert.match(flake, /\n\s+toolbelt\.t3\n/);
   assert.match(flake, /home\.file\."\.config\/toolbelt\/t3-settings\.json"\.text = builtins\.toJSON config\.programs\.toolbelt-t3\.settings;/);
-  assert.match(flake, /piPath = "\$\{config\.home\.profileDirectory\}\/bin\/pi";/);
+  assert.match(read('../../t3/module.nix'), /pi\.config\.binaryPath = "\$\{config\.home\.profileDirectory\}\/bin\/pi";/);
   assert.match(runtime, /applyT3Settings\(settingsPath, '\/data\/home\/\.config\/toolbelt\/t3-settings\.json', defaultSettings\(\)\)/);
   assert.ok(runtime.indexOf('applyT3Settings(settingsPath') < runtime.indexOf("startService('t3'"));
   assert.match(read('../Dockerfile'), /^COPY .*\bt3-settings\.mjs\b/m);

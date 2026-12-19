@@ -35,7 +35,6 @@
           toolbelt.rules
           toolbelt.instructions
           toolbelt.skills
-          toolbelt.t3-pi-ai-memory
           toolbelt.t3
           ({ config, ... }: {
             home.username = "node";
@@ -70,11 +69,6 @@
               agentDir = "/data/pi";
             };
             programs.toolbelt-ruler.targetDir = "/data/pi";
-
-            programs.toolbelt-t3-pi-ai-memory = {
-              enable = true;
-              piPath = "${config.home.profileDirectory}/bin/pi";
-            };
 
             programs.toolbelt-pi = {
               enable = true;

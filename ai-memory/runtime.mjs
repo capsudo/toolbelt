@@ -254,7 +254,7 @@ async function main() {
     // install the official Pi client extension once, retaining an existing installation and its configuration.
     const extensionPath = '/data/pi/extensions/ai-memory-pi.ts';
     if (!existsSync(extensionPath)) {
-      await runPrivate('memory-pi-install', ['ai-memory', 'install-hooks', '--agent', 'pi', '--apply'], logDirectory, clientEnvironment());
+      await runPrivate('memory-pi-install', ['ai-memory', 'install-hooks', '--agent', 'pi', '--apply', '--capture-mode', 'allowlist'], logDirectory, clientEnvironment());
     }
     assert.ok(existsSync(extensionPath), 'ai-memory must install the generated Pi extension');
 

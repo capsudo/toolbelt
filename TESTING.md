@@ -25,23 +25,18 @@ node --test \
 
 [1] Tests in `pi/tests/ai-memory-extension.test.mjs` are skipped unless `PI_AI_MEMORY_EXTENSION` points to the generated extension.
 
-## Shell and Python tests
+## Shell tests
 
-| Suite | Command | Details |
-| --- | --- | --- |
-| git&nbsp;worktree&nbsp;hook | `bash git/tests/worktree-hook.sh` | Requires git 2.54+; see [git-testing.md](git/tests/git-testing.md). |
-| T3&nbsp;pi&nbsp;launcher | `python3 t3-pi-ai-memory/tests/test_t3_pi_ai_memory_launcher.py` | Requires `mcp` and `httpx` from the worker nixpkgs set<sup>[1]</sup>. |
-
-[1] Uses a loopback MCP server, dummy ai‑memory credentials, and a fake pi executable.
+Run `bash git/tests/worktree-hook.sh` with git 2.54+ to check the [worktree hook](git/tests/git-testing.md).
 
 ## Nix module checks
 
 | Scope | Files | Notes |
 | --- | --- | --- |
 | Standalone&nbsp;eval | [skills-module.nix](skills/tests/skills-module.nix), [model-profile-module.nix](pi/tests/model-profile-module.nix) | Pure assertions evaluated with `nix-instantiate --eval --strict`. |
-| Home&nbsp;Manager | [git-module.nix](git/tests/git-module.nix), [t3/tests/module-check.nix](t3/tests/module-check.nix), [t3-pi-ai-memory/tests/module-check.nix](t3-pi-ai-memory/tests/module-check.nix)<sup>[1]</sup>, [ai-memory-module.nix](pi/tests/ai-memory-module.nix) | Take `{ nixpkgs, home-manager }`; see [git-testing.md](git/tests/git-testing.md) for an example `nix build` invocation. |
+| Home&nbsp;Manager | [git-module.nix](git/tests/git-module.nix), [t3/tests/module-check.nix](t3/tests/module-check.nix), [t3-worker-check.nix](ai-memory/tests/t3-worker-check.nix)<sup>[1]</sup>, [ai-memory-module.nix](pi/tests/ai-memory-module.nix) | Take `{ nixpkgs, home-manager }`; see [git-testing.md](git/tests/git-testing.md) for an example `nix build` invocation. |
 
-[1] Evaluates worker and standalone Home Manager configurations without activating them.
+[1] Checks T3 settings and packages in the combined container without activating Home Manager.
 
 ## Deployment checks (ai‑memory)
 

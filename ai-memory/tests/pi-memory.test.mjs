@@ -5,9 +5,9 @@ import { clientEnvironment, defaultSettings } from '../runtime.mjs';
 
 const source = readFileSync(new URL('../runtime.mjs', import.meta.url), 'utf8');
 
-test('the official ai-memory Pi extension is installed only when missing', () => {
+test('install the pi extension with marker-based capture only when missing', () => {
   assert.match(source, /const extensionPath = '\/data\/pi\/extensions\/ai-memory-pi\.ts'/);
-  assert.match(source, /if \(!existsSync\(extensionPath\)\)\s*\{\s*await runPrivate\('memory-pi-install', \['ai-memory', 'install-hooks', '--agent', 'pi', '--apply'\]/);
+  assert.match(source, /if \(!existsSync\(extensionPath\)\)\s*\{\s*await runPrivate\('memory-pi-install', \['ai-memory', 'install-hooks', '--agent', 'pi', '--apply', '--capture-mode', 'allowlist'\]/);
   assert.ok(source.indexOf("runPrivate('memory-init'") < source.indexOf("runPrivate('memory-pi-install'"));
   assert.match(source, /extensionInstalled: true/);
   assert.doesNotMatch(source, /'--auth-token'/);

@@ -45,11 +45,19 @@ Pi setup (config + plugins), shared by workstations and workers.
 
 Set `programs.toolbelt-pi.aiMemoryServerUrl = "https://memory.example.com";` to generate and install the ai-memory extension at `<pi-dir>/extensions/ai-memory-pi.ts`. With the option unset, the extension is not managed by Toolbelt.
 
-Additional feature: if no token is available at startup, **ai-memory off** appears in the pi footer<sup>[1]</sup> and no capture hooks or memory tools are registered for that session, cf. [ai-memory-extension.nix](pi/plugins-source/ai-memory-extension.nix).
+There are 3 cases where auto capture is disabled:
+
+1. **Missing token:** disabled<sup>[1]</sup> by [ai-memory-extension.nix](../pi/plugins-source/ai-memory-extension.nix). **ai-memory off** appears in the pi footer<sup>[2]</sup>
+2. **Missing marker:** disabled by `--capture-mode allowlist`.
+3. **No T3 project:**<sup>[3]</sup> not disabled per se. but implicitly covered by case 2, since no marker should exist in the T3 scratch directory.
+
+    > marker is always created by skill, therefore there will never be a marker with no project registered since the skill either must be run from a registered project (on workstation) or registers the project itself (on workers).
 
 > The [client token](memory.md#client-token) is read at runtime. A nonempty `AI_MEMORY_AUTH_TOKEN` takes priority over the file.
 
-[1] visible in T3 status strip.
+[1] no capture hooks or memory tools are registered for that session.<br/>
+[2] visible in T3 status strip.<br/>
+[3] T3 scratch directories (`~/.t3/scratch/`).
 
 ### Model definitions
 

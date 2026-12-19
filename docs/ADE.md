@@ -15,7 +15,7 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
 
 ![T3 processes and pi configuration on the workstation and worker](t3-server-diagram.svg)
 
-*<sup>&#42;</sup> [worker](worker.md) imports `toolbelt.pi`in its [HM config](../worker/hm/flake.nix); workstations import it the [same way](harness.md#on-nix).*
+*<sup>&#42;</sup> [worker](worker.md) imports `toolbelt.pi` in its [HM config](../worker/nix/hm.nix); workstations import it the [same way](harness.md#on-nix).*
 
 ## Shared T3 settings
 
@@ -23,7 +23,7 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
 
 - Providers:
   - **Antigravity**, running `agy` at "HM path" through the `antigravity` driver.
-  - **Pi**, running the [launcher wrapper](#pi-launcher-wrapper) when `toolbelt-t3-pi-ai-memory` is enabled.
+  - **Pi**, running `pi` at "HM path".
   > The module does not provide agent binaries (`pi`, `agy`) which must be installed separately.<br/>
   > each `binaryPath` assumes they are installed by HM.
 - Models:
@@ -32,15 +32,7 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
 
 > The module does not write T3 settings, it only provides them. cf. [Enable](#enable) for how to use it.
 
-## Pi launcher wrapper
-
-[`toolbelt.t3-pi-ai-memory` HM module](../t3-pi-ai-memory/module.nix) provides a pi launcher at `$HOME/.local/bin/t3-pi-ai-memory` that [checks](../t3-pi-ai-memory/check-capture-scope.py) if the [marker](memory.md#project-marker) is missing/invalid or if current T3 thread has **No project**, in which case `ai-memory` automatic capture and handoff are disabled.
-
-> Nothing is shown in this case in pi footer / T3 status bar.
-
 ## Enable
-
-### Shared T3 settings
 
 Import `toolbelt.t3` in HM config and merge its settings into `userSettings`<sup>[1]</sup>:
 
@@ -56,24 +48,6 @@ Activate Home Manager<sup>[2]</sup> to apply the settings.
 
 [1] It overrides existing settings with matching keys if any.<br/>
 [2] Done on startup for [worker](worker.md#t3-server) (it also overrides existing matching settings).
-
-### Pi launcher wrapper
-
-Import and enable `toolbelt.t3-pi-ai-memory` in HM config:
-
-```nix
-imports = [ inputs.toolbelt.pi inputs.toolbelt.t3-pi-ai-memory ];
-
-programs.toolbelt-t3-pi-ai-memory = {
-  enable = true;
-  # `piPath` = path of pi agent binary
-  piPath = "${config.home.profileDirectory}/bin/pi";
-};
-```
-
-### Pi provider path
-
-`providerInstances.pi.config.binaryPath` uses `programs.toolbelt-t3-pi-ai-memory.launcherPath` when that module is imported and enabled, so the path is not set manually on any machine.
 
 ## Investigations
 

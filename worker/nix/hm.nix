@@ -8,7 +8,6 @@
     toolbelt.rules
     toolbelt.skills
     toolbelt.t3
-    toolbelt.t3-pi-ai-memory
   ];
 
   home = {
@@ -53,11 +52,6 @@
   };
 
   programs.toolbelt-ruler.targetDir = "/home/worker/.pi/agent";
-
-  programs.toolbelt-t3-pi-ai-memory = {
-    enable = true;
-    piPath = "${config.home.profileDirectory}/bin/pi";
-  };
 
   programs.toolbelt-pi = {
     enable = true;

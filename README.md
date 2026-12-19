@@ -9,7 +9,7 @@ Toolbelt describes and provides **config** for tools and machines used during so
 | Type | Setup | Config module | Description |
 | --- | --- | --- | --- |
 | **Apps** | | | |
-| [🔀&nbsp;ADE](docs/ADE.md) | [T3 code](https://github.com/pingdotgg/t3code) | nix-config /  [toolbelt.t3](t3/module.nix) + [toolbelt.t3-pi-ai-memory](t3-pi-ai-memory/module.nix)  | manage coding agents |
+| [🔀&nbsp;ADE](docs/ADE.md) | [T3 code](https://github.com/pingdotgg/t3code) | nix-config /  [toolbelt.t3](t3/module.nix)  | manage coding agents |
 | [📄&nbsp;IDE](docs/IDE.md) | VS Codium | nix-config | code editing and review |
 | **Agentic&nbsp;tools** | | | |
 | [🤖&nbsp;Harness](docs/harness.md) | [pi](https://github.com/earendil-works/pi) | [toolbelt.pi](flake.nix) | coding agent |
