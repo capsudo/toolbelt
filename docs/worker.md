@@ -96,7 +96,8 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 
 ## Retire a worker
 
-1. Delete the container on the hub (`incus delete --force <project>-worker`).
-2. Remove `<project>-worker` from Tailscale Admin Console -> Machines.
-3. Revoke the github deploy key under repository **Settings → Deploy keys** (deleting the container does not revoke it).
-4. Optionally remove workstation entries (`~/.ssh/config.d/<project>-worker.conf`, `~/.ssh/known_hosts`, and the `T3` Desktop environment) and the cached Tailscale certificate directory on the hub (`~/.local/share/toolbelt/tailscale-certs/<project>-worker`).
+1. Revoke the ai-memory client token (API): `ssh <hub-host> 'python3 -I - revoke PROJECT-worker' < worker/worker-memory.py`
+2. After revocation succeeds, delete the container: `ssh <hub-host> 'incus delete --force PROJECT-worker'`
+3. Remove `<project>-worker` from Tailscale Admin Console -> Machines.
+4. Revoke the github deploy key under repository **Settings → Deploy keys** (deleting the container does not revoke it).
+5. Optionally remove workstation entries (`~/.ssh/config.d/<project>-worker.conf`, `~/.ssh/known_hosts`, and the `T3` Desktop environment) and the cached Tailscale certificate directory on the hub (`~/.local/share/toolbelt/tailscale-certs/<project>-worker`).

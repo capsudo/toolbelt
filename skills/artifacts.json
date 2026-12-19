@@ -10,6 +10,10 @@
       "mode": "755"
     },
     {
+      "src": "worker/worker-memory.py",
+      "dest": "scripts/worker-memory.py"
+    },
+    {
       "src": "worker/worker-repo.sh",
       "dest": "scripts/worker-repo.sh"
     },

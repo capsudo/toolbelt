@@ -191,6 +191,10 @@ test('provision-worker.sh copies Antigravity token by priority order, copies Pi 
   });
   assert.equal(prio1.status, 0, prio1.stderr);
 
+  const memory = prio1.calls.find(c => c.remoteCmd.includes("python3 -I - ensure 'demo-worker'"));
+  assert.ok(memory?.stdin.includes('/admin/api-credentials'));
+  assert.ok(prio1.calls.indexOf(memory) < prio1.calls.findIndex(c => c.remoteCmd.includes('t3 project add')));
+
   const agyCall1 = prio1.calls.find(c => c.remoteCmd.includes('antigravity-oauth-token'));
   assert.ok(agyCall1, 'expected SSH call copying Antigravity token');
   assert.equal(agyCall1.stdin, 'fake-agy-token-from-t3-home');
@@ -274,6 +278,7 @@ test('provision-worker.sh warns and continues when local auth is missing, refres
     extraArgs: ['--no-sync-auth'],
   });
   assert.equal(optOut.status, 0, optOut.stderr);
+  assert.equal(optOut.calls.some(c => c.remoteCmd.includes('python3 -I - ensure')), false);
   assert.equal(optOut.calls.some(c => c.remoteCmd.includes('antigravity-oauth-token')), false);
   assert.equal(optOut.calls.some(c => c.remoteCmd.includes('/home/worker/.pi/agent/auth.json')), false);
   assert.equal(optOut.calls.some(c => c.remoteCmd.includes('node --input-type=module -')), false);

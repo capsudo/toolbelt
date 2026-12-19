@@ -45,6 +45,9 @@ test('tailscale ACL policy grants one-way SSH/HTTPS to tag:worker and blocks san
   const policy = JSON.parse(policyText);
   assert.deepEqual(policy.tagOwners['tag:hub'], ['autogroup:admin']);
   assert.deepEqual(policy.tagOwners['tag:worker'], ['autogroup:admin']);
+  assert.deepEqual(policy.grants.filter(grant => grant.src.includes('tag:hub')), [
+    { src: ['tag:hub'], dst: ['tag:ai-memory-server'], ip: ['tcp:49374'] },
+  ]);
   const sandboxGrant = policy.grants.find(grant => grant.dst.includes('tag:worker'));
   assert.ok(sandboxGrant, 'expected grant targeting tag:worker');
   assert.deepEqual(sandboxGrant.src, ['tag:workstation']);
@@ -85,6 +88,7 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.doesNotMatch(nixos, /\/home\/worker\/workspace/);
   assert.doesNotMatch(nixos, /home-manager|toolbelt-pi|t3-server/);
 
+  assert.ok(hm.includes('clientTokenFile = "${config.xdg.dataHome}/ai-memory/client-token";'));
   assert.match(hm, /upstreamT3Server/);
   assert.match(hm, /llm-agents\.packages\.\$\{pkgs\.stdenv\.hostPlatform\.system\}\.pi/);
   assert.doesNotMatch(hm, /pkgs\.pi-coding-agent/);

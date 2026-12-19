@@ -30,12 +30,28 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.match(skill, /does not apply or verify tailnet ACLs/);
   assert.match(skill, /--repo/);
   assert.ok(skill.includes('/PROJECT/.ai-memory.toml'));
-  assert.ok(skill.includes('default/PROJECT'));
+  assert.match(skill, /workspace `default`.*project `PROJECT`/);
+  assert.match(skill, /ai-memory client token \(API\).*account `cap`/);
+  assert.ok(skill.includes('~/.local/share/ai-memory/client-token'));
+  assert.ok(artifacts['create-worker'].some(item => item.dest === 'scripts/worker-memory.py'));
   assert.ok(skill.includes('scripts/provision-worker.sh PROJECT --repo OWNER/REPO --host <hub-host>'));
   assert.match(skill, /private key stays in the worker/);
   assert.match(skill, /--no-deploy-key/);
   assert.match(skill, /tag:worker/);
   assert.doesNotMatch(skill, /gh codespace|pcloud:codesync|netcup/i);
+});
+
+test('create-worker step numbers match the progress messages in provision-worker.sh', () => {
+  const skill = readFileSync(join(repoRoot, 'skills/create-worker.md'), 'utf8');
+  const script = readFileSync(join(workerRoot, 'provision-worker.sh'), 'utf8');
+  const steps = skill.split('### Steps performed')[1].split('###')[0];
+  const numbers = [...steps.matchAll(/^(\d+)\. /gm)].map(match => Number(match[1]));
+  const messages = script.match(/^print_provision_step /gm);
+  assert.deepEqual(numbers, messages.map((_, index) => index + 1));
+
+  const substeps = ['7.a', '7.b', '7.c', '7.d', '7.e'];
+  assert.deepEqual([...steps.matchAll(/^   - \*\*(7\.[a-z])\*\*/gm)].map(match => match[1]), substeps);
+  assert.deepEqual([...script.matchAll(/^ *# step (7\.[a-z]):/gm)].map(match => match[1]), substeps);
 });
 
 test('the skills module installs create-worker artifacts from skills/artifacts.json when selected', () => {

@@ -1,0 +1,188 @@
+"""run on the hub over SSH stdin; pass only the new client key to incus"""
+
+import fcntl
+import hashlib
+import http.client
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+from urllib.parse import urlsplit
+
+
+CONFIG = Path.home() / '.config/toolbelt/ai-memory.json'
+STATE = Path.home() / '.local/share/toolbelt/ai-memory'
+CREDENTIALS = '/admin/api-credentials'
+
+
+# use the tagged peer address for HTTP, keeping the configured hostname for the server allowed_hosts check
+def memory_peer_address(hostname):
+    result = subprocess.run(['tailscale', 'status', '--json'], check=True, capture_output=True, timeout=30)
+    peers = json.loads(result.stdout)['Peer']
+    for peer in (peers or {}).values():
+        if peer.get('DNSName', '').rstrip('.').lower() != hostname or 'tag:ai-memory-server' not in (peer.get('Tags') or []):
+            continue
+        for address in peer['TailscaleIPs']:
+            if ipaddress.ip_address(address) in ipaddress.ip_network('100.64.0.0/10'):
+                return address
+    sys.exit('expected the configured ai-memory FQDN on a tailscale peer with tag:ai-memory-server')
+
+
+class Admin:
+    def __init__(self):
+        if not CONFIG.exists():
+            sys.exit('configure ~/.config/toolbelt/ai-memory.json on the hub (docs/hub.md) or pass --no-sync-auth')
+        info = CONFIG.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
+            sys.exit('expected a private, owned hub ai-memory config file (mode 0600)')
+
+        config = json.loads(CONFIG.read_text())
+        self.token = config['rootToken']
+        if not re.fullmatch(r'[!-~]+', self.token):
+            sys.exit('invalid ai-memory root token in hub config')
+        self.url = urlsplit(config['serverUrl'])
+        if (not self.url.hostname or self.url.username is not None
+                or self.url.path not in ('', '/') or self.url.query or self.url.fragment):
+            sys.exit('expected an ai-memory server origin without credentials or path')
+
+        self.host = self.url.hostname
+        if self.url.scheme == 'https':
+            self.connection = http.client.HTTPSConnection
+        elif self.url.scheme == 'http':
+            self.connection = http.client.HTTPConnection
+            if self.host != '127.0.0.1':
+                self.host = memory_peer_address(self.host)
+        else:
+            sys.exit('expected HTTPS or tailscale HTTP for ai-memory')
+
+    def request(self, path, data=None):
+        # no redirects, proxy environment or retries: a timed out POST may already have created a key
+        connection = self.connection(self.host, self.url.port, timeout=30)
+        headers = {'Host': self.url.netloc, 'Authorization': f'Bearer {self.token}', 'Content-Type': 'application/json'}
+        try:
+            if data is None:
+                connection.request('GET', path, headers=headers)
+            else:
+                connection.request('POST', path, json.dumps(data), headers)
+            response = connection.getresponse()
+            if response.status != 200:
+                sys.exit(f'ai-memory admin API returned HTTP {response.status}; check credentials before retrying')
+            return json.load(response)
+        finally:
+            connection.close()
+
+    def revoke(self, key_id):
+        row = self.request(f'{CREDENTIALS}/{key_id}/revoke', {})['credential']
+        if row['id'] != key_id or row['revoked_at'] is None:
+            sys.exit('ai-memory did not confirm revocation')
+
+
+# run as the worker user, never as root in a worker-writable directory
+WORKER_SHELL = '''
+export PATH=/run/current-system/sw/bin:$PATH
+directory="$HOME/.local/share/ai-memory"
+file="$directory/client-token"
+'''
+PROBE = '''
+if [ -L "$file" ]; then exit 1; fi
+if [ -e "$file" ]; then
+    test -f "$file"
+    test "$(stat -c %a "$file")" = 600
+    digest=$(sha256sum < "$file")
+    printf '%s\\n' "${digest%% *}"
+else
+    echo missing
+fi
+'''
+INSTALL = '''
+umask 077
+mkdir -p "$directory"
+tmp=$(mktemp "$directory/.client-token.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+IFS= read -r token
+printf '%s\\n' "$token" > "$tmp"
+ln -T "$tmp" "$file"
+'''
+
+
+def worker(container, script, data=b''):
+    result = subprocess.run([
+        'incus', 'exec', '-T', '--user', '1000', '--group', '100', '--env', 'HOME=/home/worker',
+        container, '--', 'sh', '-eu', '-c', WORKER_SHELL + script,
+    ], input=data, capture_output=True, check=True, timeout=30)
+    return result.stdout.strip()
+
+
+def ensure(admin, container, record):
+    digest = worker(container, PROBE)
+    rows = admin.request(CREDENTIALS)['credentials']
+    active = [row for row in rows if row['label'] == container and row.get('revoked_at') is None]
+    if record.exists():
+        saved = json.loads(record.read_text())
+        matches = any(row['id'] == saved['id'] and row.get('preview') == saved['preview'] for row in active)
+        if digest != saved['sha256'].encode() or not matches:
+            sys.exit('worker token or active ai-memory credential does not match the hub record; check before replacing it')
+        print(f'Reused ai-memory key for {container}')
+    elif digest != b'missing' or active:
+        sys.exit('unmanaged worker token or matching ai-memory label; check existing credentials before provisioning')
+    else:
+        issued = admin.request(CREDENTIALS, {'username': 'cap', 'label': container})
+        key_id = issued['credential']['id']
+        token = issued['token']
+        if not re.fullmatch(r'aim_[A-Za-z0-9_-]{43}', token) or token == admin.token:
+            sys.exit('unexpected ai-memory key response; check the new credential on the server')
+
+        data = (token + '\n').encode()
+        try:
+            # keep only the ID and fingerprint on the hub; labels are not unique and worker files are untrusted
+            with record.open('x') as output:
+                json.dump({
+                    'id': key_id,
+                    'preview': issued['credential'].get('preview'),
+                    'sha256': hashlib.sha256(data).hexdigest(),
+                }, output)
+            worker(container, INSTALL, data)
+        except (OSError, subprocess.SubprocessError):
+            print('could not install client-token; revoking the new ai-memory key', file=sys.stderr)
+            admin.revoke(key_id)
+            record.unlink(missing_ok=True)
+            raise
+        print(f'Installed ai-memory key for {container}')
+
+
+def revoke_worker_token(admin, record):
+    if not record.exists():
+        sys.exit('no hub credential record; check the worker token in ai-memory manually')
+    admin.revoke(json.loads(record.read_text())['id'])
+    record.unlink()
+
+
+def main():
+    action, container = sys.argv[1:]
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,48}-worker', container):
+        sys.exit('expected a PROJECT-worker container name')
+    admin = Admin()
+    os.umask(0o077)
+    STATE.mkdir(parents=True, exist_ok=True)
+    with (STATE / f'{container}.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        record = STATE / f'{container}.json'
+        if action == 'ensure':
+            ensure(admin, container, record)
+        elif action == 'revoke':
+            revoke_worker_token(admin, record)
+            print(f'Revoked ai-memory client token for {container}')
+        else:
+            sys.exit('expected ensure or revoke')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, TypeError, KeyError, http.client.HTTPException, subprocess.SubprocessError) as error:
+        # server responses and incus output may contain credentials
+        sys.exit(f'ai-memory provisioning failed ({type(error).__name__}); check the hub config, worker and server credentials')

@@ -50,7 +50,7 @@ Options:
   --ssh-key <path>                  workstation SSH public key to authorize for worker
   --tailscale-authkey-file <path>   scoped tag:worker OAuth client secret or auth key file (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
-  --no-sync-auth                    skip copying local provider auth tokens and refreshing providers
+  --no-sync-auth                    skip provider auth sync, provider refresh and ai-memory key setup
   --no-cert-cache                   skip restoring and backing up /var/lib/tailscale/certs on the hub
   --no-ssh-config                   skip writing the workstation SSH alias and known_hosts entries
   --no-vscode-trust                 skip adding /<project> and /<project>.worktrees to VS Code Workspace Trust
@@ -383,16 +383,29 @@ fi
 
 # step 7/9: register deploy key, clone or verify repository, and register the T3 project.
 print_provision_step 'Prepare the repository and register the T3 project'
+
 if [[ -n "$repo_url" ]]; then
+  # step 7.a: register the github deploy key before cloning a private repository
   if [[ -n "$github_repository" ]]; then
     register_worker_deploy_key
   fi
+
+  # step 7.b: clone the repository or verify the existing origin before using the project directory
   clone_or_verify_worker_repo clone
 else
   printf '  Repository setup skipped (no --repo)\n' >&2
 fi
 
+# step 7.c: create the ai-memory marker even when credential sync is disabled
 create_worker_memory_marker
+
+# step 7.d: create or reuse a separate ai-memory API token for this worker
+if [[ "$sync_auth" == true ]]; then
+  # run worker-memory.py on the hub so only the worker token, not the admin token, is sent to the container
+  ssh_hub_stdin "python3 -I - ensure '${container_name}'" < "${script_directory}/worker-memory.py"
+fi
+
+# step 7.e: register the project in T3 after preparing its directory and ai-memory settings
 register_worker_t3_project
 
 # step 8/9: warm up T3 HTTPS endpoint and back up /var/lib/tailscale/certs to the hub.

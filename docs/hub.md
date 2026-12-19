@@ -32,6 +32,18 @@ Confirm that the hub has:
 > [!NOTE]
 > Auth keys are passed over SSH stdin to a temporary mode-0600 file inside the container and removed on exit. Never place auth keys in `cloud-init` user-data or incus profile config.
 
+## ai-memory credentials
+
+Each worker gets a separate client token (API) for the ai-memory account `cap`.<br/>
+[worker-memory.py](../worker/worker-memory.py) is a script that runs on hub and reads server URL and admin token from `~/.config/toolbelt/ai-memory.json` to create and revoke these tokens.
+
+> The admin token stays on the hub. Only the worker client token is copied into the container.
+
+1. Confirm python 3 is installed on the hub and `cap` exists on the ai-memory server.
+2. Allow `tag:hub` to reach `tag:ai-memory-server` on TCP 49374 per the [tailscale policy](../worker/config/tailscale-policy.example.json).
+3. On the hub, run `tailscale status --json`. Use the `DNSName` of the peer tagged `tag:ai-memory-server`, without the trailing dot.
+4. create `~/.config/toolbelt/ai-memory.json` on hub  (mode `0600`, as as hub's SSH user) with `serverUrl` = `http://<DNSName>:49374` and `rootToken` = "ai-memory admin token".
+
 ## Build the template image
 
 Build or refresh the local nixos incus template image on the hub once before creating project workers (and again whenever [worker/nix/](../worker/nix/) or `toolbelt` config changes):
@@ -46,7 +58,7 @@ Pass `--docker` to also publish `toolbelt-worker-docker` (pairs with [worker-doc
 
 ## Install worker update script
 
-Install [update-workers.sh](../worker/update-workers.sh) on the hub once so worker updates can be triggered over SSH without a local `toolbelt` checkout:
+Install [update-workers.sh](../worker/update-workers.sh) on the hub once to run updates over SSH without a local copy of `toolbelt`:
 
 ```sh
 ssh <hub-host> 'install -d -m 755 ~/.local/bin && cat > ~/.local/bin/update-workers.sh && chmod 755 ~/.local/bin/update-workers.sh' < worker/update-workers.sh

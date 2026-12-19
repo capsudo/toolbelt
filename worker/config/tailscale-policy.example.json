@@ -2,6 +2,7 @@
   "tagOwners": {
     "tag:workstation": ["autogroup:admin"],
     "tag:hub": ["autogroup:admin"],
+    "tag:ai-memory-server": ["autogroup:admin"],
     "tag:worker": ["autogroup:admin"]
   },
   "grants": [
@@ -10,6 +11,12 @@
 	      "src": ["tag:workstation"],
 	      "dst": ["tag:hub"],
 	      "ip": ["tcp:22"]
+	    },
+		// issue and revoke worker API keys from the hub
+	    {
+	      "src": ["tag:hub"],
+	      "dst": ["tag:ai-memory-server"],
+	      "ip": ["tcp:49374"]
 	    },
 		// allow SSH + HTTPS workstation → worker
 	    {

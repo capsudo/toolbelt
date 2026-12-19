@@ -13,7 +13,7 @@ Each project runs in a persistent unprivileged nixos incus container (`<project>
 > Hub setup, tailscale setup and template builds (`worker/build-template.sh`) are described in `docs/hub.md`.<br/>
 > worker update is described in `docs/worker.md`.
 
-## 1.Confirm inputs and prerequisites
+## 1. Confirm inputs and prerequisites
 
 | Item | Details |
 | --- | --- |
@@ -21,6 +21,7 @@ Each project runs in a persistent unprivileged nixos incus container (`<project>
 | Hub&nbsp;SSH | Confirm the hub alias is reachable over SSH as a user in group `incus-admin`. |
 | Tailscale&nbsp;key<sup>[1]</sup> | Confirm `~/.config/toolbelt/worker-tailscale-authkey` exists and is readable (or `--tailscale-authkey-file` / `TAILSCALE_AUTHKEY` is set) with a `tag:worker` OAuth secret<sup>[2]</sup>. |
 | github&nbsp;CLI<sup>[3]</sup> | Confirm `gh` is signed in on the workstation with admin access to the repository (`gh auth status`). |
+| ai-memory | Unless `--no-sync-auth` is set, check for python 3 and `~/.config/toolbelt/ai-memory.json` (mode `0600`) on the hub. Never print the file contents. |
 | **Inputs** | |
 | Hub&nbsp;host | Pass the hub SSH alias via `--host <hub-host>` (or set `HUB_HOST`). Pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the alias is outside `~/.ssh/config`. |
 | Project&nbsp;/&nbsp;repo | Pass `--repo <OWNER/REPO or git URL>` to clone a repository, and/or a lowercase `PROJECT` name. When `PROJECT` is omitted, it is derived from `--repo`. |
@@ -52,17 +53,20 @@ scripts/provision-worker.sh \
 3. Wait for container networking and authorize the workstation SSH public key (`--ssh-key` to override).
 4. Restore any cached Tailscale HTTPS certificate from the hub (`--no-cert-cache` to skip), enroll `tailscaled` with `tag:worker`, and wait for the MagicDNS hostname.
 5. Create `/PROJECT` and `/PROJECT.worktrees`, configure `T3` worktrees, and expose `T3` over HTTPS via `tailscale serve`.
-6. Sync workstation provider credentials (`--no-sync-auth` to skip).
-7. For `--repo OWNER/REPO` github repos, worker generates a SSH key<sup>[1]</sup> which is registered on github (scoped to that repo) using gh auth from workstation<sup>[2]</sup>.
-8. With `--repo`, clone into an empty `/PROJECT`, [attach a repository later](#attach-a-repository-later) or verify that the existing origin matches.
-9. Create `/PROJECT/.ai-memory.toml` for `default/PROJECT` if missing, then register the `T3` project. No ai-memory connection is required.
-10. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub (`--no-cert-cache` to skip).
-11. Mint a one-time `T3` pairing link, pin host keys in `~/.ssh/known_hosts`, write `~/.ssh/config.d/PROJECT-worker.conf` (`--no-ssh-config` to skip), add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust (`--no-vscode-trust` to skip), and print or open the links.
+6. Sync workstation provider credentials (`--no-sync-auth` skips this and ai-memory token setup).
+7. Prepare the repository and register the `T3` project:
+   - **7.a** For github repos, generate an SSH deploy key on the worker<sup>[1]</sup> and register it from the workstation<sup>[2]</sup> unless `--no-deploy-key` is set.
+   - **7.b** With `--repo`, clone into `/PROJECT`, [attach a repository later](#attach-a-repository-later) or verify the existing origin.
+   - **7.c** If `/PROJECT/.ai-memory.toml` is missing, create it with workspace `default` and project `PROJECT`.
+   - **7.d** Create or reuse the ai-memory client token (API) labeled `PROJECT-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/client-token` (mode `0600`).
+   - **7.e** Register `/PROJECT` in `T3`.
+8. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub (`--no-cert-cache` to skip).
+9. Mint a one-time `T3` pairing link, pin host keys in `~/.ssh/known_hosts`, write `~/.ssh/config.d/PROJECT-worker.conf` (`--no-ssh-config` to skip), add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust (`--no-vscode-trust` to skip), and print or open the links.
 
 [1] An Ed25519 key pair is generated inside the worker; the private key stays in the worker and no github account token is copied.<br/>
 [2] Workstation `gh` uploads the (public) key under **Settings → Deploy keys** (for git over SSH, not `gh` login).
 
-> Reruns reuse a matching SSH key and switch existing checkouts to SSH without recloning.
+> Reruns reuse a matching SSH key and switch the existing git remote to SSH without recloning.
 
 ### Attach a repository later
 
@@ -76,7 +80,7 @@ If `/PROJECT` contains only `.ai-memory.toml`, git is initialized in place and t
 
 | Condition | Action |
 | --- | --- |
-| Missing&nbsp;template&nbsp;image | Rebuild `toolbelt-worker` (or `toolbelt-worker-docker`) from a `toolbelt` checkout per `docs/hub.md`. |
+| Missing&nbsp;template&nbsp;image | Rebuild `toolbelt-worker` (or `toolbelt-worker-docker`) as described in `docs/hub.md`. |
 | `known_hosts`&nbsp;conflict | Provisioning stops without overwriting; after intentional recreation, verify worker identity before removing the stale entry and rerunning. |
 
 ## 3. Connect and verify
