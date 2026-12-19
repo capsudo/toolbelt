@@ -37,7 +37,7 @@ System serving/receiving *memories* to/from clients.
 [10] Similarity is measured using page embeddings, disabled by [`EMBEDDING_PROVIDER=none`](../ai-memory/Dockerfile#L82).<br/>
 [11] All cleanup tasks run daily.<br/>
 [12] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
-[13] Page history is deleted from SQLite 180 days after removal from the wiki.<br/>
+[13] Page history is deleted from SQLite 180 days after removal by decay.<br/>
 [14] An explicit `expires_at` date applies even to pinned pages.<br/>
 [15] Retention: 60 days ([`DECAY__OBSERVATION_RETENTION_DAYS`](../ai-memory/Dockerfile#L80)).<br/>
 [16] Retention: 3 full months ([`DECAY__LEDGER_RETENTION_MONTHS`](../ai-memory/Dockerfile#L81)). One file per month: `log-YYYY-MM.md`. Retention starts at the end of the month (UTC).
@@ -49,7 +49,7 @@ The *scope* determines where the data applies: one project (**project**), all pr
 
 | Name | Description | Location<sup>[2]</sup> |
 | --- | --- | --- |
-| <ins>Search index</ins> | [full-text index of wiki pages for keyword searches.](# "Example:&#10;A search for “nginx” matches the wiki page “API server port”.") | table<sup>[1]</sup> `pages_fts` |
+| <ins>Search index</ins> | [full-text index of Markdown file titles, contents and paths.](# "Example:&#10;A search for “nginx” matches the Markdown file decisions/api-server-port.md.") | table<sup>[1]</sup> `pages_fts` |
 | **Knowledge** | *Explicitly selected / inferred information<sup>[3]</sup>* | |
 | <ins>Project knowledge</ins> | [Decisions, procedures, technical constraints and known pitfalls specific to a project](# "Example:&#10;The API server listens on port 8080. Set the nginx upstream to 127.0.0.1:8080 to avoid 502 errors.") | <code><strong>&lt;project&gt;</strong>/&lt;category&gt;/&lt;name&gt;.md</code> |
 | <ins>Global knowledge</ins> | [Knowledge shared across all projects and users](# "Example:&#10;All our production servers run Ubuntu 26.04.") | <code><strong>_global</strong>/&lt;category&gt;/&lt;name&gt;.md</code> |
@@ -69,7 +69,7 @@ The *scope* determines where the data applies: one project (**project**), all pr
 [5] Derived.<br/>
 [6] LLM written.<br/>
 [7] ID, timestamps, observation count.<br/>
-[8] grouped by session ID, separate from the wiki summaries.
+[8] grouped by session ID, separate from the <ins>session summaries</ins>.
 
 
 ## Knowledge capture
@@ -79,7 +79,7 @@ The *scope* determines where the data applies: one project (**project**), all pr
 | Recording&nbsp;mechanism | Source | Process | Possible&nbsp;output | Destination |
 | --- | --- | --- | --- | --- |
 | Session review | Completed conversations  | Hourly LLM review<sup>[2]</sup> + validation <sup>[3]</sup>| <ins>Project knowledge</ins> | <code><strong>&lt;project&gt;</strong>/&lt;category&gt;/&lt;name&gt;.md</code><sup>[4]</sup> |
-| Preference detection | Messages and wiki pages<sup>[5]</sup> | Periodic<sup>[6]</sup> LLM review<sup>[7]</sup> | <ins>Preferences</ins><sup>[8]</sup> | <code><strong>_profile.&lt;user-id&gt;</strong>/profile/&lt;category&gt;/&lt;name&gt;.md</code><sup>[9]</sup> |
+| Preference detection | Messages and selected Markdown files<sup>[5]</sup> | Periodic<sup>[6]</sup> LLM review<sup>[7]</sup> | <ins>Preferences</ins><sup>[8]</sup> | <code><strong>_profile.&lt;user-id&gt;</strong>/profile/&lt;category&gt;/&lt;name&gt;.md</code><sup>[9]</sup> |
 | Manual recording<sup>[10]</sup> | Messages | Explicit request<sup>[11]</sup> | <ins>Project&nbsp;knowledge</ins> | <code><strong>&lt;project&gt;</strong>/&lt;category&gt;/&lt;name&gt;.md</code><sup>[12]</sup> |
 | | | | <ins>Global&nbsp;knowledge</ins> | <code><strong>_global</strong>/&lt;category&gt;/&lt;name&gt;.md</code><sup>[12]</sup> |
 | | | | <ins>Preferences</ins><sup>[8]</sup> | <code><strong>_profile.&lt;user-id&gt;</strong>/profile/&lt;category&gt;/&lt;name&gt;.md</code><sup>[9]</sup> |
@@ -107,7 +107,7 @@ For each candidate, show the original correction, the proposed action, and the d
 | --- | --- |
 | **New coding or writing rule** | Create the full rule under `profile/syntax/coding/` or `profile/syntax/writing/` and add it to the corresponding summary. |
 | **Already covered** | If the candidate adds a useful exception or example, merge it into the existing rule. If it adds nothing, leave the existing rule unchanged. |
-| **Project only** | Save it in the originating project’s wiki **only if it should apply to future work there**. A correction for one task needs no permanent rule. |
+| **Project only** | Save it in the originating project **only if it should apply to future work there**. A correction for one task needs no permanent rule. |
 | **Reject** | Forget the generated entry. Don’t copy it anywhere. |
 | **Unclear** | Leave it untouched and record the question. |
 | **Valid, but outside coding or writing** | Keep it in its current category. Don’t move an architecture or workflow preference into `syntax/` just because it was reviewed. |
@@ -121,7 +121,7 @@ For a promoted, merged, or project-only rule, open the destination and verify it
 [2] At most one conversation per project per review, and only if it ended at least 10 minutes earlier.<br/>
 [3] After admin approval in Web UI.<br/>
 [4] categories: `_rules`, `decisions`, `procedures`, `gotchas`, `concepts`.<br/>
-[5] summaries of selected wiki pages in special folders (`_rules/`, `decisions/`, `procedures/`, `gotchas/`) on each project.<br/>
+[5] Summary or first line of prose from selected Markdown files under `_rules/`, `decisions/`, `procedures/` and `gotchas/` in each project.<br/>
 [6] First review 2 minutes after server startup, then 30 seconds after a session ends or hourly if no session ends.<br/>
 [7] With *profile learning* enabled.<br/>
 [8] The *profile* contains <ins>preferences</ins> shared across projects. Global memories outside `profile/` are not <ins>preferences</ins>.<br/>

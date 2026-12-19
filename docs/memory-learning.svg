@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1070 532" width="1070" height="532" role="img" aria-labelledby="title description">
   <title id="title">Knowledge capture in ai-memory</title>
-  <desc id="description">Session review: project knowledge from completed conversations is saved after admin approval. Preference detection: messages and selected wiki page summaries are reviewed for recurring or explicitly cross-project preferences. These are saved automatically in the user profile. Manual recording: an explicit chat request can result in project knowledge, global knowledge or preferences.</desc>
+  <desc id="description">Session review: project knowledge from completed conversations is saved after admin approval. Preference detection: messages and excerpts from selected Markdown files are reviewed for recurring or explicitly cross-project preferences. These are saved automatically in the user profile. Manual recording: an explicit chat request can result in project knowledge, global knowledge or preferences.</desc>
   <style>
     svg {
       color-scheme: light dark;
@@ -127,8 +127,8 @@
   <path class="flow" stroke-dasharray="5 4" d="M397 413H438Q448 413 448 403V229 M448 215V164Q448 154 458 154H499"/>
   <rect x="402" y="269" width="92" height="69" rx="7" style="stroke:none"/>
   <text class="detail" x="448" y="290">Selected</text>
-  <text class="detail" x="448" y="308">wiki page</text>
-  <text class="detail" x="448" y="326">summaries</text>
+  <text class="detail" x="448" y="308">Markdown</text>
+  <text class="detail" x="448" y="326">files</text>
 
   <g transform="translate(936 0)">
     <path class="flow" d="M0 50V68 M0 91V109"/>
