@@ -6,24 +6,24 @@ System serving/receiving *memories* to/from clients.
 
 | Component | Description | Enabled | LLM<sup>[1]</sup> |
 | --- | --- | :---: | --- |
-| **[Storage](#storage)** | Database + files server to save agent memories and session history. | ✅<sup>[2]</sup> | No |
+| **[Storage](#storage)** | Database + files server to save agent memories and <ins>session history</ins>. | ✅<sup>[2]</sup> | No |
 | **Activity capture** | | | |
-| Event logging | Automatic recording of session history and hook events<sup>[3]</sup> | ✅<sup>[2]</sup> | No |
-| Session summaries | One [summary per session](#consolidation), generated from logged events | ✅<sup>[4]</sup> | GPT‑6.1&nbsp;Sol<sup>[5]</sup> |
+| Event logging | Automatic recording of <ins>session history</ins> and hook events<sup>[3]</sup> | ✅<sup>[2]</sup> | No |
+| <ins>Session summaries</ins> | One [summary per session](#consolidation), generated from logged events | ✅<sup>[4]</sup> | GPT‑6.1&nbsp;Sol<sup>[5]</sup> |
 | **[Knowledge capture](#knowledge-capture)** | | | |
 | Manual recording | Saving information on explicit request | ✅<sup>[2]</sup> | No |
 | Session review | Learning from previous work on a project | ✅<sup>[6]</sup> | GPT‑6.1&nbsp;Sol<sup>[7]</sup> |
 | Preference detection | Identifying personal habits and conventions across projects | ✅<sup>[8]</sup> | GPT‑6.1&nbsp;Sol<sup>[9]</sup> |
 | **[Consolidation](#consolidation)** | | | |
-| Multi-page consolidation | Extraction of decisions, concepts and pitfalls from session history | On request | GPT‑6.1&nbsp;Sol<sup>[5]</sup> |
+| Multi-page consolidation | Extraction of decisions, concepts and pitfalls from <ins>session history</ins> | On request | GPT‑6.1&nbsp;Sol<sup>[5]</sup> |
 | Duplicate consolidation | Merging of near-duplicate session pages | ❌<sup>[10]</sup> | No |
 | Dreaming | Synthesis of similar, rarely used pages into a single summary | ❌<sup>[10]</sup> | Not set up |
 | **Cleanup**<sup>[11]</sup> | | | |
 | Memory decay | Removal of session pages with a retention score below the threshold<sup>[12]</sup> | ✅<sup>[2]</sup> | No |
 | Permanent deletion | Deletion of page history after removal by decay<sup>[13]</sup> | ✅<sup>[2]</sup> | No |
 | Expiration | Deletion of pages past their expiration date<sup>[14]</sup> | ✅<sup>[2]</sup> | No |
-| Raw events | Deletion of old session events if the session summary still exists | ✅<sup>[15]</sup> | No |
-| Log file | Deletion of old monthly hook logs | ✅<sup>[16]</sup> | No |
+| Raw events | Deletion of old session events if the <ins>session summary</ins> still exists | ✅<sup>[15]</sup> | No |
+| Log file | Deletion of old monthly <ins>hook logs</ins> | ✅<sup>[16]</sup> | No |
 
 [1] `No` = no generative model needed. `Not set up` = no model configured for this feature.<br/>
 [2] Enabled by default.<br/>
@@ -33,7 +33,7 @@ System serving/receiving *memories* to/from clients.
 [6] Enabled by [`AUTO_IMPROVE__SCHEDULER__ENABLED`](../ai-memory/Dockerfile#L77). [Admin approval](../ai-memory/Dockerfile#L76) required for each proposal in the ai-memory web UI (`/web/pending`).<br/>
 [7] [`LLM__AUTO_IMPROVE__PROVIDER`](../ai-memory/Dockerfile#L78) + [`LLM__AUTO_IMPROVE__MODEL`](../ai-memory/Dockerfile#L79).<br/>
 [8] Enabled by `profile.enabled` in `config.toml`.<br/>
-[9] `profile.llm` + `llm.profile.provider` + `llm.profile.model` in `config.toml`. If the LLM is unavailable, preferences are identified and merged using predefined rules.<br/>
+[9] `profile.llm` + `llm.profile.provider` + `llm.profile.model` in `config.toml`. If the LLM is unavailable, <ins>preferences</ins> are identified and merged using predefined rules.<br/>
 [10] Similarity is measured using page embeddings, disabled by [`EMBEDDING_PROVIDER=none`](../ai-memory/Dockerfile#L82).<br/>
 [11] All cleanup tasks run daily.<br/>
 [12] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
@@ -49,15 +49,15 @@ The *scope* determines where the data applies: one project (**project**), all pr
 
 | Name | Description | Location<sup>[2]</sup> |
 | --- | --- | --- |
-| Search index | [full-text index of wiki pages for keyword searches.](# "Example:&#10;A search for “nginx” matches the wiki page “API server port”.") | table<sup>[1]</sup> `pages_fts` |
+| <ins>Search index</ins> | [full-text index of wiki pages for keyword searches.](# "Example:&#10;A search for “nginx” matches the wiki page “API server port”.") | table<sup>[1]</sup> `pages_fts` |
 | **Knowledge** | *Explicitly selected / inferred information<sup>[3]</sup>* | |
-| Project knowledge | [Decisions, procedures, technical constraints and known pitfalls specific to a project](# "Example:&#10;The API server listens on port 8080. Set the nginx upstream to 127.0.0.1:8080 to avoid 502 errors.") | <code><strong>&lt;project&gt;</strong>/&lt;category&gt;/&lt;name&gt;.md</code> |
-| Global knowledge | [Knowledge shared across all projects and users](# "Example:&#10;All our production servers run Ubuntu 26.04.") | <code><strong>_global</strong>/&lt;category&gt;/&lt;name&gt;.md</code> |
-| Preferences<sup>[4]</sup> | [Personal habits, conventions and technical choices across projects](# "Example:&#10;I prefer declarative server configuration.") | <code><strong>_profile.&lt;user-id&gt;</strong>/profile/&lt;category&gt;/&lt;name&gt;.md</code> |
+| <ins>Project knowledge</ins> | [Decisions, procedures, technical constraints and known pitfalls specific to a project](# "Example:&#10;The API server listens on port 8080. Set the nginx upstream to 127.0.0.1:8080 to avoid 502 errors.") | <code><strong>&lt;project&gt;</strong>/&lt;category&gt;/&lt;name&gt;.md</code> |
+| <ins>Global knowledge</ins> | [Knowledge shared across all projects and users](# "Example:&#10;All our production servers run Ubuntu 26.04.") | <code><strong>_global</strong>/&lt;category&gt;/&lt;name&gt;.md</code> |
+| <ins>Preferences</ins><sup>[4]</sup> | [Personal habits, conventions and technical choices across projects](# "Example:&#10;I prefer declarative server configuration.") | <code><strong>_profile.&lt;user-id&gt;</strong>/profile/&lt;category&gt;/&lt;name&gt;.md</code> |
 | **Activity** | *Raw or derived data from recorded events* | |
-| Session summaries<sup>[5]</sup> | [Summary<sup>[6]</sup> from session metadata<sup>[7]</sup>, user prompts, tool call counts, failure details...](# "Example:&#10;Investigated a 502 error on the staging server. nginx was forwarding requests to port 8000 instead of 8080. Updated the upstream, reloaded nginx and verified that /health returned 200.")| <code><strong>&lt;project&gt;</strong>/sessions/&lt;session-id&gt;.md</code> |
-| Hook logs | [Hook events](# "Example:&#10;10:00 session-start&#10;10:01 user-prompt&#10;10:02 pre-tool-use — check listening ports&#10;10:02 post-tool-use — check listening ports&#10;10:08 session-end") | <code><strong>&lt;project&gt;</strong>/log-YYYY-MM.md</code> |
-| Session history | [prompts, tool calls and result excerpts<sup>[8]</sup>.](# "Example:&#10;Prompt: Why is the staging server returning 502?&#10;Tool call: ss -ltn&#10;Result excerpt: LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*") | table<sup>[1]</sup> `observations` (scope = **project**) |
+| <ins>Session summaries</ins><sup>[5]</sup> | [Summary<sup>[6]</sup> from session metadata<sup>[7]</sup>, user prompts, tool call counts, failure details...](# "Example:&#10;Investigated a 502 error on the staging server. nginx was forwarding requests to port 8000 instead of 8080. Updated the upstream, reloaded nginx and verified that /health returned 200.")| <code><strong>&lt;project&gt;</strong>/sessions/&lt;session-id&gt;.md</code> |
+| <ins>Hook logs</ins> | [Hook events](# "Example:&#10;10:00 session-start&#10;10:01 user-prompt&#10;10:02 pre-tool-use — check listening ports&#10;10:02 post-tool-use — check listening ports&#10;10:08 session-end") | <code><strong>&lt;project&gt;</strong>/log-YYYY-MM.md</code> |
+| <ins>Session history</ins> | [prompts, tool calls and result excerpts<sup>[8]</sup>.](# "Example:&#10;Prompt: Why is the staging server returning 502?&#10;Tool call: ss -ltn&#10;Result excerpt: LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*") | table<sup>[1]</sup> `observations` (scope = **project**) |
 
 
 > The distinction between **Knowledge** and **Activity** is whether the information has undergone *semantic selection*.
@@ -65,7 +65,7 @@ The *scope* determines where the data applies: one project (**project**), all pr
 [1] `/data/ai-memory/db/memory.sqlite`.<br/>
 [2] Logical paths, not actual filesystem paths.<br/>
 [3] intended for future use.<br/>
-[4] Preferences are shared across projects for the same user, not across users.<br/>
+[4] <ins>Preferences</ins> are shared across projects for the same user, not across users.<br/>
 [5] Derived.<br/>
 [6] LLM written.<br/>
 [7] ID, timestamps, observation count.<br/>
@@ -78,19 +78,19 @@ The *scope* determines where the data applies: one project (**project**), all pr
 
 | Recording&nbsp;mechanism | Source | Process | Possible&nbsp;output | Destination |
 | --- | --- | --- | --- | --- |
-| Session review | Completed conversations  | Hourly LLM review<sup>[2]</sup> + validation <sup>[3]</sup>| Project knowledge | <code><strong>&lt;project&gt;</strong>/&lt;category&gt;/&lt;name&gt;.md</code><sup>[4]</sup> |
-| Preference detection | Messages and wiki pages<sup>[5]</sup> | Periodic<sup>[6]</sup> LLM review<sup>[7]</sup> | Preferences<sup>[8]</sup> | <code><strong>_profile.&lt;user-id&gt;</strong>/profile/&lt;category&gt;/&lt;name&gt;.md</code><sup>[9]</sup> |
-| Manual recording<sup>[10]</sup> | Messages | Explicit request<sup>[11]</sup> | Project&nbsp;knowledge | <code><strong>&lt;project&gt;</strong>/&lt;category&gt;/&lt;name&gt;.md</code><sup>[12]</sup> |
-| | | | Global&nbsp;knowledge | <code><strong>_global</strong>/&lt;category&gt;/&lt;name&gt;.md</code><sup>[12]</sup> |
-| | | | Preferences<sup>[8]</sup> | <code><strong>_profile.&lt;user-id&gt;</strong>/profile/&lt;category&gt;/&lt;name&gt;.md</code><sup>[9]</sup> |
+| Session review | Completed conversations  | Hourly LLM review<sup>[2]</sup> + validation <sup>[3]</sup>| <ins>Project knowledge</ins> | <code><strong>&lt;project&gt;</strong>/&lt;category&gt;/&lt;name&gt;.md</code><sup>[4]</sup> |
+| Preference detection | Messages and wiki pages<sup>[5]</sup> | Periodic<sup>[6]</sup> LLM review<sup>[7]</sup> | <ins>Preferences</ins><sup>[8]</sup> | <code><strong>_profile.&lt;user-id&gt;</strong>/profile/&lt;category&gt;/&lt;name&gt;.md</code><sup>[9]</sup> |
+| Manual recording<sup>[10]</sup> | Messages | Explicit request<sup>[11]</sup> | <ins>Project&nbsp;knowledge</ins> | <code><strong>&lt;project&gt;</strong>/&lt;category&gt;/&lt;name&gt;.md</code><sup>[12]</sup> |
+| | | | <ins>Global&nbsp;knowledge</ins> | <code><strong>_global</strong>/&lt;category&gt;/&lt;name&gt;.md</code><sup>[12]</sup> |
+| | | | <ins>Preferences</ins><sup>[8]</sup> | <code><strong>_profile.&lt;user-id&gt;</strong>/profile/&lt;category&gt;/&lt;name&gt;.md</code><sup>[9]</sup> |
 
-> **Preference detection** is a mechanism for acquiring *Preferences*, but not all Preferences are automatically detected.
+> Preference detection is a mechanism for acquiring <ins>preferences</ins>, but not all <ins>preferences</ins> are automatically detected.
 
 ### Management - Memories vs Rules
 
 None of these memories are automatically added to `AGENTS.md`. Even a page under `_rules/` is a project memory, not an approved [Ruler rule](rules.md#format).
 
-To review automatically learned preferences, ask the coding agent:
+To review automatically learned <ins>preferences</ins>, ask the coding agent:
 
 ````markdown
 1. Find candidates
@@ -117,14 +117,14 @@ For each candidate, show the original correction, the proposed action, and the d
 For a promoted, merged, or project-only rule, open the destination and verify it first. Then run `ai-memory profile forget <original-path>` on the generated entry.
 ````
 
-[1] Recurring means expressed in at least 2 projects ([`MIN_PROJECTS`](../ai-memory/Dockerfile)). Explicitly cross-project preferences qualify even in 1 project.<br/>
+[1] Recurring means expressed in at least 2 projects ([`MIN_PROJECTS`](../ai-memory/Dockerfile)). Explicitly cross-project <ins>preferences</ins> qualify even in 1 project.<br/>
 [2] At most one conversation per project per review, and only if it ended at least 10 minutes earlier.<br/>
 [3] After admin approval in Web UI.<br/>
 [4] categories: `_rules`, `decisions`, `procedures`, `gotchas`, `concepts`.<br/>
 [5] summaries of selected wiki pages in special folders (`_rules/`, `decisions/`, `procedures/`, `gotchas/`) on each project.<br/>
 [6] First review 2 minutes after server startup, then 30 seconds after a session ends or hourly if no session ends.<br/>
 [7] With *profile learning* enabled.<br/>
-[8] The *profile* contains preferences shared across projects. Global memories outside `profile/` are not preferences.<br/>
+[8] The *profile* contains <ins>preferences</ins> shared across projects. Global memories outside `profile/` are not <ins>preferences</ins>.<br/>
 [9] categories: `stack`, `architecture`, `workflow`, `testing`, `tools`, `style`, `habits`.<br/>
 [10] via `memory_write_page` MCP tool.<br/>
 [11] in chat, in natural language.<br/>
@@ -136,14 +136,14 @@ Transform recorded events into structured knowledge or summaries.
 
 | Component | Description | [Frequency](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/docs/ARCHITECTURE.md) |
 | --- | --- | --- |
-| Single-page consolidation | Improved LLM-written *session summary* instead of the default list of prompts, tool call counts and failures | On context compaction and session end |
-| Multi-page consolidation | *Session summary* plus separate knowledge pages for decisions, concepts and pitfalls | On request (`memory_consolidate` with `multi_page=true`) |
+| Single-page consolidation | Improved LLM-written <ins>session summary</ins> instead of the default list of prompts, tool call counts and failures | On context compaction and session end |
+| Multi-page consolidation | <ins>Session summary</ins> plus separate knowledge pages for decisions, concepts and pitfalls | On request (`memory_consolidate` with `multi_page=true`) |
 | Duplicate consolidation | Merging of near-duplicate session pages | Daily |
 | Dreaming | Synthesis of similar, rarely used pages into a single summary | Hourly when idle |
 
 ## Retrieval
 
-ai-memory adds a session-start hook that inserts a *start-up summary* into the agent’s context. It's a short list of preferences. *Memories* that are not in this short list are still available, but the agent has to look them up.
+ai-memory adds a session-start hook that inserts a *start-up summary* into the agent’s context. It's a short list of <ins>preferences</ins>. *Memories* that are not in this short list are still available, but the agent has to look them up.
 
 ## Project marker
 

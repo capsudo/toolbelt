@@ -31,6 +31,7 @@
     }
     text { font: 16px system-ui, sans-serif; text-anchor: middle; fill: var(--text); }
     .label { font-weight: 650; font-size: 19px; }
+    .data-type { text-decoration: underline; }
     .detail { font-size: 14px; }
     .project-label { font-size: 15px; font-weight: 650; }
     .path { font: 12px ui-monospace, monospace; text-anchor: start; }
@@ -68,12 +69,12 @@
 
     <rect class="mechanism" x="-196" y="110" width="392" height="88" rx="10"/>
     <text class="label" y="138">Session review</text>
-    <text class="detail" y="171">reusable project knowledge</text>
+    <text class="detail" y="171">reusable <tspan class="data-type">project knowledge</tspan></text>
     <path class="flow" d="M-90 199V249 M-90 271V297"/>
     <text class="step" x="-90" y="265">Admin approval</text>
 
     <rect class="lesson" x="-196" y="298" width="392" height="230" rx="10"/>
-    <text class="label" y="322">Project knowledge</text>
+    <text class="label data-type" y="322">Project knowledge</text>
     <g transform="translate(-188 341)">
       <rect class="project" width="184" height="177" rx="7"/>
       <text class="project-label" x="92" y="24">Project A</text>
@@ -109,7 +110,7 @@
     <text class="step" x="-66" y="265">Automatic save</text>
 
     <rect class="preference" x="-142" y="298" width="284" height="230" rx="10"/>
-    <text class="label" y="322">Preferences</text>
+    <text class="label data-type" y="322">Preferences</text>
     <text class="prefix" y="342">_profile.&lt;user-id&gt;/</text>
     <g transform="translate(-134 351)">
       <path class="rows" d="M0 0h268 M0 24h268 M0 48h268 M0 72h268 M0 96h268 M0 120h268 M0 144h268"/>
@@ -138,7 +139,7 @@
     <text class="detail" y="171">information saved on request</text>
 
     <rect class="manual" x="-130" y="298" width="260" height="230" rx="10"/>
-    <text class="label" y="322">Global knowledge</text>
+    <text class="label data-type" y="322">Global knowledge</text>
     <text class="prefix" y="342">_global/</text>
     <g transform="translate(-122 351)">
       <path class="rows" d="M0 0h244 M0 29h244 M0 58h244 M0 87h244 M0 116h244 M0 145h244"/>
