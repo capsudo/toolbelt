@@ -28,19 +28,19 @@ System serving/receiving *memories* to/from clients.
 [1] `No` = no generative model needed. `Not set up` = no model configured for this feature.<br/>
 [2] Enabled by default.<br/>
 [3] Event logging requires [hooks on the client](../ai-memory/runtime.mjs#L249-L253).<br/>
-[4] Consolidation at session end enabled by [`CONSOLIDATE_ON_SESSION_END`](../ai-memory/Dockerfile#L72).<br/>
-[5] [`LLM__CONSOLIDATION__PROVIDER`](../ai-memory/Dockerfile#L73) + [`LLM__CONSOLIDATION__MODEL`](../ai-memory/Dockerfile#L74).<br/>
+[4] Consolidation at session end enabled by [`CONSOLIDATE_ON_SESSION_END`](../ai-memory/Dockerfile#L73).<br/>
+[5] [`LLM__CONSOLIDATION__PROVIDER`](../ai-memory/Dockerfile#L74) + [`LLM__CONSOLIDATION__MODEL`](../ai-memory/Dockerfile#L75).<br/>
 [6] Enabled by [`AUTO_IMPROVE__SCHEDULER__ENABLED`](../ai-memory/Dockerfile#L77). [Admin approval](../ai-memory/Dockerfile#L76) required for each proposal in the ai-memory web UI (`/web/pending`).<br/>
 [7] [`LLM__AUTO_IMPROVE__PROVIDER`](../ai-memory/Dockerfile#L78) + [`LLM__AUTO_IMPROVE__MODEL`](../ai-memory/Dockerfile#L79).<br/>
-[8] Enabled by `profile.enabled` in `config.toml`.<br/>
-[9] `profile.llm` in `config.toml` + [`LLM__PROFILE__PROVIDER`](../ai-memory/Dockerfile#L80) + [`LLM__PROFILE__MODEL`](../ai-memory/Dockerfile#L81). If the LLM is unavailable, <ins>preferences</ins> are identified and merged using predefined rules.<br/>
-[10] Similarity is measured using page embeddings, disabled by [`EMBEDDING_PROVIDER=none`](../ai-memory/Dockerfile#L84).<br/>
+[8] Enabled by [`PROFILE__ENABLED`](../ai-memory/Dockerfile#L80).<br/>
+[9] [`PROFILE__LLM`](../ai-memory/Dockerfile#L84) + [`LLM__PROFILE__PROVIDER`](../ai-memory/Dockerfile#L85) + [`LLM__PROFILE__MODEL`](../ai-memory/Dockerfile#L86). If the LLM is unavailable, <ins>preferences</ins> are identified and merged using predefined rules.<br/>
+[10] Similarity is measured using page embeddings, disabled by [`EMBEDDING_PROVIDER=none`](../ai-memory/Dockerfile#L89).<br/>
 [11] All cleanup tasks run daily.<br/>
 [12] Pinned pages are exempt from decay. Retention threshold: `0.20`. Decay rate: `0.02` per day.<br/>
 [13] Page history is deleted from SQLite 180 days after removal by decay.<br/>
 [14] An explicit `expires_at` date applies even to pinned pages.<br/>
-[15] Retention: 60 days ([`DECAY__OBSERVATION_RETENTION_DAYS`](../ai-memory/Dockerfile#L82)).<br/>
-[16] Retention: 3 full months ([`DECAY__LEDGER_RETENTION_MONTHS`](../ai-memory/Dockerfile#L83)). One file per month: `log-YYYY-MM.md`. Retention starts at the end of the month (UTC).
+[15] Retention: 60 days ([`DECAY__OBSERVATION_RETENTION_DAYS`](../ai-memory/Dockerfile#L87)).<br/>
+[16] Retention: 3 full months ([`DECAY__LEDGER_RETENTION_MONTHS`](../ai-memory/Dockerfile#L88)). One file per month: `log-YYYY-MM.md`. Retention starts at the end of the month (UTC).
 
 ## Storage
 

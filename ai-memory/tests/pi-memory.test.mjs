@@ -22,6 +22,11 @@ test('startup inspection sends no prompt', () => {
 const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
 const env = dockerfile.replace(/\\\n\s*/g, ' ').split('\n').filter(line => line.startsWith('ENV ')).join(' ');
 
+test('ai-memory sets global LLM reasoning effort without a default provider', () => {
+  assert.match(env, /\bAI_MEMORY_LLM_REASONING_EFFORT=high(?:\s|$)/);
+  assert.doesNotMatch(env, /\bAI_MEMORY_LLM_PROVIDER=/);
+});
+
 test('ai-memory queues session summaries at session end with a dedicated consolidation model', () => {
   assert.match(env, /\bAI_MEMORY_CONSOLIDATE_ON_SESSION_END=true(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_LLM__CONSOLIDATION__PROVIDER=openai-oauth(?:\s|$)/);
@@ -36,13 +41,17 @@ test('ai-memory schedules project reviews and requires approval before applying 
   assert.doesNotMatch(env, /\bAI_MEMORY_LLM_PROVIDER=/);
 });
 
-test('ai-memory uses Astra via ChatGPT OAuth for preference detection', () => {
+test('ai-memory configures per-user preference learning with Astra via ChatGPT OAuth', () => {
+  assert.match(env, /\bAI_MEMORY_PROFILE__ENABLED=true(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_PROFILE__SHARE=user(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_PROFILE__MIN_PROJECTS=2(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_PROFILE__INJECT_ON_SESSION_START=true(?:\s|$)/);
+  assert.match(env, /\bAI_MEMORY_PROFILE__LLM=true(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_LLM__PROFILE__PROVIDER=openai-oauth(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_LLM__PROFILE__MODEL=gpt-6\.3-astra(?:\s|$)/);
 });
 
-test('ai-memory image sets the cross-project preference threshold and retention periods', () => {
-  assert.match(env, /\bAI_MEMORY_PROFILE__MIN_PROJECTS=2(?:\s|$)/);
+test('ai-memory image sets retention periods', () => {
   assert.match(env, /\bAI_MEMORY_DECAY__OBSERVATION_RETENTION_DAYS=60(?:\s|$)/);
   assert.match(env, /\bAI_MEMORY_DECAY__LEDGER_RETENTION_MONTHS=3(?:\s|$)/);
 });
