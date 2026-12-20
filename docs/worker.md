@@ -100,3 +100,15 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 3. Remove `<project>-worker` from Tailscale Admin Console -> Machines.
 4. Revoke the github deploy key under repository **Settings → Deploy keys** (deleting the container does not revoke it).
 5. Optionally remove workstation entries (`~/.ssh/config.d/<project>-worker.conf`, `~/.ssh/known_hosts`, and the `T3` Desktop environment) and the cached Tailscale certificate directory on the hub (`~/.local/share/toolbelt/tailscale-certs/<project>-worker`).
+
+### codesync/
+
+Two-way sync between `/PROJECT/codesync/` (gitignored) and `pcloud:codesync/PROJECT` via [rclone bisync](../worker/nix/worker-codesync.sh).
+
+During [provisioning](../skills/create-worker.md), pCloud credentials are copied from workstation to the worker. 
+
+**First sync:** Both folders are backed up on worker. For conflicts, the newer copy is kept.<br/>
+**Later syncs:** Both copies are kept on conflict. [systemd service](../worker/nix/nixos.nix) runs at boot and 60 seconds after each successful sync. It stops on failure.
+
+> [!WARNING]
+> The pCloud token grants access to the entire account.

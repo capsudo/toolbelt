@@ -229,7 +229,9 @@ printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify
     'demo',
     '--host', 'mock-hub',
     '--no-sync-profiles',
-    '--no-sync-auth',
+    '--no-harness-auth-sync',
+    '--no-ai-memory',
+    '--no-codesync',
     ...extraArgs,
   ], { encoding: 'utf8', env });
   const result = provision('--open-ade', '--open-ide');

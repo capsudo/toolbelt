@@ -89,11 +89,16 @@ clone_or_verify_worker_repo() {
       fi
     elif [ -d \"\$workspace\" ]; then
       # escape newlines in filenames so an extra file cannot disappear in command substitution
-      entries=\$(ls -Ab -- \"\$workspace\")
+      entries=\$(ls -Ab --ignore=.ai-memory.toml --ignore=codesync -- \"\$workspace\")
       marker=\"\$workspace/.ai-memory.toml\"
-      if [ \"\$entries\" = .ai-memory.toml ] && [ -f \"\$marker\" ] && [ ! -L \"\$marker\" ]; then
+      folder=\"\$workspace/codesync\"
+      if [ -L \"\$folder\" ] || { [ -e \"\$folder\" ] && [ ! -d \"\$folder\" ]; }; then
+        printf \"expected a real codesync directory\\n\" >&2
+        exit 1
+      fi
+      if [ -z \"\$entries\" ] && [ -f \"\$marker\" ] && [ ! -L \"\$marker\" ]; then
         action=attach
-      elif [ -n \"\$entries\" ]; then
+      elif [ -n \"\$(ls -Ab -- \"\$workspace\")\" ]; then
         printf \"%s is not empty and not a git repository; refusing to clone\\n\" \"\$workspace\" >&2
         exit 1
       fi
@@ -160,6 +165,12 @@ clone_or_verify_worker_repo() {
         if ! branch=\$(git symbolic-ref -q refs/remotes/origin/HEAD); then
           git remote set-head origin --auto
           branch=\$(git symbolic-ref refs/remotes/origin/HEAD)
+        fi
+        # a tracked file anywhere under codesync would be uploaded even without a filename collision
+        tracked=\$(git ls-tree --name-only \"\$branch\" -- codesync)
+        if [ -n \"\$tracked\" ]; then
+          printf \"remote branch tracks codesync; refusing to attach\\n\" >&2
+          exit 1
         fi
         git --work-tree=\"\$workspace\" switch --no-overwrite-ignore --track \"\$branch\"
       fi

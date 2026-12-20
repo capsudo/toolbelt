@@ -1,5 +1,11 @@
 # system-level nixos configuration for unprivileged project worker containers.
 { lib, pkgs, ... }:
+let
+  codesync = pkgs.writeShellScriptBin "worker-codesync" ''
+    export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.git pkgs.rclone pkgs.util-linux ]}
+    ${builtins.readFile ./worker-codesync.sh}
+  '';
+in
 {
   system.stateVersion = "26.05";
 
@@ -110,7 +116,23 @@
     '';
   };
 
+  # start only after verification and stop on failure rather than forcing another merge
+  systemd.services.worker-codesync = {
+    description = "Two-way project sync with pCloud";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    unitConfig.ConditionPathExists = "/home/worker/.local/state/worker-codesync/verified";
+    serviceConfig = {
+      User = "worker";
+      ExecStart = "${codesync}/bin/worker-codesync run";
+      Restart = "on-success";
+      RestartSec = 60;
+    };
+  };
+
   environment.systemPackages = with pkgs; [
+    codesync
     curl
     gh
     git

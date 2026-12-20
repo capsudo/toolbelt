@@ -25,7 +25,10 @@ ssh_key_path=""
 authkey_file=""
 default_authkey_file="${HOME}/.config/toolbelt/worker-tailscale-authkey"
 sync_profiles=true
-sync_auth=true
+sync_harness_auth=true
+setup_ai_memory_token=true
+setup_codesync=true
+pcloud_config="${HOME}/.config/toolbelt/worker-pcloud.conf"
 cache_tailscale_certs=true
 write_ssh_config=true
 write_vscode_trust=true
@@ -50,7 +53,9 @@ Options:
   --ssh-key <path>                  workstation SSH public key to authorize for worker
   --tailscale-authkey-file <path>   OAuth client secret or auth key file for tag:worker and tag:ai-memory-client (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
-  --no-sync-auth                    skip provider auth sync, provider refresh and ai-memory key setup
+  --no-harness-auth-sync            skip pi and Antigravity credential sync and provider refresh
+  --no-ai-memory                    skip ai-memory client token setup (still create project marker)
+  --no-codesync                     skip pCloud sync setup (still prepare codesync/)
   --no-cert-cache                   skip restoring and backing up /var/lib/tailscale/certs on the hub
   --no-ssh-config                   skip writing the workstation SSH alias and known_hosts entries
   --no-vscode-trust                 skip adding /<project> and /<project>.worktrees to VS Code Workspace Trust
@@ -120,8 +125,16 @@ while [[ $# -gt 0 ]]; do
       sync_profiles=false
       shift
       ;;
-    --no-sync-auth)
-      sync_auth=false
+    --no-harness-auth-sync)
+      sync_harness_auth=false
+      shift
+      ;;
+    --no-ai-memory)
+      setup_ai_memory_token=false
+      shift
+      ;;
+    --no-codesync)
+      setup_codesync=false
       shift
       ;;
     --no-cert-cache)
@@ -277,9 +290,10 @@ if [[ -n "$authkey_file" && ! -r "$authkey_file" ]]; then
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_auth=%s\ncache_tailscale_certs=%s\nwrite_ssh_config=%s\nwrite_vscode_trust=%s\nopen_ade=%s\nopen_ide=%s\nrepo=%s\ngithub_deploy_key=%s\n' \
+  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_harness_auth=%s\nsetup_ai_memory_token=%s\nsetup_codesync=%s\ncache_tailscale_certs=%s\nwrite_ssh_config=%s\nwrite_vscode_trust=%s\nopen_ade=%s\nopen_ide=%s\nrepo=%s\ngithub_deploy_key=%s\n' \
     "$project_name" "$container_name" "$project_dir" "$worktrees_dir" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
-    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_auth" "$cache_tailscale_certs" "$write_ssh_config" "$write_vscode_trust" "$open_ade" "$open_ide" "${repo_url:-none}" "${github_repository:-none}"
+    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_harness_auth" "$setup_ai_memory_token" "$setup_codesync" \
+    "$cache_tailscale_certs" "$write_ssh_config" "$write_vscode_trust" "$open_ade" "$open_ide" "${repo_url:-none}" "${github_repository:-none}"
   exit 0
 fi
 
@@ -309,6 +323,12 @@ if [[ -n "$github_repository" ]] && ! command -v gh >/dev/null 2>&1; then
   exit 1
 fi
 
+# shellcheck source=worker/sync-worker-auth.sh
+source "${script_directory}/sync-worker-auth.sh"
+if [[ "$setup_codesync" == true ]]; then
+  check_worker_pcloud_config "$pcloud_config"
+fi
+
 ssh_base_args=()
 if [[ -n "$ssh_config" ]]; then
   ssh_base_args=(-F "$ssh_config")
@@ -330,8 +350,6 @@ source "${script_directory}/worker-incus.sh"
 source "${script_directory}/worker-tailscale.sh"
 # shellcheck source=worker/worker-t3.sh
 source "${script_directory}/worker-t3.sh"
-# shellcheck source=worker/sync-worker-auth.sh
-source "${script_directory}/sync-worker-auth.sh"
 # shellcheck source=worker/worker-ssh-config.sh
 source "${script_directory}/worker-ssh-config.sh"
 # shellcheck source=worker/worker-vscode-trust.sh
@@ -375,10 +393,10 @@ enable_worker_tailscale_serve
 
 # step 6/9: sync workstation provider credentials into the worker.
 print_provision_step 'Sync provider credentials from the workstation'
-if [[ "$sync_auth" == true ]]; then
+if [[ "$sync_harness_auth" == true ]]; then
   sync_worker_auth
 else
-  printf '  Skipped (--no-sync-auth)\n' >&2
+  printf '  Skipped (--no-harness-auth-sync)\n' >&2
 fi
 
 # step 7/9: register deploy key, clone or verify repository, and register the T3 project.
@@ -397,7 +415,7 @@ else
 fi
 
 # step 7.c: create or reuse a separate ai-memory API token for this worker
-if [[ "$sync_auth" == true ]]; then
+if [[ "$setup_ai_memory_token" == true ]]; then
   # run worker-memory.py on the hub so only the worker token, not the admin token, is sent to the container
   ssh_hub_stdin "python3 -I - ensure '${container_name}'" < "${script_directory}/worker-memory.py"
 fi
@@ -407,6 +425,15 @@ register_worker_t3_project
 
 # step 7.e: create the ai-memory marker even when credential sync is disabled
 create_worker_memory_marker
+
+# step 7.f: keep codesync setup independent of the coding agent and T3 session
+codesync_command="incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- /run/current-system/sw/bin/worker-codesync"
+if [[ "$setup_codesync" == true ]]; then
+  ssh_hub_stdin "$codesync_command setup '${project_dir}'" < "$pcloud_config"
+  ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/systemctl start worker-codesync.service"
+else
+  ssh_hub "$codesync_command prepare '${project_dir}'"
+fi
 
 # step 8/9: warm up T3 HTTPS endpoint and back up /var/lib/tailscale/certs to the hub.
 print_provision_step "Wait for T3 HTTPS at https://${tailscale_fqdn}"

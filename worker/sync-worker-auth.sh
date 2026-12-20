@@ -102,3 +102,27 @@ sync_worker_auth() {
     fi
   fi
 }
+
+# never forward the general workstation rclone config or credentials for other remotes
+check_worker_pcloud_config() {
+  local pcloud_config="$1"
+  if [[ ! -f "$pcloud_config" || ! -r "$pcloud_config" ]]; then
+    printf 'missing or unreadable pCloud config: %s (or pass --no-codesync)\n' "$pcloud_config" >&2
+    exit 1
+  fi
+  if [[ "$(stat -c %a "$pcloud_config")" != 600 ]]; then
+    printf 'expected mode 0600 for %s\n' "$pcloud_config" >&2
+    exit 1
+  fi
+  if ! awk '
+    /^[[:space:]]*\[/ { sections++ }
+    /^\[pcloud\][[:space:]]*$/ { pcloud = 1 }
+    /^type[[:space:]]*=[[:space:]]*pcloud[[:space:]]*$/ { backend = 1 }
+    /^token[[:space:]]*=[[:space:]]*[^[:space:]]/ { token = 1 }
+    /^[[:space:]]*root_folder_id[[:space:]]*=/ && !/=[[:space:]]*(d0)?[[:space:]]*$/ { scoped = 1 }
+    END { exit !(sections == 1 && pcloud && backend && token && !scoped) }
+  ' "$pcloud_config"; then
+    printf 'expected only an authorized [pcloud] remote at the account root in %s\n' "$pcloud_config" >&2
+    exit 1
+  fi
+}

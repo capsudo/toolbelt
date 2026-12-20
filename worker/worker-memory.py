@@ -35,7 +35,7 @@ def memory_peer_address(hostname):
 class Admin:
     def __init__(self):
         if not CONFIG.exists():
-            sys.exit('configure ~/.config/toolbelt/ai-memory.json on the hub (docs/hub.md) or pass --no-sync-auth')
+            sys.exit('configure ~/.config/toolbelt/ai-memory.json on the hub (docs/hub.md) or pass --no-ai-memory')
         info = CONFIG.lstat()
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
             sys.exit('expected a private, owned hub ai-memory config file (mode 0600)')

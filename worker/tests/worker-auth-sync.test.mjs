@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+const skipCredentials = ['--no-harness-auth-sync', '--no-ai-memory', '--no-codesync'];
 const workerRoot = fileURLToPath(new URL('..', import.meta.url));
 
 test('antigravity_profile_hash matches sha256("antigravity")', () => {
@@ -30,10 +31,17 @@ function runProvisionWithMocks(t, options = {}) {
   const homeDir = join(temp, 'home');
   const binDir = join(temp, 'bin');
   const logFile = join(temp, 'ssh-calls.jsonl');
+  writeFileSync(logFile, '');
   mkdirSync(join(homeDir, '.ssh'), { recursive: true });
   mkdirSync(binDir, { recursive: true });
 
   writeFileSync(join(homeDir, '.ssh', 'id_ed25519.pub'), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKey test@workstation\n');
+
+  if (options.pcloud !== null) {
+    mkdirSync(join(homeDir, '.config/toolbelt'), { recursive: true });
+    writeFileSync(join(homeDir, '.config/toolbelt/worker-pcloud.conf'),
+      options.pcloud ?? '[pcloud]\ntype = pcloud\ntoken = fake-pcloud-token\nroot_folder_id = d0\n', { mode: 0o600 });
+  }
 
   const t3BaseDir = options.t3CodeHome ?? join(homeDir, '.t3');
   if (options.t3AgyToken !== undefined) {
@@ -122,7 +130,7 @@ process.exit(1);
   if (options.hideHostSecretTool) {
     const cleanBin = join(temp, 'clean-bin');
     mkdirSync(cleanBin, { recursive: true });
-    for (const tool of ['bash', 'sh', 'cat', 'jq', 'sed', 'seq', 'tr', 'awk', 'dirname', 'env', 'sleep']) {
+    for (const tool of ['bash', 'sh', 'cat', 'jq', 'sed', 'seq', 'tr', 'awk', 'stat', 'dirname', 'env', 'sleep']) {
       for (const dir of basePathDirs) {
         const candidate = join(dir, tool);
         try {
@@ -195,6 +203,13 @@ test('provision-worker.sh copies Antigravity token by priority order, copies Pi 
   assert.ok(memory?.stdin.includes('/admin/api-credentials'));
   assert.ok(prio1.calls.indexOf(memory) < prio1.calls.findIndex(c => c.remoteCmd.includes('t3 project add')));
 
+  const setup = prio1.calls.find(c => c.remoteCmd.includes('worker-codesync setup'));
+  assert.match(setup?.remoteCmd, /--user 1000 .*worker-codesync setup '\/demo'/);
+  assert.ok(prio1.calls.indexOf(setup) > prio1.calls.findIndex(c => c.stdin.includes('.ai-memory.toml')));
+  assert.match(setup.stdin, /fake-pcloud-token/);
+  assert.doesNotMatch(prio1.stdout + prio1.stderr + JSON.stringify(prio1.calls.map(c => c.args)), /fake-pcloud-token/);
+  assert.ok(prio1.calls.some(c => c.remoteCmd.includes('systemctl start worker-codesync.service')));
+
   const agyCall1 = prio1.calls.find(c => c.remoteCmd.includes('antigravity-oauth-token'));
   assert.ok(agyCall1, 'expected SSH call copying Antigravity token');
   assert.equal(agyCall1.stdin, 'fake-agy-token-from-t3-home');
@@ -251,7 +266,7 @@ test('provision-worker.sh copies Antigravity token by priority order, copies Pi 
   assert.equal(agyCall3?.stdin, 'fake-agy-token-from-keyring');
 });
 
-test('provision-worker.sh warns and continues when local auth is missing, refresh fails, or --no-sync-auth is passed', t => {
+test('provision-worker.sh warns and continues when local auth is missing, refresh fails, or all credential steps are skipped', t => {
   // Missing local auth warns and skips refresh without failing provisioning.
   const missing = runProvisionWithMocks(t, { hideHostSecretTool: true });
   assert.equal(missing.status, 0, missing.stderr);
@@ -271,21 +286,47 @@ test('provision-worker.sh warns and continues when local auth is missing, refres
   assert.match(refreshFail.stderr, /warning: Antigravity provider refresh failed/);
   assert.match(refreshFail.stdout, /^pairing: https:\/\/demo-worker\.tailnet\.ts\.net\/pair\?token=demo-pair$/m);
 
-  // --no-sync-auth skips all auth copy and refresh calls even when credentials exist locally.
+  // skip all three steps even when credentials exist locally
   const optOut = runProvisionWithMocks(t, {
     t3AgyToken: 'fake-agy-token',
     piAuthJson: '{"key":"fake"}',
-    extraArgs: ['--no-sync-auth'],
+    extraArgs: skipCredentials,
   });
   assert.equal(optOut.status, 0, optOut.stderr);
+  assert.ok(optOut.calls.some(c => c.remoteCmd.includes('worker-codesync prepare')));
+  assert.equal(optOut.calls.some(c => c.stdin.includes('fake-pcloud-token')), false);
   assert.equal(optOut.calls.some(c => c.remoteCmd.includes('python3 -I - ensure')), false);
   assert.equal(optOut.calls.some(c => c.remoteCmd.includes('antigravity-oauth-token')), false);
   assert.equal(optOut.calls.some(c => c.remoteCmd.includes('/home/worker/.pi/agent/auth.json')), false);
   assert.equal(optOut.calls.some(c => c.remoteCmd.includes('node --input-type=module -')), false);
 });
 
+for (const flag of skipCredentials) {
+  test(`only skip the requested credential step with ${flag}`, t => {
+    const harness = flag !== '--no-harness-auth-sync';
+    const memory = flag !== '--no-ai-memory';
+    const codesync = flag !== '--no-codesync';
+    const result = runProvisionWithMocks(t, {
+      t3AgyToken: 'fake-agy-token',
+      piAuthJson: '{"key":"fake"}',
+      pcloud: codesync ? undefined : null,
+      extraArgs: [flag],
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const called = command => result.calls.some(c => c.remoteCmd.includes(command));
+    assert.equal(called('antigravity-oauth-token'), harness);
+    assert.equal(called('/home/worker/.pi/agent/auth.json'), harness);
+    assert.equal(called('node --input-type=module -'), harness);
+    assert.equal(called('python3 -I - ensure'), memory);
+    assert.ok(result.calls.some(c => c.stdin.includes('.ai-memory.toml')));
+    assert.equal(called('worker-codesync prepare'), !codesync);
+    assert.equal(called('worker-codesync setup'), codesync);
+    assert.equal(called('systemctl start worker-codesync.service'), codesync);
+  });
+}
+
 test('provision-worker.sh registers the worker T3 project idempotently and fails on unexpected errors', t => {
-  const created = runProvisionWithMocks(t, { extraArgs: ['--no-sync-auth'] });
+  const created = runProvisionWithMocks(t, { extraArgs: skipCredentials });
   assert.equal(created.status, 0, created.stderr);
   const addCall = created.calls.find(c => c.remoteCmd.includes('t3 project add'));
   assert.ok(addCall, 'expected SSH call registering the T3 project');
@@ -295,7 +336,7 @@ test('provision-worker.sh registers the worker T3 project idempotently and fails
   assert.match(addCall.remoteCmd, /'\/demo'/);
 
   const existing = runProvisionWithMocks(t, {
-    extraArgs: ['--no-sync-auth'],
+    extraArgs: skipCredentials,
     mockProjectAddMode: 'exists',
   });
   assert.equal(existing.status, 0, existing.stderr);
@@ -303,7 +344,7 @@ test('provision-worker.sh registers the worker T3 project idempotently and fails
   assert.match(existing.stdout, /^pairing: https:\/\/demo-worker\.tailnet\.ts\.net\/pair\?token=demo-pair$/m);
 
   const failed = runProvisionWithMocks(t, {
-    extraArgs: ['--no-sync-auth'],
+    extraArgs: skipCredentials,
     mockProjectAddMode: 'fail',
   });
   assert.notEqual(failed.status, 0);
@@ -320,7 +361,7 @@ test('provision-worker.sh sets PRETTY_HOSTNAME in /etc/machine-info and restarts
   };
 
   const changed = runProvisionWithMocks(t, {
-    extraArgs: ['--no-sync-auth'],
+    extraArgs: skipCredentials,
     mockLabelChanged: 'yes',
   });
   assert.equal(changed.status, 0, changed.stderr);
@@ -337,7 +378,7 @@ test('provision-worker.sh sets PRETTY_HOSTNAME in /etc/machine-info and restarts
   assert.equal(waitCallsAfterChange.length, 2, 'expected readiness wait before and after restarting t3-server');
 
   const unchanged = runProvisionWithMocks(t, {
-    extraArgs: ['--no-sync-auth'],
+    extraArgs: skipCredentials,
     mockLabelChanged: 'no',
   });
   assert.equal(unchanged.status, 0, unchanged.stderr);
@@ -346,7 +387,7 @@ test('provision-worker.sh sets PRETTY_HOSTNAME in /etc/machine-info and restarts
 
 test('provision-worker.sh warms up the Tailscale HTTPS endpoint before pairing and fails if it stays unreachable', t => {
   const retried = runProvisionWithMocks(t, {
-    extraArgs: ['--no-sync-auth'],
+    extraArgs: skipCredentials,
     mockCurlFailCount: 2,
     fastSleep: true,
   });
@@ -369,7 +410,7 @@ test('provision-worker.sh warms up the Tailscale HTTPS endpoint before pairing a
   assert.ok(lastCurlIndex >= 0 && pairingIndex > lastCurlIndex, 'expected HTTPS warmup before minting the pairing link');
 
   const unreachable = runProvisionWithMocks(t, {
-    extraArgs: ['--no-sync-auth'],
+    extraArgs: skipCredentials,
     mockCurlFailCount: 99,
     fastSleep: true,
   });
@@ -388,7 +429,7 @@ test('provision-worker.sh resets baked T3 identity only on newly created contain
   };
 
   const fresh = runProvisionWithMocks(t, {
-    extraArgs: ['--no-sync-auth'],
+    extraArgs: skipCredentials,
     mockContainerExists: 'no',
     mockLabelChanged: 'yes',
   });
@@ -401,7 +442,7 @@ test('provision-worker.sh resets baked T3 identity only on newly created contain
   assert.equal(fresh.calls.some(c => c.remoteCmd.includes('systemctl --user restart t3-server.service')), false);
 
   const existing = runProvisionWithMocks(t, {
-    extraArgs: ['--no-sync-auth'],
+    extraArgs: skipCredentials,
     mockContainerExists: 'yes',
     mockLabelChanged: 'no',
   });
@@ -417,7 +458,7 @@ test('provision-worker.sh creates /<project> and /<project>.worktrees, sets T3 w
   };
 
   const changed = runProvisionWithMocks(t, {
-    extraArgs: ['--no-sync-auth'],
+    extraArgs: skipCredentials,
     mockLabelChanged: 'no',
     mockWorktreesChanged: 'yes',
   });
@@ -461,4 +502,13 @@ test('provision-worker.sh creates /<project> and /<project>.worktrees, sets T3 w
 
   // changing worktreesDirectory restarts t3-server.
   assert.equal(changed.calls.some(c => c.remoteCmd.includes('systemctl --user restart t3-server.service')), true);
+});
+
+test('refuse missing and multi-remote pCloud configs before connecting to the hub', t => {
+  for (const pcloud of [null, '[pcloud]\ntype = pcloud\ntoken = private\n[other]\ntype = local\n']) {
+    const result = runProvisionWithMocks(t, { pcloud });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /worker-pcloud.conf/);
+    assert.equal(result.calls.length, 0);
+  }
 });

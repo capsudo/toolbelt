@@ -40,7 +40,38 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.match(skill, /^4\. .*enroll .*`tag:worker` and `tag:ai-memory-client`/m);
   assert.ok(skill.includes('http://worker:49374/healthz'));
   assert.ok(skill.includes('tag:ai-memory-server'));
-  assert.doesNotMatch(skill, /gh codespace|pcloud:codesync|netcup/i);
+  assert.ok(skill.includes('pcloud:codesync/PROJECT'));
+  assert.ok(skill.includes('worker-pcloud.conf'));
+  assert.match(skill, /never .*--resync/i);
+  assert.doesNotMatch(skill, /gh codespace|netcup/i);
+});
+
+test('skip flags are in numbered notes below prerequisites and provisioning steps', () => {
+  const skill = readFileSync(join(repoRoot, 'skills/create-worker.md'), 'utf8');
+  const prerequisites = skill.split('## 1.')[1].split('### pCloud')[0];
+  const steps = skill.split('### Steps performed')[1].split('### Attach')[0];
+
+  function checkNote(section, item, flag) {
+    const lines = section.split('\n');
+    const line = lines.find(text => text.includes(item));
+    assert.ok(line, item);
+    assert.doesNotMatch(line, /--no-/);
+    const notes = [...line.matchAll(/<sup>(\[\d+\])<\/sup>/g)].map(match => match[1]);
+    assert.ok(lines.some(text => notes.some(note => text.startsWith(note + ' ')) && text.includes(flag)), flag);
+  }
+
+  checkNote(prerequisites, '| ai-memory', '--no-ai-memory');
+  checkNote(prerequisites, '| pCloud', '--no-codesync');
+  checkNote(steps, '1. Sync', '--no-sync-profiles');
+  checkNote(steps, '4. Restore', '--no-cert-cache');
+  checkNote(steps, '6. Sync', '--no-harness-auth-sync');
+  checkNote(steps, '**7.a**', '--no-deploy-key');
+  checkNote(steps, '**7.c**', '--no-ai-memory');
+  checkNote(steps, '**7.f**', '--no-codesync');
+  checkNote(steps, '8. Wait', '--no-cert-cache');
+  checkNote(steps, '9. Mint', '--no-ssh-config');
+  checkNote(steps, '9. Mint', '--no-vscode-trust');
+  assert.equal(steps.match(/--no-cert-cache/g)?.length, 1);
 });
 
 test('create-worker step numbers match the progress messages in provision-worker.sh', () => {
@@ -52,7 +83,7 @@ test('create-worker step numbers match the progress messages in provision-worker
   assert.deepEqual(numbers, messages.map((_, index) => index + 1));
 
   assert.match(steps, /Register .* in `T3`\.[\s\S]*\.ai-memory\.toml/);
-  const substeps = ['7.a', '7.b', '7.c', '7.d', '7.e'];
+  const substeps = ['7.a', '7.b', '7.c', '7.d', '7.e', '7.f'];
   assert.deepEqual([...steps.matchAll(/^   - \*\*(7\.[a-z])\*\*/gm)].map(match => match[1]), substeps);
   assert.deepEqual([...script.matchAll(/^ *# step (7\.[a-z]):/gm)].map(match => match[1]), substeps);
 });

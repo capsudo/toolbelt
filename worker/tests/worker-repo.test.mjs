@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -89,7 +89,9 @@ process.stdout.write('{"label":"toolbelt-worker"}\\n');
       ...projectArgs,
       '--host', 'mock-hub',
       '--no-sync-profiles',
-      '--no-sync-auth',
+      '--no-harness-auth-sync',
+      '--no-ai-memory',
+      '--no-codesync',
       '--no-ssh-config',
       '--no-vscode-trust',
       ...(options.extraArgs ?? []),
@@ -492,4 +494,28 @@ test('the worker reuses its private key and configures the same SSH identity in 
   const sshArgs = readFileSync(sshLog, 'utf8').trim().split('\n');
   assert.equal(sshArgs[sshArgs.indexOf('-i') + 1], keyFile);
   assert.ok(sshArgs.includes('git@github.com'));
+});
+
+test('attach preserves codesync and refuses a remote that tracks any part of it', t => {
+  const { bare, seed, workspace, gitRun, runRemoteScript } = createRepoFixture(t);
+  writeFileSync(join(workspace, '.ai-memory.toml'), 'keep');
+  const folder = join(workspace, 'codesync');
+  symlinkSync(seed, folder);
+  assert.notEqual(runRemoteScript(workspace, bare).status, 0);
+  rmSync(folder);
+  mkdirSync(folder);
+  writeFileSync(join(folder, 'notes'), 'private');
+
+  mkdirSync(join(seed, 'codesync'));
+  writeFileSync(join(seed, 'codesync/other'), 'tracked');
+  gitRun(seed, ['add', '-f', 'codesync']);
+  gitRun(seed, ['commit', '-m', 'track codesync']);
+  const conflict = runRemoteScript(workspace, seed);
+  assert.notEqual(conflict.status, 0);
+  assert.match(conflict.stderr, /codesync/);
+  assert.deepEqual(readdirSync(folder), ['notes']);
+
+  const attached = runRemoteScript(workspace, bare);
+  assert.equal(attached.status, 0, attached.stderr);
+  assert.equal(readFileSync(join(folder, 'notes'), 'utf8'), 'private');
 });

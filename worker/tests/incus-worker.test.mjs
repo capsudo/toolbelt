@@ -156,7 +156,9 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(dockerPlan, /^cpu=1$/m);
   assert.match(dockerPlan, /^memory=1024MiB$/m);
   assert.match(dockerPlan, /^disk=20GiB$/m);
-  assert.match(dockerPlan, /^sync_auth=true$/m);
+  assert.match(dockerPlan, /^sync_harness_auth=true$/m);
+  assert.match(dockerPlan, /^setup_ai_memory_token=true$/m);
+  assert.match(dockerPlan, /^setup_codesync=true$/m);
   assert.match(dockerPlan, /^cache_tailscale_certs=true$/m);
   assert.match(dockerPlan, /^project_dir=\/demo-app$/m);
   assert.match(dockerPlan, /^worktrees_dir=\/demo-app\.worktrees$/m);
@@ -170,10 +172,12 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
     provisionScriptPath,
     'demo-app',
     '--host', 'hub-host',
-    '--no-sync-auth',
+    '--no-harness-auth-sync', '--no-ai-memory', '--no-codesync',
     '--print-plan',
   ], { encoding: 'utf8', env: cleanEnv });
-  assert.match(noAuthPlan, /^sync_auth=false$/m);
+  assert.match(noAuthPlan, /^sync_harness_auth=false$/m);
+  assert.match(noAuthPlan, /^setup_ai_memory_token=false$/m);
+  assert.match(noAuthPlan, /^setup_codesync=false$/m);
 
   assert.throws(() => execFileSync('bash', [provisionScriptPath, 'Bad_Name', '--host', 'hub-host', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
   assert.throws(() => execFileSync('bash', [provisionScriptPath, 'demo', '--host', 'hub-host', '--memory', 'bad', '--print-plan'], { stdio: 'pipe', env: cleanEnv }));
