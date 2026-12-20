@@ -36,13 +36,7 @@ mkdir -p "$folder"
 if [[ -e "$root/.git" ]]; then
   tracked="$(git -C "$root" ls-files -- codesync)"
   [[ -z "$tracked" ]] || fail 'refusing to sync tracked codesync files'
-  if ! git -C "$root" check-ignore -q -- codesync; then
-    [[ "$mode" != run ]] || fail 'codesync is no longer ignored by git'
-    exclude="$(git -C "$root" rev-parse --path-format=absolute --git-path info/exclude)"
-    mkdir -p "$(dirname "$exclude")"
-    printf '\n/codesync\n' >> "$exclude"
-    git -C "$root" check-ignore -q -- codesync || fail 'git does not ignore codesync'
-  fi
+  git -C "$root" check-ignore -q -- codesync || fail 'git does not ignore codesync'
 fi
 
 if [[ "$mode" == prepare ]]; then

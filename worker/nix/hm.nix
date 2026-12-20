@@ -45,6 +45,11 @@ in
   programs.home-manager.enable = true;
   programs.toolbelt-rules.enable = true;
 
+  programs.toolbelt-git = {
+    globalGitignored.enable = true;
+    symlinksInWorktree.enable = true;
+  };
+
   programs.toolbelt-instructions = {
     enable = true;
     setup = "worker";

@@ -88,6 +88,11 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.doesNotMatch(nixos, /\/home\/worker\/workspace/);
   assert.doesNotMatch(nixos, /home-manager|toolbelt-pi|t3-server/);
 
+  assert.match(hm, /imports = \[[^\]]*toolbelt\.git\b/);
+  const gitSettings = hm.match(/programs\.toolbelt-git = \{([^}]+)\};/)?.[1] ?? '';
+  assert.match(gitSettings, /globalGitignored\.enable = true;/);
+  assert.match(gitSettings, /symlinksInWorktree\.enable = true;/);
+
   assert.doesNotMatch(hm, /clientTokenFile|AI_MEMORY_AUTH_TOKEN/);
   assert.ok(hm.includes('aiMemoryServerUrl = lib.mkDefault "http://worker:49374";'));
   assert.match(hm, /upstreamT3Server/);

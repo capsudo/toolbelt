@@ -76,7 +76,7 @@ scripts/provision-worker.sh \
    - **7.c** Create or reuse the ai-memory client token (API)<sup>[6]</sup> labeled `PROJECT-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
    - **7.d** Register `/PROJECT` in `T3`.
    - **7.e** If `/PROJECT/.ai-memory.toml` is missing, create it with workspace `default` and project `PROJECT`.
-   - **7.f** Create `/PROJECT/codesync/` and exclude it from git. Sync with `pcloud:codesync/PROJECT`<sup>[7]</sup>, verify both directions on first setup and start `worker-codesync.service`.
+   - **7.f** Create `/PROJECT/codesync/`. Sync with `pcloud:codesync/PROJECT`<sup>[7]</sup>, verify both directions on first setup and start `worker-codesync.service`.
 8. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub<sup>[2]</sup>.
 9. Mint a one-time `T3` pairing link, pin host keys in `~/.ssh/known_hosts`, write `~/.ssh/config.d/PROJECT-worker.conf`<sup>[8]</sup>, add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust<sup>[9]</sup>, and print or open the links.
 

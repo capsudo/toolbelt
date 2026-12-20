@@ -20,6 +20,8 @@ function fixture(t) {
   mkdirSync(workspace);
   const git = (...args) => execFileSync('git', args, { cwd: workspace, env, encoding: 'utf8' });
   git('init', '-q');
+  mkdirSync(join(home, '.config/git'), { recursive: true });
+  writeFileSync(join(home, '.config/git/ignore'), '/codesync\n');
   const config = '[pcloud]\ntype = alias\nremote = ' + join(home, 'cloud') + '\n';
   const run = (mode, root = workspace) => spawnSync('bash', mode === 'run' ? [script, mode] : [script, mode, root], {
     cwd: home, env, encoding: 'utf8', input: mode === 'setup' ? config : '',
@@ -27,7 +29,21 @@ function fixture(t) {
   return { home, local, remote, state, git, run };
 }
 
-test('prepare ignores codesync in git and rejects symlinks and tracked files', t => {
+test('missing ignore rule stops provisioning without changing repository exclusions', t => {
+  const { home, state, run } = fixture(t);
+  rmSync(join(home, '.config/git/ignore'));
+  const exclude = join(home, 'demo/.git/info/exclude');
+  writeFileSync(exclude, '/private\n');
+  for (const mode of ['prepare', 'setup']) {
+    const result = run(mode);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /git does not ignore codesync/);
+    assert.equal(readFileSync(exclude, 'utf8'), '/private\n');
+    assert.equal(existsSync(join(state, 'rclone.conf')), false);
+  }
+});
+
+test('prepare accepts globally ignored codesync and rejects symlinks and tracked files', t => {
   const { home, local, git, run } = fixture(t);
   const other = join(home, 'other');
   symlinkSync(join(home, 'demo'), other);
