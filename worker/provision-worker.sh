@@ -53,7 +53,7 @@ Options:
   --ssh-key <path>                  workstation SSH public key to authorize for worker
   --tailscale-authkey-file <path>   OAuth client secret or auth key file for tag:worker and tag:ai-memory-client (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
-  --no-harness-auth-sync            skip pi and Antigravity credential sync and provider refresh
+  --no-harness-auth-sync            skip pi, codex and Antigravity credential sync and provider refresh
   --no-ai-memory                    skip ai-memory client token setup (still create project marker)
   --no-codesync                     skip pCloud sync setup (still prepare codesync/)
   --no-cert-cache                   skip restoring and backing up /var/lib/tailscale/certs on the hub

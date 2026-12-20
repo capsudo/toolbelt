@@ -86,6 +86,27 @@ sync_pi_auth() {
   '" < "$pi_auth_file"
 }
 
+# copy only file-based codex credentials, not workstation settings or session history
+sync_codex_auth() {
+  local codex_auth_file="${CODEX_HOME:-${HOME}/.codex}/auth.json"
+
+  if [[ ! -f "$codex_auth_file" || ! -r "$codex_auth_file" || ! -s "$codex_auth_file" ]]; then
+    printf 'warning: no readable, nonempty auth file at %s; skipping codex auth sync\n' "$codex_auth_file" >&2
+    return 0
+  fi
+
+  ssh_hub_stdin "incus exec --user 1000 --group 100 '${container_name}' -- sh -eu -c '
+    export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
+    umask 077
+    mkdir -p /home/worker/.codex
+    target=/home/worker/.codex/auth.json
+    tmp=\$(mktemp \"\${target}.XXXXXX\")
+    trap \"rm -f \$tmp\" EXIT
+    cat > \"\$tmp\"
+    mv -fT \"\$tmp\" \"\$target\"
+  '" < "$codex_auth_file"
+}
+
 # trigger a headless Antigravity provider and model refresh in T3 using a short-lived bearer session.
 refresh_antigravity_provider() {
   ssh_hub_stdin "incus exec --user 1000 --group 100 --env HOME=/home/worker --env PATH=/etc/profiles/per-user/worker/bin:/run/wrappers/bin:/run/current-system/sw/bin '${container_name}' -- /run/current-system/sw/bin/node --input-type=module -"     < "${script_directory}/refresh-antigravity-provider.mjs"
@@ -96,6 +117,7 @@ sync_worker_auth() {
   antigravity_token_synced=false
   sync_antigravity_auth
   sync_pi_auth
+  sync_codex_auth
   if [[ "$antigravity_token_synced" == true ]]; then
     if ! refresh_antigravity_provider; then
       printf 'warning: Antigravity provider refresh failed in %s; continuing provisioning\n' "$container_name" >&2

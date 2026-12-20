@@ -69,7 +69,7 @@ scripts/provision-worker.sh \
 3. Wait for container networking and authorize the workstation SSH public key (`--ssh-key` to override).
 4. Restore any cached Tailscale HTTPS certificate from the hub<sup>[2]</sup>, enroll `tailscaled` with `tag:worker` and `tag:ai-memory-client`, and wait for the MagicDNS hostname.
 5. Create `/PROJECT` and `/PROJECT.worktrees`, configure `T3` worktrees, and expose `T3` over HTTPS via `tailscale serve`.
-6. Sync harness credentials (antigravity, pi) from workstation and refresh Antigravity providers<sup>[3]</sup>.
+6. Sync harness credentials (antigravity, pi, codex) from the workstation and refresh Antigravity providers<sup>[3]</sup>.
 7. Prepare the repository and register the `T3` project:
    - **7.a** For github repos, generate an SSH deploy key on the worker<sup>[4]</sup> and register it from the workstation<sup>[5]</sup>.
    - **7.b** With `--repo`, clone into `/PROJECT`, [attach a repository later](#attach-a-repository-later) or verify the existing origin.
@@ -82,7 +82,7 @@ scripts/provision-worker.sh \
 
 [1] Skip profile sync with `--no-sync-profiles`.<br/>
 [2] Skip certificate restore (step 4) and backup (step 8) with `--no-cert-cache`.<br/>
-[3] Skip step 6 with `--no-harness-auth-sync`.<br/>
+[3] For codex, copy `${CODEX_HOME:-~/.codex}/auth.json` to `~/.codex/auth.json` on the worker. Skip step 6 with `--no-harness-auth-sync`.<br/>
 [4] An Ed25519 key pair is generated inside the worker; the private key stays in the worker and no github account token is copied.<br/>
 [5] Workstation `gh` uploads the public key under **Settings → Deploy keys** (for git over SSH, not `gh` login). Skip 7.a with `--no-deploy-key`.<br/>
 [6] Skip with `--no-ai-memory`.<br/>

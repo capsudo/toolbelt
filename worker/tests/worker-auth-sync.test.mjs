@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -60,6 +60,12 @@ function runProvisionWithMocks(t, options = {}) {
     const p = join(homeDir, '.pi', 'agent', 'auth.json');
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(p, options.piAuthJson);
+  }
+
+  const codexHome = options.customCodexHome ? join(temp, 'custom codex') : join(homeDir, '.codex');
+  if (options.codexAuthJson !== undefined) {
+    mkdirSync(codexHome, { recursive: true });
+    writeFileSync(join(codexHome, 'auth.json'), options.codexAuthJson);
   }
 
   // mock ssh records every remote command and piped stdin while simulating a running worker container.
@@ -151,6 +157,7 @@ process.exit(1);
     const env = {
     ...process.env,
     HOME: homeDir,
+    CODEX_HOME: options.customCodexHome ? codexHome : '',
     PATH: testPath,
     ...(options.t3CodeHome ? { T3CODE_HOME: options.t3CodeHome } : {}),
     ...(options.mockRefreshFail ? { MOCK_REFRESH_FAIL: '1' } : {}),
@@ -266,12 +273,35 @@ test('provision-worker.sh copies Antigravity token by priority order, copies Pi 
   assert.equal(agyCall3?.stdin, 'fake-agy-token-from-keyring');
 });
 
+test('sync codex auth from CODEX_HOME over stdin as the worker user', t => {
+  const auth = '{"tokens":{"refresh_token":"fake-codex-secret"}}\n';
+  const result = runProvisionWithMocks(t, { customCodexHome: true, codexAuthJson: auth, hideHostSecretTool: true });
+  assert.equal(result.status, 0, result.stderr);
+  const call = result.calls.find(c => c.remoteCmd.includes('/home/worker/.codex/auth.json'));
+  assert.equal(call?.stdin, auth);
+  assert.match(call.remoteCmd, /incus exec --user 1000 --group 100/);
+  assert.doesNotMatch(result.stdout + result.stderr + JSON.stringify(result.calls.map(c => c.args)), /fake-codex-secret/);
+
+  const home = mkdtempSync(join(tmpdir(), 'toolbelt-codex-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const body = call.remoteCmd.match(/-- sh -eu -c '([\s\S]*)'$/)[1].replaceAll('/home/worker', home);
+  const target = join(home, '.codex', 'auth.json');
+  for (const input of ['{"tokens":{}}', auth]) {
+    const copy = spawnSync('sh', ['-eu', '-c', body], { input, encoding: 'utf8' });
+    assert.equal(copy.status, 0, copy.stderr);
+    assert.equal(readFileSync(target, 'utf8'), input);
+    assert.equal(statSync(target).mode & 0o777, 0o600);
+  }
+});
+
 test('provision-worker.sh warns and continues when local auth is missing, refresh fails, or all credential steps are skipped', t => {
   // Missing local auth warns and skips refresh without failing provisioning.
   const missing = runProvisionWithMocks(t, { hideHostSecretTool: true });
   assert.equal(missing.status, 0, missing.stderr);
   assert.match(missing.stderr, /warning: no Antigravity OAuth token found/);
   assert.match(missing.stderr, /warning: Pi auth file not found/);
+  assert.match(missing.stderr, /skipping codex auth sync/);
+  assert.equal(missing.calls.some(c => c.remoteCmd.includes('/home/worker/.codex/auth.json')), false);
   assert.equal(missing.calls.some(c => c.remoteCmd.includes('antigravity-oauth-token')), false);
   assert.equal(missing.calls.some(c => c.remoteCmd.includes('/home/worker/.pi/agent/auth.json')), false);
   assert.equal(missing.calls.some(c => c.remoteCmd.includes('node --input-type=module -')), false);
@@ -309,6 +339,7 @@ for (const flag of skipCredentials) {
     const result = runProvisionWithMocks(t, {
       t3AgyToken: 'fake-agy-token',
       piAuthJson: '{"key":"fake"}',
+      codexAuthJson: '{"OPENAI_API_KEY":"fake-codex-key"}',
       pcloud: codesync ? undefined : null,
       extraArgs: [flag],
     });
@@ -316,6 +347,7 @@ for (const flag of skipCredentials) {
     const called = command => result.calls.some(c => c.remoteCmd.includes(command));
     assert.equal(called('antigravity-oauth-token'), harness);
     assert.equal(called('/home/worker/.pi/agent/auth.json'), harness);
+    assert.equal(called('/home/worker/.codex/auth.json'), harness);
     assert.equal(called('node --input-type=module -'), harness);
     assert.equal(called('python3 -I - ensure'), memory);
     assert.ok(result.calls.some(c => c.stdin.includes('.ai-memory.toml')));

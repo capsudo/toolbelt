@@ -65,6 +65,7 @@ test('skip flags are in numbered notes below prerequisites and provisioning step
   checkNote(steps, '1. Sync', '--no-sync-profiles');
   checkNote(steps, '4. Restore', '--no-cert-cache');
   checkNote(steps, '6. Sync', '--no-harness-auth-sync');
+  assert.match(steps, /^6\. Sync .*codex/m);
   checkNote(steps, '**7.a**', '--no-deploy-key');
   checkNote(steps, '**7.c**', '--no-ai-memory');
   checkNote(steps, '**7.f**', '--no-codesync');
