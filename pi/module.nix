@@ -40,12 +40,7 @@ in
       description = "Include Neon–Haiku delegation instructions in the generated AGENTS.md.";
     };
 
-    aiMemoryServerUrl = lib.mkOption {
-      type = lib.types.nullOr (lib.types.strMatching "https?://[^/@?#[:space:]]+(/[^?#[:space:]]*)?");
-      default = null;
-      example = "http://127.0.0.1:49374";
-      description = "Server URL embedded in the generated ai-memory extension. Null leaves ai-memory unmanaged. Do not include credentials; this URL is stored in the Nix store.";
-    };
+    aiMemoryServerUrl = import ../ai-memory/client/server-url.nix lib;
 
     managePlugins = lib.mkOption {
       type = lib.types.bool;

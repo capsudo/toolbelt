@@ -1,39 +1,13 @@
-{
-  lib,
-  stdenv,
-  stdenvNoCC,
-  fetchurl,
-  autoPatchelfHook,
-  git,
-  nodejs_24,
-  zlib,
-  serverUrl,
-}:
+{ lib, stdenvNoCC, callPackage, git, nodejs_24, serverUrl }:
 let
-  releases = {
-    x86_64-linux = {
-      arch = "x86_64";
-      sha256 = "43af583f2c1c22949cecc89ad99027a076bd2510d7ba3dabff04e735e03eab76";
-    };
-    aarch64-linux = {
-      arch = "aarch64";
-      sha256 = "956439346e5f67a743c242f82424e1a29227db971158116c5a0fe3bc185aa41f";
-    };
-  };
-  system = stdenv.buildPlatform.system;
-  release = releases.${system} or (throw "ai-memory extension generation is not supported on ${system}");
+  aiMemory = callPackage ../../ai-memory/client/ai-memory.nix { };
 in
-stdenvNoCC.mkDerivation (finalAttrs: {
+stdenvNoCC.mkDerivation {
   pname = "pi-ai-memory-extension";
-  version = "3.4.5";
-  src = fetchurl {
-    url = "https://github.com/akitaonrails/ai-memory/releases/download/v${finalAttrs.version}/ai-memory-linux-${release.arch}.tar.gz";
-    inherit (release) sha256;
-  };
-  nativeBuildInputs = [ autoPatchelfHook git ];
+  inherit (aiMemory) version;
+  nativeBuildInputs = [ git ];
   nativeCheckInputs = [ nodejs_24 ];
-  buildInputs = [ stdenv.cc.cc.lib zlib ];
-  sourceRoot = ".";
+  dontUnpack = true;
   dontConfigure = true;
   doCheck = true;
 
@@ -41,11 +15,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     runHook preBuild
 
     # use the release executable only to generate the extension; it is not installed with pi
-    autoPatchelf ./ai-memory
     mkdir -p generated
 
     # isolate the generator from existing config and credentials so no token can be embedded
-    env -i HOME="$(mktemp -d)" PATH="$PATH" ./ai-memory install-hooks \
+    env -i HOME="$(mktemp -d)" PATH="$PATH" ${lib.getExe aiMemory} install-hooks \
       --agent pi --apply --capture-mode allowlist \
       --server-url ${lib.escapeShellArg serverUrl} \
       --config-file "$PWD/generated/index.ts"
@@ -89,6 +62,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   meta = {
     description = "Generated ai-memory extension for pi";
     license = lib.licenses.mit;
-    platforms = builtins.attrNames releases;
+    inherit (aiMemory.meta) platforms;
   };
-})
+}

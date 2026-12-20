@@ -37,27 +37,24 @@ Pi setup (config + plugins), shared by workstations and workers.
 | [vertex&#8209;ai&#8209;tool&#8209;schema&#8209;fix.js](../pi/extensions/vertex-ai-tool-schema-fix.js) | Bundled | Loaded by default; normalizes tool schemas only for Vertex-locked Neon |
 
 > [!NOTE]
-> plugins includes packages and standalone extensions.<br/>
+> plugins include packages and standalone extensions.<br/>
 > package: a bundle that can contain extensions, skills, prompts, themes and dependencies.<br/>
 > extension: extension code distributed without that package wrapper. 
 
-### ai-memory extension
+### Enable ai-memory extension
 
-Set `programs.toolbelt-pi.aiMemoryServerUrl = "https://memory.example.com";` to generate and install the ai-memory extension at `<pi-dir>/extensions/ai-memory-pi.ts`. With the option unset, the extension is not managed by Toolbelt.
+```nix
+imports = [ inputs.toolbelt.<harness> ];
+programs.toolbelt-<harness> = { enable = true; aiMemoryServerUrl = "https://memory.example.com"; };
+```
 
-There are 3 cases where auto capture is disabled:
+replace `<harness>` by `pi`, `codex` or `agy`.
 
-1. **Missing token:** disabled<sup>[1]</sup> by [ai-memory-extension.nix](../pi/plugins-source/ai-memory-extension.nix). ***ai-memory off** appears in the pi footer<sup>[2]</sup>*
-2. **Missing marker:** disabled by `--capture-mode allowlist`. ***ai-memory capture off** appears in the pi footer<sup>[2]</sup>*
-3. **No T3 project:**<sup>[3]</sup> not disabled per se. but implicitly covered by case 2, since no marker should exist in the T3 scratch directory. ***ai-memory capture off** appears in the pi footer<sup>[2]</sup>*
+> With `aiMemoryServerUrl` unset, the extension is not managed by Toolbelt.
 
-    > marker is always created by skill, therefore there will never be a marker with no project registered since the skill either must be run from a registered project (on workstation) or registers the project itself (on workers).
-
-> The [client token](memory.md#client-token) is read at runtime. A nonempty `AI_MEMORY_AUTH_TOKEN` takes priority over the file.
-
-[1] along with capture hooks and memory tools.<br/>
-[2] visible in T3 status strip.<br/>
-[3] T3 scratch directories (`~/.t3/scratch/`).
+- pi: `setup = "workstation";` or `"worker"`. Extension is installed at `<pi-dir>/extensions/ai-memory-pi.ts`.
+- codex: after activation, review and trust ai-memory hooks via `/hooks` in codex.
+- antigravity: for hooks in the default T3 profile, set `programs.toolbelt-agy.t3StateDir = "${config.home.homeDirectory}/.t3/userdata";`.
 
 ### Model definitions
 
@@ -130,7 +127,7 @@ Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [d
 [apply-config.mjs](../pi/scripts/apply-config.mjs) is used to both with or without nix so the same merge behavior is used:
 
 Settings are merged in this order: shared > worker or workstation > overrides, then applied to existing config.<br/>
-Existing config is not replaced, only settings which are also defined in this config will be. Incidentaly, removing a setting in this config does not remove it locally.<br/>
+Existing config is not replaced, only settings which are also defined in this config will be. Incidentally, removing a setting in this config does not remove it locally.<br/>
 
 > Previous versions of config files (settings.json, mcp-adapter.json...) are backed up in `<pi-dir>/backups/` if they are modified.
 

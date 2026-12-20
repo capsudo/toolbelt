@@ -1,7 +1,12 @@
 # Home Manager configuration for the worker user (T3 server, coding agents, and toolbelt modules).
-{ config, pkgs, toolbelt, llm-agents, upstreamT3Server, ... }:
+{ config, lib, pkgs, toolbelt, llm-agents, upstreamT3Server, ... }:
+let
+  aiMemoryServerUrl = lib.mkDefault null;
+in
 {
   imports = [
+    toolbelt.agy
+    toolbelt.codex
     toolbelt.git
     toolbelt.instructions
     toolbelt.pi
@@ -53,8 +58,21 @@
 
   programs.toolbelt-ruler.targetDir = "/home/worker/.pi/agent";
 
+  programs.toolbelt-agy = {
+    enable = true;
+    inherit aiMemoryServerUrl;
+    t3StateDir = "${config.home.homeDirectory}/.t3/userdata";
+  };
+  programs.antigravity-cli.package = null;
+
+  programs.toolbelt-codex = {
+    enable = true;
+    inherit aiMemoryServerUrl;
+  };
+
   programs.toolbelt-pi = {
     enable = true;
+    inherit aiMemoryServerUrl;
     setup = "worker";
     piDir = "/home/worker/.pi/agent";
     managePlugins = true;

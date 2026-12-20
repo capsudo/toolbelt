@@ -145,35 +145,6 @@ Transform recorded events into structured knowledge or summaries.
 
 ai-memory adds a session-start hook that inserts a *start-up summary* into the agent’s context. It's a short list of <ins>preferences</ins>. *Memories* that are not in this short list are still available, but the agent has to look them up.
 
-## Project marker
-
-`.ai-memory.toml` maps a folder to an ai-memory *project* (and workspace), so ai-memory knows on which *project* it should save a memory during a session based on its directory.
-
-### marker creation
-
-On both workstations and workers, [create-marker.sh](../ai-memory/scripts/create-marker.sh) creates this file with supplied project_name and `workspace = "default"`, in the directory where it is run.
-
-> It does not overwrite existing marker (or symlink).
-
-This script is used both on workers and workstations via skills:
-
-- On workers, [create-worker skill](../skills/create-worker.md) uses it<sup>[1]</sup>.
-- On workstations, [create-ai-memory-marker skill](../skills/create-ai-memory-marker.md) can be used after a new project is setup (eg. after "New project" in T3 Desktop). It also uses it<sup>[2]</sup> and maps `<project-name>-setup` projects<sup>[3]</sup> to `<project-name>`.
-
-> Both skills are installed through [toolbelt.skills](skills.md#local-project-setup).
-
-[1] skill uses [provision-worker.sh](../worker/provision-worker.sh) > [worker-repo.sh](../worker/worker-repo.sh) > [create-marker.sh](../ai-memory/scripts/create-marker.sh).<br/>
-[2] skill uses [create-workstation-marker.sh](../ai-memory/scripts/create-workstation-marker.sh) > [create-marker.sh](../ai-memory/scripts/create-marker.sh).<br/>
-[3] such as toolbelt-setup or vps-setup.
-
-### Worktrees
-
-*symlink to the main marker* is created on worktree creation via [toolbelt.git worktree hook](version-control.md#worktrees-setup) so ai-memory works the same way in worktrees.
-
-> Worktree directories are sibling of the main checkout, eg. `path/to/<project-name>.worktrees/` if main folder is `path/to/<project-name>/`, cf. [Worktrees setup](./version-control.md#worktrees-setup).
-
-> The hook is currently disabled on workers.
-
 ## Enable
 
 TODO

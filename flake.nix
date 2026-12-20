@@ -2,6 +2,8 @@
   description = "pi setup for workers/workstation";
 
   outputs = _: {
+    agy = import ./agy/module.nix;
+    codex = import ./codex/module.nix;
     pi = import ./pi/module.nix;
     t3 = import ./t3/module.nix;
     ruler = ./ruler/module.nix;
