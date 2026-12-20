@@ -62,15 +62,18 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 ![The workstation provisions project incus containers on the hub over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
 
 [1] so shared `/nix/store` files are deduplicated across containers on `btrfs`.<br/>
-[2] cloned from that image<br/>
+[2] cloned from that image.<br/>
 
 ## Create a new worker
 
 Hub one-time setup (tailscale configuration, template builds) is covered in [hub.md](hub.md)
 
-To create a new worker for a project use [create-worker skill](../skills/create-worker.md) **from a workstation**.
+To create a new worker for a project use [create-worker skill](../skills/create-worker.md) **from a workstation**<sup>[1]</sup>, preferably on thread "workers management" of project "toolbelt-setup".<sup>[2]</sup>
 
 > skill needs to be run from workstation because it pairs the worker with the ADE that runs there and also sets up things for IDE connection (IDE host entry, trusted projects, known hosts, etc.).
+
+[1] it is not installed on workers.<br/>
+[2] if it exists, otherwise use new thread on "No project".
 
 ## Update workers
 

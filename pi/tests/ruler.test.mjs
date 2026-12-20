@@ -132,6 +132,21 @@ test('shared syntax instructions tell agents when to apply the embedded rules', 
   assert.match(guidance, /AGENTS\.md/);
 });
 
+test('worker instructions forward both hub operations to a confirmed workstation thread', () => {
+  const instructions = readFileSync(join(repoRoot, 'instructions/worker/forward-worker-requests.md'), 'utf8');
+
+  for (const skill of ['create-worker', 'update-workers']) {
+    assert.ok(instructions.includes(`\`${skill}\``), skill);
+    const source = readFileSync(join(repoRoot, `skills/${skill}.md`), 'utf8');
+    assert.match(source, /^  setup: workstation$/m);
+  }
+
+  assert.match(instructions, /t3_environment_links.*confirmation.*t3_thread_launch/s);
+  assert.match(instructions, /environmentId.*scratch: true/);
+  assert.match(instructions, /t3_thread_read.*link/);
+  assert.match(instructions, /never.*SSH.*hub/i);
+});
+
 test('Pi supplies only its delegation file, and only when opted in', () => {
   const module = readFileSync(join(repoRoot, 'pi/module.nix'), 'utf8');
   assert.match(module, /--setup .*\\\n\s*--model-definitions/);
