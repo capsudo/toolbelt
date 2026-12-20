@@ -1,7 +1,7 @@
 # Home Manager configuration for the worker user (T3 server, coding agents, and toolbelt modules).
 { config, lib, pkgs, toolbelt, llm-agents, upstreamT3Server, ... }:
 let
-  aiMemoryServerUrl = lib.mkDefault null;
+  aiMemoryServerUrl = lib.mkDefault "http://worker:49374";
 in
 {
   imports = [
