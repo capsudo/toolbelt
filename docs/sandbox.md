@@ -16,7 +16,7 @@ How it works:
 
 Security:
 
-- Access over tailscale is one-way (HTTPS/SSH from workstation only); traffic from sandboxes to workstation, home LAN, hub, or other sandboxes is blocked<sup>[1]</sup>.
+- Over tailscale, only the workstation can connect to workers (SSH and HTTPS). Workers can initiate connections only to the ai-memory server on TCP 49374<sup>[1]</sup>.
 - Credentials (eg. github tokens, API keys, deploy keys) are scoped per project instead of shared on host.
 - Extra runtimes (eg. docker via [worker-docker.json](../worker/profiles/worker-docker.json) adding `mknod`/`setxattr` syscall intercepts) are installed only in containers that need them; `security.nesting=true` is enabled in [worker.json](../worker/profiles/worker.json) for nixos systemd namespaces and nix builds.
 - Each container is isolated with its own UID/GID range (`security.idmap.isolated=true`), CPU/RAM/disk limits, isolated bridge port, and no host mounts.

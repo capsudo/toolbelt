@@ -25,7 +25,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 |  |  |
 | --- | --- |
-| [tailscale-policy.example.json](../worker/config/tailscale-policy.example.json) | Example tailscale config<sup>[1]</sup>. allowing SSH and HTTPS from `tag:workstation` to `tag:worker`. |
+| [tailscale-policy.example.json](../worker/config/tailscale-policy.example.json) | Example tailscale policy<sup>[1]</sup> for workstation access to the hub and workers, and [ai-memory access](hub.md#ai-memory-credentials) from both. |
 | [worker.json](../worker/profiles/worker.json) | profile base container hardware limits (vCPU, RAM, UID/GID map...) |
 | [worker-docker.json](../worker/profiles/worker-docker.json) | add-on profile<sup>[2]</sup> enabling nested unprivileged docker. |
 | [flake.nix](../worker/nix/flake.nix) | Declares inputs and defines `worker` and `worker-docker` nixos outputs. |
@@ -44,7 +44,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | --- | --- |
 | [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) | Merges managed `toolbelt` `T3` model and provider settings into saved `T3` settings<sup>[1]</sup>. |
 | [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `toolbelt-worker` (and optional `toolbelt-worker-docker`) nixos image on the hub. |
-| [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker`, enables HTTPS, and prints a `T3` pairing link. |
+| [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker` and `tag:ai-memory-client`, enables HTTPS, and prints a `T3` pairing link. |
 | [update-workers.sh](../worker/update-workers.sh) | Updates all running workers. Installed on hub (`~/.local/bin/update-workers.sh`)<sup>[2]</sup>. |
 
 [1] before `t3-server` starts, preserving unmanaged fields.<br/>

@@ -19,7 +19,7 @@ Each project runs in a persistent unprivileged nixos incus container (`<project>
 | --- | --- |
 | **Prerequisites** | |
 | Hub&nbsp;SSH | Confirm the hub alias is reachable over SSH as a user in group `incus-admin`. |
-| Tailscale&nbsp;key<sup>[1]</sup> | Confirm `~/.config/toolbelt/worker-tailscale-authkey` exists and is readable (or `--tailscale-authkey-file` / `TAILSCALE_AUTHKEY` is set) with a `tag:worker` OAuth secret<sup>[2]</sup>. |
+| Tailscale&nbsp;key<sup>[1]</sup> | Confirm `~/.config/toolbelt/worker-tailscale-authkey` exists and is readable (or `--tailscale-authkey-file` / `TAILSCALE_AUTHKEY` is set) with an OAuth secret<sup>[2]</sup> or auth key scoped to `tag:worker` and `tag:ai-memory-client`. |
 | github&nbsp;CLI<sup>[3]</sup> | Confirm `gh` is signed in on the workstation with admin access to the repository (`gh auth status`). |
 | ai-memory | Unless `--no-sync-auth` is set, check for python 3 and `~/.config/toolbelt/ai-memory.json` (mode `0600`) on the hub. Never print the file contents. |
 | **Inputs** | |
@@ -51,7 +51,7 @@ scripts/provision-worker.sh \
 1. Sync incus profiles (`profiles/worker.json`, plus `profiles/worker-docker.json` with `--docker`) to the hub.
 2. Create or start `PROJECT-worker` from `toolbelt-worker` (or `toolbelt-worker-docker`); existing containers keep workspace and `T3` state.
 3. Wait for container networking and authorize the workstation SSH public key (`--ssh-key` to override).
-4. Restore any cached Tailscale HTTPS certificate from the hub (`--no-cert-cache` to skip), enroll `tailscaled` with `tag:worker`, and wait for the MagicDNS hostname.
+4. Restore any cached Tailscale HTTPS certificate from the hub (`--no-cert-cache` to skip), enroll `tailscaled` with `tag:worker` and `tag:ai-memory-client`, and wait for the MagicDNS hostname.
 5. Create `/PROJECT` and `/PROJECT.worktrees`, configure `T3` worktrees, and expose `T3` over HTTPS via `tailscale serve`.
 6. Sync workstation provider credentials (`--no-sync-auth` skips this and ai-memory token setup).
 7. Prepare the repository and register the `T3` project:
@@ -88,7 +88,8 @@ If `/PROJECT` contains only `.ai-memory.toml`, git is initialized in place and t
 - Open the printed `T3` HTTPS pairing link in `T3` Desktop (or pass `--open-ade`).
 - Open `/PROJECT` in VS Code via the printed `code --folder-uri` command (or pass `--open-ide`; restart VS Code if already running).
 - Connect with `ssh worker@PROJECT-worker` to add any extra project-scoped credentials.
-- Verify `tag:worker` enrollment (`tailscale status --json`) and confirm tailnet ACLs block outbound access to other tailnet hosts.
+- Inside the worker, check for both tags with `tailscale status --json | jq '.Self.Tags'`. For existing workers, add missing tags in **Machines**.
+- From the project worker, run `curl -sS --max-time 10 -o /dev/null -w '%{http_code}\n' http://worker:49374/healthz`. Expect HTTP 200 from ai-memory.
 
 > [!NOTE]
-> `provision-worker.sh` does not apply or verify tailnet ACLs. Blocking `tag:worker` devices from reaching the workstation, home LAN, hub, and other project workers depends on the tailscale ACL policy in `docs/hub.md` being applied on the tailnet.
+> `provision-worker.sh` does not apply or verify tailnet ACLs. Check both tags against `docs/hub.md`: workers should only reach `tag:ai-memory-server` on TCP 49374 over tailscale.

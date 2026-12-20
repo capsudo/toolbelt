@@ -48,7 +48,7 @@ Options:
   --memory <limit>                  override limits.memory (eg. 1792MiB)
   --disk <size>                     override root disk quota (eg. 25GiB)
   --ssh-key <path>                  workstation SSH public key to authorize for worker
-  --tailscale-authkey-file <path>   scoped tag:worker OAuth client secret or auth key file (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
+  --tailscale-authkey-file <path>   OAuth client secret or auth key file for tag:worker and tag:ai-memory-client (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
   --no-sync-auth                    skip provider auth sync, provider refresh and ai-memory key setup
   --no-cert-cache                   skip restoring and backing up /var/lib/tailscale/certs on the hub

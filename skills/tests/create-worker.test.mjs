@@ -37,7 +37,9 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.ok(skill.includes('scripts/provision-worker.sh PROJECT --repo OWNER/REPO --host <hub-host>'));
   assert.match(skill, /private key stays in the worker/);
   assert.match(skill, /--no-deploy-key/);
-  assert.match(skill, /tag:worker/);
+  assert.match(skill, /^4\. .*enroll .*`tag:worker` and `tag:ai-memory-client`/m);
+  assert.ok(skill.includes('http://worker:49374/healthz'));
+  assert.ok(skill.includes('tag:ai-memory-server'));
   assert.doesNotMatch(skill, /gh codespace|pcloud:codesync|netcup/i);
 });
 

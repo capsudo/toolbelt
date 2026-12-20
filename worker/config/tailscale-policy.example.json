@@ -2,23 +2,31 @@
   "tagOwners": {
     "tag:workstation": ["autogroup:admin"],
     "tag:hub": ["autogroup:admin"],
+    "tag:ai-memory-client": ["autogroup:admin"],
     "tag:ai-memory-server": ["autogroup:admin"],
     "tag:worker": ["autogroup:admin"]
   },
   "grants": [
-		// allow SSH workstation → hub
+		// allow SSH workstation(s) → hub
 		{
 	      "src": ["tag:workstation"],
 	      "dst": ["tag:hub"],
 	      "ip": ["tcp:22"]
 	    },
-		// issue and revoke worker API keys from the hub
+		// allow ai-memory clients → ai-memory server on TCP port `49374`
+	    {
+	      "src": ["tag:ai-memory-client"],
+	      "dst": ["tag:ai-memory-server"],
+	      "ip": ["tcp:49374"]
+	    },
+		// allow hub → ai-memory server
+		// hub communicates to ai-memory server to issue and revoke client tokens
 	    {
 	      "src": ["tag:hub"],
 	      "dst": ["tag:ai-memory-server"],
 	      "ip": ["tcp:49374"]
 	    },
-		// allow SSH + HTTPS workstation → worker
+		// allow SSH + HTTPS workstation → worker(s)
 	    {
 	      "src": ["tag:workstation"],
 	      "dst": ["tag:worker"],

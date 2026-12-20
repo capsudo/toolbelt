@@ -23,11 +23,11 @@ Confirm that the hub has:
 
 1. Enable MagicDNS and HTTPS certificates in the tailscale admin console so `tailscale serve` issues TLS certificates for each worker hostname.
 2. Apply the ACL policy (substituting existing workstation and hub tag names if they already exist on the tailnet):
-   - **Admin console:** open Tailscale Admin Console -> Access controls, merge `tagOwners` and `grants` from [tailscale-policy.example.json](../worker/config/tailscale-policy.example.json) into the existing policy, verify no broader grant allows `tag:worker` to initiate outbound tailnet connections, and save.
+   - **Admin console:** in [Access controls](https://login.tailscale.com/admin/acls), merge `tagOwners` and `grants` from the example into the existing policy. Check grants and ACLs for `tag:worker` and `tag:ai-memory-client`, including wildcard rules. Limit outbound tailnet access to `tag:ai-memory-server` on TCP 49374.
    - **Tailscale API:** fetch the current policy with `GET /api/v2/tailnet/<tailnet>/acl`, merge `tagOwners` and `grants` while keeping existing rules, and submit with `POST /api/v2/tailnet/<tailnet>/acl`.
-3. Create a non-expiring Tailscale OAuth client and save its secret outside git at `~/.config/toolbelt/worker-tailscale-authkey` (mode `0600`):
-   - In Tailscale Admin Console -> Settings -> OAuth clients, "+ Credential" > Keys > `Auth Keys` > check "Write" then select tag `tag:worker` then "Generate credential".
-   - Save `<client-secret>?ephemeral=false&preauthorized=true` to `~/.config/toolbelt/worker-tailscale-authkey` (`tailscale up --authkey` accepts it directly with `--advertise-tags=tag:worker` and keeps worker nodes persistent and auto-approved).
+3. In **Settings → OAuth clients**, create or update the worker [OAuth client](https://tailscale.com/kb/1215/oauth-clients). Under **Auth Keys → Write**, select exactly `tag:worker` and `tag:ai-memory-client`.
+4. For a new client, generate a non-expiring secret. On the workstation, save `<client-secret>?ephemeral=false&preauthorized=true` in `~/.config/toolbelt/worker-tailscale-authkey` (mode `0600`).
+5. For existing workers, add `tag:ai-memory-client` alongside `tag:worker` in [Machines](https://login.tailscale.com/admin/machines). Already connected workers skip enrollment on reruns.
 
 > [!NOTE]
 > Auth keys are passed over SSH stdin to a temporary mode-0600 file inside the container and removed on exit. Never place auth keys in `cloud-init` user-data or incus profile config.
@@ -40,9 +40,9 @@ Each worker gets a separate client token (API) for the ai-memory account `cap`.<
 > The admin token stays on the hub. Only the worker client token is copied into the container.
 
 1. Confirm python 3 is installed on the hub and `cap` exists on the ai-memory server.
-2. Allow `tag:hub` to reach `tag:ai-memory-server` on TCP 49374 per the [tailscale policy](../worker/config/tailscale-policy.example.json).
-3. On the hub, run `tailscale status --json`. Use the `DNSName` of the peer tagged `tag:ai-memory-server`, without the trailing dot.
-4. create `~/.config/toolbelt/ai-memory.json` on hub  (mode `0600`, as as hub's SSH user) with `serverUrl` = `http://<DNSName>:49374` and `rootToken` = "ai-memory admin token".
+2. Allow `tag:hub` and `tag:ai-memory-client` to reach `tag:ai-memory-server` on TCP 49374 per the [tailscale policy](../worker/config/tailscale-policy.example.json).
+3. In [Machines](https://login.tailscale.com/admin/machines), confirm the ai-memory server (`worker`) has `tag:ai-memory-server`. Use its full MagicDNS name without the trailing dot as `<DNSName>`.
+4. As the hub SSH user, create `~/.config/toolbelt/ai-memory.json` (mode `0600`). Set `serverUrl` to `http://<DNSName>:49374` and `rootToken` to the ai-memory admin token.
 
 ## Build the template image
 

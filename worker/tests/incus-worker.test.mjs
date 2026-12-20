@@ -40,19 +40,19 @@ test('worker-docker add-on enables nested docker and syscall intercepts without 
   assert.deepEqual(profile.devices, {});
 });
 
-test('tailscale ACL policy grants one-way SSH/HTTPS to tag:worker and blocks sandbox outbound grants', () => {
+test('tailscale ACLs allow workstation SSH/HTTPS to workers and worker access only to ai-memory', () => {
   const policyText = read('config/tailscale-policy.example.json').replace(/^\s*\/\/.*$/gm, '');
   const policy = JSON.parse(policyText);
   assert.deepEqual(policy.tagOwners['tag:hub'], ['autogroup:admin']);
   assert.deepEqual(policy.tagOwners['tag:worker'], ['autogroup:admin']);
-  assert.deepEqual(policy.grants.filter(grant => grant.src.includes('tag:hub')), [
+  assert.deepEqual(policy.tagOwners['tag:ai-memory-client'], ['autogroup:admin']);
+  assert.deepEqual(policy.tagOwners['tag:ai-memory-server'], ['autogroup:admin']);
+  assert.deepEqual(policy.grants, [
+    { src: ['tag:workstation'], dst: ['tag:hub'], ip: ['tcp:22'] },
+    { src: ['tag:ai-memory-client'], dst: ['tag:ai-memory-server'], ip: ['tcp:49374'] },
     { src: ['tag:hub'], dst: ['tag:ai-memory-server'], ip: ['tcp:49374'] },
+    { src: ['tag:workstation'], dst: ['tag:worker'], ip: ['tcp:22', 'tcp:443'] },
   ]);
-  const sandboxGrant = policy.grants.find(grant => grant.dst.includes('tag:worker'));
-  assert.ok(sandboxGrant, 'expected grant targeting tag:worker');
-  assert.deepEqual(sandboxGrant.src, ['tag:workstation']);
-  assert.deepEqual(sandboxGrant.ip, ['tcp:22', 'tcp:443']);
-  assert.equal(policy.grants.some(grant => grant.src.includes('tag:worker')), false);
 });
 
 test('worker nix flake splits NixOS system services and Home Manager config cleanly', () => {
@@ -210,7 +210,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
 
   assert.match(tailscaleHelper, /--authkey=file:\/run\/tailscale-authkey/);
   assert.match(tailscaleHelper, /trap .*rm -f \/run\/tailscale-authkey.* EXIT/);
-  assert.match(tailscaleHelper, /--advertise-tags=tag:worker/);
+  assert.match(tailscaleHelper, /--advertise-tags=tag:worker,tag:ai-memory-client\s/);
   assert.match(tailscaleHelper, /tailscale serve --bg --https=443 http:\/\/127\.0\.0\.1:3773/);
   assert.match(tailscaleHelper, /https:\/\/\$\{tailscale_fqdn\}\/\.well-known\/t3\/environment/);
 

@@ -150,7 +150,7 @@ connect_worker_tailscale() {
       tailscale up \
         --authkey=file:/run/tailscale-authkey \
         --hostname=${container_name} \
-        --advertise-tags=tag:worker \
+        --advertise-tags=tag:worker,tag:ai-memory-client \
         --accept-routes=false \
         --ssh=false \
         </dev/null
