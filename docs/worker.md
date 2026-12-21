@@ -99,7 +99,9 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 
 ## Delete a worker
 
-To permanently delete one worker, use the [delete-worker skill](../skills/delete-worker.md) **from a workstation**. Back up any changes and T3 history to keep before confirming the hub and container name.
+Request “delete this worker” from a T3 thread on the worker, or use the [delete-worker skill](../skills/delete-worker.md) directly on the workstation. Follow the [forwarded request](../instructions/worker/forward-worker-requests.md) to the workstation thread for confirmation and results.
+
+Back up any changes and T3 history to keep before confirming the hub and container name. The local T3 thread is deleted with the worker.
 
 The worker must be running to inspect its managed github deploy key. The matching key is revoked via workstation `gh` before the ai-memory client token is revoked and the container is deleted. Pass `--no-deploy-key` to skip github cleanup.
 
