@@ -25,6 +25,17 @@ test('delete-worker requires confirmation and distinguishes deletion from extern
   assert.ok(read('docs/skills.md').includes('../skills/delete-worker.md'));
 });
 
+test('delete-worker step numbers match the script comments and progress messages', () => {
+  const steps = read('skills/delete-worker.md').split('### Steps performed')[1].split('## ')[0];
+  const numbers = [...steps.matchAll(/^(\d+)\. /gm)].map(match => Number(match[1]));
+  const script = read('worker/delete-worker.sh');
+  const messages = [...script.matchAll(/^# step (\d+)\/(\d+): .*\nprint_delete_step /gm)];
+  assert.deepEqual(messages.map(match => Number(match[1])), numbers);
+  assert.ok(messages.every(match => Number(match[2]) === numbers.length));
+  assert.match(steps, /^1\. .*<sup>\[1\]<\/sup>.*\n   - \*\*1\.a\*\* .*UUID.*\n   - \*\*1\.b\*\* .*public key/m);
+  assert.match(steps, /^2\. .*<sup>\[1\]<\/sup>.*\n3\. .*\n\n\[1\] .*--no-deploy-key.*step 3/m);
+});
+
 test('installed skill previews offline and rejects missing or mismatched confirmation before SSH', t => {
   const home = mkdtempSync(join(tmpdir(), 'delete-worker-skill-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
@@ -46,6 +57,7 @@ test('installed skill previews offline and rejects missing or mismatched confirm
   });
   const plan = run('demo', '--print-plan');
   assert.equal(plan.status, 0, plan.stderr);
+  assert.equal(plan.stderr, '');
   assert.match(plan.stdout, /^host=hub$/m);
   assert.match(plan.stdout, /^container=demo-worker$/m);
   assert.match(plan.stdout, /^revoke_deploy_key=true$/m);

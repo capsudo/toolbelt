@@ -119,6 +119,15 @@ if [[ "$revoke_token" == false ]]; then
   token_option=-without-token
 fi
 
+delete_step=0
+delete_steps=3
+print_delete_step() {
+  delete_step=$((delete_step + 1))
+  printf '\n--- [%d/%d] %s ---\n' "$delete_step" "$delete_steps" "$1" >&2
+}
+
+# step 1/3: verify the worker on the hub and derive its public key inside the container.
+print_delete_step "Inspect $container_name and its deploy key on $hub_host"
 # bind deletion to the container inspected before the workstation contacted github
 instance_id=''
 if [[ "$check_deploy_key" == true ]]; then
@@ -128,15 +137,27 @@ if [[ "$check_deploy_key" == true ]]; then
     printf 'invalid worker identity or deploy key response from the hub\n' >&2
     exit 1
   fi
-  if [[ "$repository" == none && -z "$public_key" ]]; then
-    printf 'No managed github deploy key on %s\n' "$container_name"
-  elif [[ -z "$public_key" ]]; then
-    printf 'missing public key in the hub response\n' >&2
-    exit 1
-  else
-    revoke_deploy_key "$repository" "$public_key"
-  fi
+else
+  printf '  Skipped (--no-deploy-key)\n' >&2
 fi
 
+# step 2/3: revoke only the github deploy key matching the worker public key.
+print_delete_step 'Revoke the matching github deploy key'
+if [[ "$check_deploy_key" == false ]]; then
+  printf '  Skipped (--no-deploy-key)\n' >&2
+elif [[ "$repository" == none && -z "$public_key" ]]; then
+  printf 'No managed github deploy key on %s\n' "$container_name"
+elif [[ -z "$public_key" ]]; then
+  printf 'missing public key in the hub response\n' >&2
+  exit 1
+else
+  revoke_deploy_key "$repository" "$public_key"
+fi
+
+# step 3/3: verify the target, revoke the ai-memory token and recheck the UUID before deletion.
+print_delete_step "Verify and delete $container_name on $hub_host"
+if [[ "$revoke_token" == false ]]; then
+  printf '  Skipped ai-memory token revocation (--no-ai-memory)\n' >&2
+fi
 ssh "${ssh_args[@]}" "$hub_host" "python3 -I - delete$token_option $container_name $instance_id" < "$script_directory/worker-memory.py"
 printf 'Remove %s from Tailscale Machines.\n' "$container_name"

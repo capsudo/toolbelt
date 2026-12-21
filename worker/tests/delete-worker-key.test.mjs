@@ -79,6 +79,7 @@ test('delete-worker matches the derived public key across pages, not the title, 
   const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.calls, ['inspect', lookup, revoke, 'delete --force demo-worker']);
+  assert.deepEqual(result.stderr.match(/\[\d+\/\d+\]/g), ['[1/3]', '[2/3]', '[3/3]']);
 });
 
 test('delete-worker never revokes a different key with the same title on retry', t => {
@@ -98,6 +99,7 @@ test('delete-worker refuses ambiguous or failed github lookups and stops on fail
   }
   const failed = run({ fail: 'delete' });
   assert.notEqual(failed.status, 0);
+  assert.deepEqual(failed.stderr.match(/\[\d+\/\d+\]/g), ['[1/3]', '[2/3]']);
   assert.deepEqual(failed.calls, ['inspect', lookup, revoke]);
 });
 
@@ -113,6 +115,8 @@ test('delete-worker accepts an explicit skip, but not a broken or ambiguous mana
   const { run, key, keyRoot } = fixture(t);
   const skipped = run({ options: ['--no-deploy-key'] });
   assert.equal(skipped.status, 0, skipped.stderr);
+  assert.deepEqual(skipped.stderr.match(/\[\d+\/\d+\]/g), ['[1/3]', '[2/3]', '[3/3]']);
+  assert.equal(skipped.stderr.match(/Skipped \(--no-deploy-key\)/g)?.length, 2);
   assert.deepEqual(skipped.calls, ['delete --force demo-worker']);
   mkdirSync(join(keyRoot, 'owner/second'));
   writeFileSync(join(keyRoot, 'owner/second/id_ed25519'), readFileSync(key), { mode: 0o600 });

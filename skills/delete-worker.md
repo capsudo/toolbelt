@@ -29,13 +29,17 @@ Ask for explicit confirmation of the hub, container and deploy key removal. Stat
 
 `scripts/delete-worker.sh PROJECT --host <hub-host> --confirm PROJECT-worker`
 
-### Steps performed by the script
+### Steps performed
 
-1. Verify the incus container name, `worker` profile and UUID on the hub.
-2. Derive the public key inside the worker from `~/.ssh/toolbelt-github-deploy/OWNER/REPO/id_ed25519`. Revoke the matching github deploy key by ID via workstation `gh`. Never copy the private key or match by title alone.
-3. Recheck the UUID, revoke the recorded ai-memory client token on the hub, then verify the UUID again before `incus delete --force`.
+1. Inspect `PROJECT-worker` on the hub<sup>[1]</sup>:
+   - **1.a** Verify the incus container name, `worker` profile and UUID.
+   - **1.b** Derive the public key for the github deploy key inside the worker from `~/.ssh/toolbelt-github-deploy/OWNER/REPO/id_ed25519`. Never copy the private key.
+2. Revoke the matching github deploy key by ID via workstation `gh`<sup>[1]</sup>. Match the public key, not the title.
+3. Verify the target, revoke the recorded ai-memory client token on the hub, then recheck the UUID before `incus delete --force`.
 
-If the managed key directory is absent or no public key matches on github, deletion continues. If inspection, lookup or revocation fails, deletion stops. Use `--no-deploy-key` only to explicitly skip github cleanup, eg. for a stopped worker with no deploy key.
+[1] Pass `--no-deploy-key` to skip steps 1 and 2, eg. for a stopped worker with no deploy key. The container name, profile and UUID are still checked in step 3.
+
+If the managed key directory is absent or no public key matches on github, deletion continues. If inspection, lookup or revocation fails, deletion stops.
 
 > [!WARNING]
 > On failure, check the container, deploy key and token status before retrying. Never bypass failed revocation. Use `--no-ai-memory` only after verifying that no token was issued or that it was already revoked. This option is refused if the hub credential record exists.
