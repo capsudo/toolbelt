@@ -1,4 +1,4 @@
-## Rule title
+## Use a neutral tone without flattery or automatic agreement
 
 ### Description
 

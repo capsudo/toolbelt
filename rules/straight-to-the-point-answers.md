@@ -1,4 +1,4 @@
-## Rule title
+## Answer the question directly
 
 ### Description
 

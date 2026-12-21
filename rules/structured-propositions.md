@@ -1,4 +1,4 @@
-## Rule title
+## Label options and sub-options with letters (A, A.1, B)
 
 ### Description
 

@@ -1,4 +1,4 @@
-## Rule title
+## Keep answers compact and use consistent numbering across turns
 
 ### Description
 

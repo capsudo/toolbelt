@@ -1,4 +1,4 @@
-## Rule title
+## Avoid questions in section headings and table column names
 
 ### Description
 
