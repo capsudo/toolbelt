@@ -6,6 +6,8 @@ let
     hasSuffix = suffix: text:
       let offset = builtins.stringLength text - builtins.stringLength suffix;
       in offset >= 0 && builtins.substring offset (builtins.stringLength suffix) text == suffix;
+    removePrefix = prefix: text: builtins.substring (builtins.stringLength prefix) (-1) text;
+    removeSuffix = suffix: text: builtins.substring 0 (builtins.stringLength text - builtins.stringLength suffix) text;
     unique = items: builtins.foldl' (acc: item: if builtins.elem item acc then acc else acc ++ [ item ]) [ ] items;
     mkEnableOption = _: { default = false; };
     mkOption = option: option;
@@ -41,8 +43,30 @@ let
       extraAgyHomes = [ ];
     } // ruler;
   };
+  # include the source comments added by ruler in the agy 24 KB limit
+  fitsAgyLimit = index: files:
+    let
+      section = name: text: "\n\n<!-- Source: ruler/${name} -->\n\n${text}\n";
+      instructions = lib.concatMapStrings (file: section (baseNameOf file) (builtins.readFile file)) files;
+    in
+    builtins.stringLength (instructions + section "syntax-rules.md" index) < 24000;
   syntaxRules = import ../../rules/module.nix {
     inherit lib;
+    pkgs.writeTextDir = name: text:
+      assert name == "syntax-rules.md";
+      assert contains "~/.config/toolbelt/rules/" text;
+      assert contains "chat replies, code, comments and documentation" text;
+      assert contains "Before writing, read the examples for each applicable rule" text;
+      assert contains "ID|Title|Description|Importance|Applicability|Level|Reason" text;
+      assert contains "brace-spacing|Put spaces inside JavaScript import and object braces|Use spaces inside braces for named imports, object literals and destructuring.|L|JavaScript|Expression.|The same spacing is used for all three forms." text;
+      assert contains "<br>- Keep the directory tree shallow." text;
+      assert contains "Splitting files can work against unique names and shallow trees" text;
+      assert !(contains "### Examples" text);
+      assert !(contains "node:fs" text);
+      assert !(contains "rule-template" text);
+      assert builtins.all (file: contains "\n${lib.removeSuffix ".md" (baseNameOf file)}|" text) (builtins.attrNames syntaxRules.config.home.file);
+      assert builtins.all (inputs: fitsAgyLimit text inputs.inputFiles) [ workerInputs workstationInputs ];
+      "/fixture/index";
     config.programs.toolbelt-rules.enable = true;
   };
   evaluateInstructions = setup: import ../../instructions/module.nix {
@@ -123,10 +147,10 @@ assert contains "--agents codex" standaloneHook.data;
 assert !(valid (evaluateRuler (piInputs // { piInputFiles = piInputs.piInputFiles ++ piInputs.piInputFiles; })));
 assert !(valid (evaluateRuler (piInputs // { piInputFiles = [ ]; })));
 assert rulesInputs.enable && workstationInputs.enable && workerInputs.enable;
-assert includes "brace-spacing.md" rulesInputs;
-assert !(includes "rule-template.md" rulesInputs);
-assert !(includes "syntax-rules.md" rulesInputs);
-assert includes "syntax-rules.md" workstationInputs && includes "syntax-rules.md" workerInputs;
+assert names rulesInputs.inputFiles == [ "syntax-rules.md" ];
+assert syntaxRules.config.home.file.".config/toolbelt/rules/brace-spacing.md".source == ../../rules/brace-spacing.md;
+assert !(syntaxRules.config.home.file ? ".config/toolbelt/rules/rule-template.md");
+assert !(includes "syntax-rules.md" workstationInputs) && !(includes "syntax-rules.md" workerInputs);
 assert includes "ask-before-heavy-commands.md" workstationInputs;
 assert includes "create-worker.md" workstationInputs;
 assert !(includes "create-worker.md" workerInputs);
@@ -140,7 +164,8 @@ assert !(hasModelDefinitions standaloneHook.data);
 assert contains "--project-root '/fixture/standalone rules'" standaloneHook.data;
 assert combinedHook.after == [ "linkGeneration" "toolbeltPi" ];
 assert contains "models-delegation-instructions.md" combinedHook.data;
-assert contains "brace-spacing.md" combinedHook.data;
+assert contains "syntax-rules.md" combinedHook.data;
+assert !(contains "brace-spacing.md" combinedHook.data);
 assert contains "sandbox-workspace.md" combinedHook.data;
 assert !(contains "--model-profile" enabledHook.data);
 assert !(contains "--neon-model-id" enabledHook.data);

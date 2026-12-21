@@ -21,13 +21,13 @@ test('rules/ keeps active syntax rules in top-level Markdown files', () => {
   assert.ok(ruleFiles.every(file => !['AGENTS.md', 'coding.md', 'writing.md', 'models.md'].includes(file)));
 });
 
-test('every rule file uses a level-2 title, sequential headings, and no broken relative rule links', () => {
+test('every rule file uses a level-2 title, sequential headings, and an applicability section', () => {
   for (const file of listRuleFiles()) {
     const path = join(rulesDir, file);
     const content = readFileSync(path, 'utf8');
-    assert.match(content, /^## .+\n/, `${file}: missing H2 title`);
+    assert.match(content, /^## (?!Rule title\n).+\n/, `${file}: missing H2 title`);
     assert.doesNotMatch(content, /<ai-memory-server-url>/, `${file}: stale ai-memory placeholder`);
-    assert.doesNotMatch(content, /\(\.\/[^)]+\.md\)/, `${file}: relative markdown link breaks after concatenation`);
+    assert.match(content, /\n### Applicability\n\n.+\n/, `${file}: missing applicability`);
 
     let fence = null;
     let previousLevel = 0;
@@ -124,13 +124,6 @@ test('the skills module defaults to the workstation setup and discovers skills b
   assert.match(skills, /types\.enum \[ "worker" "workstation" \];\s*default = "workstation";/);
   assert.match(skills, /builtins\.readDir \.\/\./);
   assert.match(skills, /readSkillSetup/);
-});
-
-test('shared syntax instructions tell agents when to apply the embedded rules', () => {
-  const guidance = readFileSync(join(repoRoot, 'instructions/shared/syntax-rules.md'), 'utf8');
-  assert.match(guidance, /Applicability/);
-  assert.match(guidance, /AGENTS\.md/);
-  assert.doesNotMatch(guidance, /config\/rules/);
 });
 
 test('workstation instructions reference the shared skill paths', () => {
