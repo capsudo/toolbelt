@@ -99,7 +99,7 @@ Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [d
 
 2. rebuild and activate to install the plugins and apply the Pi configuration.
 
-> This module does not generate `AGENTS.md` unless you opt into delegation instructions. If it's enabled it uses the [ruler module](../ruler/module.nix) to add those instructions in `AGENTS.md`. In this case, set `programs.toolbelt-ruler.targetDir` to pi directory if it's not the default `~/.pi/agent`.
+> This module does not generate `AGENTS.md` unless you opt into delegation instructions. If it's enabled it uses the [ruler module](../ruler/module.nix) to add those instructions in `AGENTS.md`.
 
 ### without Nix
 

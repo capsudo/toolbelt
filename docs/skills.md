@@ -20,14 +20,11 @@ The standalone command `toolbelt-memory-init ~/code/toolbelt-setup` does not req
 
 ## Delivery
 
-Ruler packages the skills at build time; Home Manager installs them.
+1. on nix build, [build-skills.sh](../ruler/build-skills.sh) packages skills<sup>[1]</sup> (and their supporting files) in the nix store (`/nix/store/…-toolbelt-agent-skills/skills/`).
+2. on HM activation, they are copied by `ruler` to `~/.agents/skills/`<sup>[2]</sup>.
 
-1. on nix build, [skills module](../skills/module.nix) does:<br/>
-1.A. uses `ruler` copies skills<sup>&#42;</sup> (and their supporting files) to `TEMP_PROJECT/.pi/skills/`.<br/>
-1.B. saves those directories under `/nix/store/…-toolbelt-agent-skills/`.<br/>
-2. on HM activation, they are symlinked to `<agentDir>/skills/`,
-
-*<sup>&#42;</sup>  skills in [skills/](../skills/), not manually installed skills and skills bundled with plugins like `agent-browser` are not managed by the skills module.*
+[1] skills in [skills/](../skills/), not manually installed skills and skills bundled with plugins (like `agent-browser`) which are not managed by the skills module.<br/>
+[2] shared by pi, [agy](https://antigravity.google/docs/customization-discovery/) and [codex](https://developers.openai.com/codex/skills/).
 
 ## Enable
 
@@ -38,12 +35,10 @@ imports = [ inputs.toolbelt.skills ];
 programs.toolbelt-skills = {
   enable = true;
   setup = "worker";
-  # `agentDir` = directory where `skills/` will be installed. defaults to `~/.pi/agent`
-  agentDir = "/data/pi";
 };
 ```
 
-> This uses the [ruler module](../ruler/module.nix) to copy the skills to selected agents (cf. [Delivery](#delivery)).
+This uses [ruler](https://github.com/intellectronica/ruler) to copy the skills to `~/.agents/skills/` (cf. [Delivery](#delivery)).
 
 ## Investigations
 

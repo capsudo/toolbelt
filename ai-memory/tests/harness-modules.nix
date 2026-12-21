@@ -79,6 +79,10 @@ assert piOnly.toolbelt-agy.aiMemoryServerUrl == defaults.toolbelt-agy.aiMemorySe
 assert worker.programs.codex.settings.mcp_servers.ai-memory == codex.settings.mcp_servers.ai-memory;
 assert worker.programs.antigravity-cli.mcpServers.ai-memory == agySettings.mcpServers.ai-memory;
 assert worker.home.file ? ${t3Hooks};
+assert !(worker.home.file ? ".codex/AGENTS.md");
+assert !(worker.home.file ? ".gemini/AGENTS.md");
+assert worker.programs.toolbelt-ruler.extraAgyHomes == [ (dirOf (dirOf t3Hooks)) ];
+assert pkgs.lib.hasInfix (dirOf (dirOf t3Hooks)) worker.home.activation.toolbeltRuler.data;
 assert codex.enable && codex.mutableSettings;
 assert builtins.attrNames codex.hooks == [
   "PostToolUse" "PreCompact" "PreToolUse" "SessionEnd" "SessionStart" "Stop" "UserPromptSubmit"

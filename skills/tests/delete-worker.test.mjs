@@ -20,7 +20,7 @@ test('delete-worker requires confirmation and distinguishes deletion from extern
   for (const item of ['--no-deploy-key', 'public key', 'gh', 'Machines', 'known_hosts', 'T3 Desktop', 'tailscale-certs', 'pcloud:codesync/PROJECT']) {
     assert.ok(skill.includes(item), item);
   }
-  assert.ok(read('instructions/workstation/delete-worker.md').includes('~/.pi/agent/skills/delete-worker/SKILL.md'));
+  assert.ok(read('instructions/workstation/delete-worker.md').includes('~/.agents/skills/delete-worker/SKILL.md'));
   assert.ok(read('docs/worker.md').includes('../skills/delete-worker.md'));
   assert.ok(read('docs/skills.md').includes('../skills/delete-worker.md'));
 });

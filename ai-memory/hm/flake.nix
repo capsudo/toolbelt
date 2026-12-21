@@ -68,7 +68,7 @@
               setup = "worker";
               agentDir = "/data/pi";
             };
-            programs.toolbelt-ruler.targetDir = "/data/pi";
+            programs.toolbelt-ruler.piDir = "/data/pi";
 
             programs.toolbelt-pi = {
               enable = true;

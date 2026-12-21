@@ -4,15 +4,28 @@ Guiderail agent chat and code output (comments and documentation) to make it hum
 
 ## Location and organization
 
-[rules/](../rules/) contains syntax rules: how to write code, comments, documentation and chat replies. Use [rule-template.md](../rules/rule-template.md) for new rules. Keep active rules directly in `rules/`. The template and subfolders such as `rules/WIP/` are not included in `AGENTS.md`.
+[rules/](../rules/) contains syntax rules: how to write code, comments, documentation and chat replies.<br/>
+Use [rule-template.md](../rules/rule-template.md) for new rules.
+
+> Keep active rules directly in `rules/` because only top-level Markdown files<sup>[1]</sup> are included in `AGENTS.md`<sup>[2]</sup>.
+
+
+[1] excluding [rule-template.md](../rules/rule-template.md).<br/>
+[2] subfolders such as `rules/WIP/` are not included in `AGENTS.md`.
 
 ## Delivery
 
-The [Ruler Home Manager module](../ruler/module.nix) packages `@intellectronica/ruler` offline from [ruler-lock.json](../ruler/ruler-lock.json). During the build, it copies the Markdown files supplied by enabled modules into one `ruler/` directory in the store. Rule files, [instructions](instructions.md), and [Pi delegation instructions](pi-setup.md#delegation-instructions) are independent inputs.
+The [Ruler Home Manager module](../ruler/module.nix) packages `@intellectronica/ruler` offline from [ruler-lock.json](../ruler/ruler-lock.json).<br/>
+During the build, it copies the Markdown files supplied by enabled modules<sup>[1]</sup> into one `ruler/` directory in the store.
 
-During activation, the module points `XDG_CONFIG_HOME` at the store directory containing that `ruler/` copy and runs `ruler apply` once. Ruler writes `AGENTS.md` to `programs.toolbelt-ruler.targetDir`, which defaults to `~/.pi/agent`. No source `AGENTS.md` or rule summaries are needed.
+During HM activation, the module points `XDG_CONFIG_HOME` at the store directory containing that `ruler/` copy and runs `ruler apply` once per agent directory.<br/>
+That writes `AGENTS.md` to `~/.pi/agent/AGENTS.md`<sup>[2]</sup>, `~/.codex/AGENTS.md`, `~/.gemini/AGENTS.md` and `<t3StateDir>/.../AGENTS.md`<sup>[3]</sup>.
 
-> This is a workaround: `ruler apply` normally writes a project’s `AGENTS.md` from its `.ruler/` directory, using `$XDG_CONFIG_HOME/ruler/` as a fallback. Toolbelt puts its input files in that fallback directory and points `--project-root` at the output directory, usually Pi’s global config directory.
+> This is a workaround: `ruler apply` normally writes a project’s `AGENTS.md` from its `.ruler/` directory, using `$XDG_CONFIG_HOME/ruler/` as a fallback. Toolbelt puts its input files in that fallback directory and points `--project-root` at the output/agent directory.
+
+[1] independent modules ([syntax rules](../rules/module.nix), [instructions](../instructions/module.nix) and [pi](../pi/module.nix) — its [delegation instructions](harness.md#delegation-instructions)).<br/>
+[2] this can be overridden by `toolbelt-ruler.piDir` (which defaults to `~/.pi/agent`).<br/>
+[3] if `programs.toolbelt-agy.t3StateDir` is set, because T3 uses a separate `GEMINI_HOME` directory for agy instead of the default `~/.gemini/`. Therefore, `AGENTS.md` needs to be generated in both directories if using T3.
 
 ## Enable
 
@@ -23,9 +36,9 @@ imports = [ inputs.toolbelt.rules ];
 programs.toolbelt-rules.enable = true;
 ```
 
-> This uses the [ruler module](../ruler/module.nix) to add rules to `AGENTS.md`. Set `programs.toolbelt-ruler.targetDir` to pi directory if it's not the default `~/.pi/agent`.
+This uses the [ruler module](../ruler/module.nix) to add rules to `AGENTS.md`.
 
-For shared and workstation/worker instructions, also enable [the instructions module](instructions.md#enable). To use only your own Markdown files, import `inputs.toolbelt.ruler`, set `programs.toolbelt-ruler.enable = true;`, and list the files in `programs.toolbelt-ruler.inputFiles`. Input filenames must be unique.
+> For pi, set `programs.toolbelt-ruler.piDir` to pi directory if it's not the default `~/.pi/agent`.
 
 ## Format
 

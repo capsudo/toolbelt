@@ -42,10 +42,10 @@ let
     runCommand = name: _: script:
       assert contains "build-skills.sh" script;
       assert builtins.all (path:
-        if setup == "workstation" then contains "\"$out/create-worker/${path}\"" script
+        if setup == "workstation" then contains "\"$out/skills/create-worker/${path}\"" script
         else !(contains (baseNameOf path) script)
       ) createWorkerFiles;
-      "/nix/store/mock-${name}";
+      "/nix/store/mock-${name}:${script}";
   };
   instantiate = setup: config: import ../module.nix {
     inherit lib config;
@@ -65,24 +65,21 @@ let
   worker = evaluate "worker" "/data/pi" true;
   disabled = evaluate "worker" "/data/pi" false;
   activation = worker.home.activation.toolbeltSkills;
+  workstationActivation = workstation.home.activation.toolbeltSkills.data;
 in
 assert defaultSetup == "workstation";
 assert defaultAgentDir == "/data/home/.pi/agent";
 assert disabled == null;
-assert workstation.home.file."/data/home/.pi/agent/skills/write-readme".source == "/nix/store/mock-toolbelt-agent-skills/write-readme";
-assert workstation.home.file."/data/home/.pi/agent/skills/create-worker".source == "/nix/store/mock-toolbelt-agent-skills/create-worker";
-assert workstation.home.file."/data/home/.pi/agent/skills/update-workers".source == "/nix/store/mock-toolbelt-agent-skills/update-workers";
-assert workstation.home.file."/data/home/.pi/agent/skills/delete-worker".source == "/nix/store/mock-toolbelt-agent-skills/delete-worker";
-assert workstation.home.file."/data/home/.pi/agent/skills/create-ai-memory-marker".source == "/nix/store/mock-toolbelt-agent-skills/create-ai-memory-marker";
 assert workstation.home.packages == [ "toolbelt-memory-init" ];
 assert worker.home.packages == [ ];
-assert !(contains "/data/pi/skills/create-ai-memory-marker" activation.data);
-assert workstation.home.activation.toolbeltSkills == null;
-assert worker.home.file == null;
-assert activation.after == [ "writeBoundary" ];
-assert contains "/data/pi/skills/write-readme" activation.data;
-assert !(contains "/data/pi/skills/create-worker" activation.data);
-assert !(contains "/data/pi/skills/update-workers" activation.data);
-assert !(contains "/data/pi/skills/delete-worker" activation.data);
-assert contains "cloud-project worker-project" activation.data;
+assert !(workstation.home ? file);
+assert !(worker.home ? file);
+assert activation.after == [ "linkGeneration" ];
+assert contains "SkillsProcessor.js" activation.data;
+assert contains "write-readme.md" activation.data;
+assert builtins.all (name:
+  contains "/${name}.md" workstationActivation && !(contains "/${name}.md" activation.data)
+) [ "create-worker" "update-workers" "delete-worker" "create-ai-memory-marker" ];
+assert contains "/data/pi/skills" activation.data;
+assert !(contains "ln -sfnT" activation.data);
 true

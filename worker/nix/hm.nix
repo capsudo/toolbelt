@@ -61,7 +61,7 @@ in
     agentDir = "/home/worker/.pi/agent";
   };
 
-  programs.toolbelt-ruler.targetDir = "/home/worker/.pi/agent";
+  programs.toolbelt-ruler.piDir = "/home/worker/.pi/agent";
 
   programs.toolbelt-agy = {
     enable = true;

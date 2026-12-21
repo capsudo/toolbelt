@@ -94,7 +94,7 @@ test('the rules activation installs AGENTS.md without propagating skills', () =>
   assert.match(module, /cfg\.inputFiles/);
   assert.match(module, /home\.activation\.toolbeltRuler/);
   assert.match(module, /XDG_CONFIG_HOME=/);
-  assert.match(module, /--agents pi/);
+  assert.doesNotMatch(module, /home\.file|trigger: always_on/);
   assert.match(module, /--no-gitignore/);
   assert.match(module, /--no-mcp/);
   assert.match(module, /--no-skills/);
@@ -130,6 +130,14 @@ test('shared syntax instructions tell agents when to apply the embedded rules', 
   const guidance = readFileSync(join(repoRoot, 'instructions/shared/syntax-rules.md'), 'utf8');
   assert.match(guidance, /Applicability/);
   assert.match(guidance, /AGENTS\.md/);
+  assert.doesNotMatch(guidance, /config\/rules/);
+});
+
+test('workstation instructions reference the shared skill paths', () => {
+  for (const skill of ['create-worker', 'update-workers', 'delete-worker']) {
+    const source = readFileSync(join(repoRoot, `instructions/workstation/${skill}.md`), 'utf8');
+    assert.ok(source.includes(`~/.agents/skills/${skill}/SKILL.md`), skill);
+  }
 });
 
 test('worker instructions forward hub operations to a confirmed workstation thread', () => {
@@ -159,7 +167,7 @@ test('Pi supplies only its delegation file, and only when opted in', () => {
   const module = readFileSync(join(repoRoot, 'pi/module.nix'), 'utf8');
   assert.match(module, /--setup .*\\\n\s*--model-definitions/);
   assert.match(module, /modelDelegationInstructions = lib\.mkOption \{\s*type = lib\.types\.bool;\s*default = false;/);
-  assert.match(module, /programs\.toolbelt-ruler = lib\.mkIf \(cfg\.applyOnActivation && cfg\.modelDelegationInstructions\) \{\s+enable = true;\s+targetDir = cfg\.piDir;\s+inputFiles = \[ \.\/models-delegation-instructions\.md \];/);
+  assert.match(module, /programs\.toolbelt-ruler = lib\.mkIf \(cfg\.applyOnActivation && cfg\.modelDelegationInstructions\) \{\s+enable = true;\s+piDir = cfg\.piDir;\s+piInputFiles = \[ \.\/models-delegation-instructions\.md \];/);
   assert.doesNotMatch(module, /rules\/module\.nix|instructions\/module\.nix|--model-profile/);
 });
 

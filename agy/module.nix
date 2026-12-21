@@ -12,6 +12,8 @@ let
   profile = "${stateDir}/providers/antigravity/${builtins.hashString "sha256" "antigravity"}";
 in
 {
+  imports = [ ../ruler/module.nix ];
+
   options.programs.toolbelt-agy = {
     enable = lib.mkEnableOption "toolbelt configuration for agy";
     aiMemoryServerUrl = import ../ai-memory/client/server-url.nix lib;
@@ -23,6 +25,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    programs.toolbelt-ruler.extraAgyHomes = lib.optional (cfg.t3StateDir != null) profile;
+
     programs.antigravity-cli = {
       enable = true;
       mutableSettings = lib.mkDefault true;

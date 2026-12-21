@@ -11,9 +11,9 @@ Toolbelt describes and provides **config** for tools and machines used during so
 | **Apps** | | | |
 | [🔀&nbsp;ADE](docs/ADE.md) | [T3 code](https://github.com/pingdotgg/t3code) | nix-config /  [toolbelt.t3](t3/module.nix)  | manage coding agents |
 | [📄&nbsp;IDE](docs/IDE.md) | VS Codium | nix-config | code editing and review |
-| **Agentic&nbsp;tools** | | | |
-| [🤖&nbsp;Harness](docs/harness.md) | [pi](https://github.com/earendil-works/pi) | [toolbelt.pi](flake.nix) | coding agent |
-| [🧠&nbsp;Models](docs/models.md) |  Neon 4 + Haiku 5.5 subagents | in  [toolbelt.pi](flake.nix)<sup>[1]</sup> | planning and code generation |
+| **Agentic&nbsp;toolchain** | | | |
+| [🤖&nbsp;Harness](docs/harness.md) | [pi](https://github.com/earendil-works/pi), codex, agy | [toolbelt.pi](flake.nix), [toolbelt.codex](codex/module.nix), [toolbelt.agy](agy/module.nix) | coding agent |
+| [🧠&nbsp;Models](docs/models.md) |  Neon 4 + Haiku 5.5 subagents | in  [toolbelt.pi](flake.nix) | planning and code generation |
 | [📋&nbsp;Instructions](docs/instructions.md) | [instructions/](instructions/)<sup>[2]</sup> | [toolbelt.instructions](flake.nix)<sup>[1]</sup> | guide model behavior<sup>[4]</sup> |
 | [📜&nbsp;Skills](docs/skills.md) | -- | [toolbelt.skills](skills/module.nix)<sup>[5]</sup> | -- |
 | [💾&nbsp;memory](docs/memory.md) | [ai-memory](https://github.com/akitaonrails/ai-memory) | -- | shared memory across agents & self-improvement |
@@ -37,11 +37,11 @@ Toolbelt describes and provides **config** for tools and machines used during so
 
 > rules/linter => how to write, instructions => what to do.
 
-[1] applied by [ruler](https://github.com/intellectronica/ruler) to pi's `AGENTS.md`.<br/>
+[1] applied by [ruler](https://github.com/intellectronica/ruler) (via [ruler module](ruler/module.nix)) to pi, agy and codex AGENTS.md during HM activation.<br/>
 [2] hand-made Markdown files<br/>
 [3] for code, comments, and documentation. it does not enforce design or architectural paradigms.<br/>
 [4] each check either passes or fails.<br/>
-[5] packaged by [ruler](https://github.com/intellectronica/ruler) during the Nix build.<br/>
+[5] copied by [ruler](https://github.com/intellectronica/ruler) during HM activation.<br/>
 [6] except projects on workstations.<br/>
 
 ## Machines

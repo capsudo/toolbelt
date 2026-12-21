@@ -22,7 +22,7 @@ test('update-workers skill triggers hub-installed update-workers.sh over SSH wit
 
 test('workstation instructions delegate worker updates to the update-workers skill', () => {
   const instruction = readFileSync(join(repoRoot, 'instructions/workstation/update-workers.md'), 'utf8');
-  assert.match(instruction, /~\/\.pi\/agent\/skills\/update-workers\/SKILL\.md/);
+  assert.match(instruction, /~\/\.agents\/skills\/update-workers\/SKILL\.md/);
 });
 
 test('the skills module discovers update-workers via frontmatter metadata.setup and bundles the workstation checks', () => {

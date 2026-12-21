@@ -63,12 +63,12 @@ let
         mode = item.mode or "644";
       in
       ''
-        install -Dm${mode} ${../. + "/${item.src}"} "$out/${name}/${item.dest}"
+        install -Dm${mode} ${../. + "/${item.src}"} "$out/skills/${name}/${item.dest}"
       ''
     ) (skillArtifacts.${name} or [ ]);
 
-  builtSkills = pkgs.runCommand "toolbelt-agent-skills" { nativeBuildInputs = [ pkgs.nodejs_24 ]; } ''
-    bash ${../ruler/build-skills.sh} ${ruler}/dist/cli/index.js "$out" \
+  builtSkills = pkgs.runCommand "toolbelt-agent-skills" { } ''
+    bash ${../ruler/build-skills.sh} "$out" \
       ${lib.escapeShellArgs skillSources}
     ${lib.concatMapStrings installSkillArtifacts skillNames}
   '';
@@ -76,13 +76,10 @@ let
     export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.git ]}:$PATH
     exec ${pkgs.bash}/bin/bash ${../ai-memory/scripts}/create-workstation-marker.sh "$@"
   '';
-  agentDirInHome = lib.hasPrefix "${config.home.homeDirectory}/" cfg.agentDir;
-  skillLink = name: "${cfg.agentDir}/skills/${name}";
-  buildSkill = name: "${builtSkills}/${name}";
 in
 {
   options.programs.toolbelt-skills = {
-    enable = lib.mkEnableOption "Toolbelt skills packaged by Ruler";
+    enable = lib.mkEnableOption "Toolbelt skills delivered by ruler";
 
     setup = lib.mkOption {
       type = lib.types.enum [ "worker" "workstation" ];
@@ -93,7 +90,7 @@ in
     agentDir = lib.mkOption {
       type = lib.types.str;
       default = "${config.home.homeDirectory}/.pi/agent";
-      description = "Absolute path to the agent directory. Skills are installed in its skills subdirectory.";
+      description = "Previous pi directory for cleanup of toolbelt skill symlinks outside the home directory.";
     };
   };
 
@@ -104,35 +101,33 @@ in
     }];
 
     home.packages = lib.optional (cfg.setup == "workstation") createWorkstationMarker;
-    home.file = lib.mkIf agentDirInHome (lib.genAttrs (map skillLink skillNames) (
-      target: { source = buildSkill (baseNameOf target); }
-    ));
+    home.activation.toolbeltSkills = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      # use the ruler skills API alone so skills can be enabled without generating ~/AGENTS.md
+      run ${pkgs.nodejs_24}/bin/node --input-type=module -e '
+        import { symlinkSync, unlinkSync } from "node:fs";
+        import { propagateSkillsForCodex } from "${ruler}/dist/core/SkillsProcessor.js";
 
-    home.activation.toolbeltSkills = lib.mkIf (!agentDirInHome) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run mkdir -p ${lib.escapeShellArg "${cfg.agentDir}/skills"}
-      ${lib.concatMapStrings (name: ''
-        target=${lib.escapeShellArg (skillLink name)}
-        if [ -L "$target" ]; then
-          case "$(readlink -- "$target")" in
-            /nix/store/*-toolbelt-agent-skills/${name}) ;;
-            *) echo "toolbelt-skills: refusing to replace unmanaged link $target" >&2; exit 1 ;;
-          esac
-        elif [ -e "$target" ]; then
-          echo "toolbelt-skills: refusing to replace unmanaged skill $target" >&2
-          exit 1
-        fi
-        run ln -sfnT ${lib.escapeShellArg (buildSkill name)} "$target"
-      '') skillNames}
-      ${lib.optionalString (cfg.setup == "worker") ''
-        for old_name in cloud-project worker-project; do
-          legacy=${lib.escapeShellArg cfg.agentDir}/skills/$old_name
+        const home = process.argv[1];
+        const source = home + "/.ruler";
+        // ruler reads skills only from <project-root>/.ruler/skills, not XDG_CONFIG_HOME
+        symlinkSync(process.argv[2], source);
+        try {
+          await propagateSkillsForCodex(home, { dryRun: false });
+        } finally {
+          unlinkSync(source);
+        }
+      ' ${lib.escapeShellArg config.home.homeDirectory} ${builtSkills}
+
+      # home manager removes obsolete home.file links, but not links installed outside $HOME
+      ${lib.optionalString (!lib.hasPrefix "${config.home.homeDirectory}/" cfg.agentDir) ''
+        for legacy in ${lib.escapeShellArg "${cfg.agentDir}/skills"}/*; do
           if [ -L "$legacy" ]; then
             case "$(readlink -- "$legacy")" in
-              /nix/store/*-toolbelt-agent-skills/"$old_name") run rm -- "$legacy" ;;
+              /nix/store/*-toolbelt-agent-skills/"$(basename -- "$legacy")") run rm -- "$legacy" ;;
             esac
           fi
         done
       ''}
-    '');
+    '';
   };
 }

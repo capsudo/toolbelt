@@ -56,7 +56,7 @@ test('the Home Manager flake exposes the worker configuration for the node user 
   assert.match(flake, /programs\.toolbelt-instructions = \{\n\s+enable = true;\n\s+setup = "worker";/);
   assert.match(flake, /\n\s+toolbelt\.skills\n/);
   assert.match(flake, /programs\.toolbelt-skills = \{\s+enable = true;\s+setup = "worker";\s+agentDir = "\/data\/pi";\s+\};/);
-  assert.match(flake, /programs\.toolbelt-ruler\.targetDir = "\/data\/pi";/);
+  assert.match(flake, /programs\.toolbelt-ruler\.piDir = "\/data\/pi";/);
   assert.match(flake, /programs\.toolbelt-pi = \{\n\s+enable = true;\n\s+setup = "worker";\n\s+piDir = "\/data\/pi";\n\s+managePlugins = true;\n\s+modelDelegationInstructions = true;\n\s+aiMemoryServerUrl = "http:\/\/127\.0\.0\.1:49374";\n\s+\};/);
 });
 

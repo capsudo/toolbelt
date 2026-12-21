@@ -34,7 +34,12 @@ let
   };
   evaluateRuler = ruler: import ../../ruler/module.nix {
     inherit lib pkgs;
-    config.programs.toolbelt-ruler = ruler;
+    config.home.homeDirectory = "/fixture/home";
+    config.programs.toolbelt-ruler = {
+      inputFiles = [ ];
+      piInputFiles = [ ];
+      extraAgyHomes = [ ];
+    } // ruler;
   };
   syntaxRules = import ../../rules/module.nix {
     inherit lib;
@@ -52,6 +57,7 @@ let
         inherit piDir setup modelDelegationInstructions applyOnActivation;
         enable = true;
         managePlugins = false;
+        enableCodespaceBridge = false;
         overrides = {};
       };
     };
@@ -67,9 +73,13 @@ let
   workstationInputs = (evaluateInstructions "workstation").config.programs.toolbelt-ruler;
   workerInputs = (evaluateInstructions "worker").config.programs.toolbelt-ruler;
   piInputs = enabled.config.programs.toolbelt-ruler;
-  combinedRuler = evaluateRuler (piInputs // { inputFiles = rulesInputs.inputFiles ++ workerInputs.inputFiles ++ piInputs.inputFiles; });
+  combinedRuler = evaluateRuler (piInputs // {
+    inputFiles = rulesInputs.inputFiles ++ workerInputs.inputFiles;
+    extraAgyHomes = [ ".t3/agy" ];
+  });
+  workstationHook = (evaluateRuler (workstationInputs // { piDir = piDir; })).config.home.activation.toolbeltRuler;
   combinedHook = combinedRuler.config.home.activation.toolbeltRuler;
-  standaloneHook = (evaluateRuler (rulesInputs // { targetDir = "/fixture/standalone rules"; })).config.home.activation.toolbeltRuler;
+  standaloneHook = (evaluateRuler (rulesInputs // { piDir = "/fixture/standalone rules"; })).config.home.activation.toolbeltRuler;
   piOnlyRuler = evaluateRuler piInputs;
   names = files: map (file: baseNameOf (toString file)) files;
   includes = file: inputs: builtins.elem file (names inputs.inputFiles);
@@ -95,12 +105,23 @@ assert hasModelDefinitions workerHook.data;
 assert !(hasRulerApply enabledHook.data);
 assert disabled.config.programs.toolbelt-ruler == null;
 assert worker.config.programs.toolbelt-ruler == null;
-assert names piInputs.inputFiles == [ "models-delegation-instructions.md" ];
-assert piInputs.enable && piInputs.targetDir == piDir;
+assert names piInputs.piInputFiles == [ "models-delegation-instructions.md" ];
+assert piInputs.enable && piInputs.piDir == piDir;
 assert valid piOnlyRuler;
 assert valid combinedRuler;
-assert !(valid (evaluateRuler (piInputs // { inputFiles = piInputs.inputFiles ++ piInputs.inputFiles; })));
-assert !(valid (evaluateRuler (piInputs // { inputFiles = [ ]; })));
+assert !(combinedRuler.config.home ? file);
+assert !(contains "--agents codex" piOnlyRuler.config.home.activation.toolbeltRuler.data);
+assert !(contains "--agents antigravity" piOnlyRuler.config.home.activation.toolbeltRuler.data);
+assert contains "ask-before-heavy-commands.md" workstationHook.data;
+assert !(contains "sandbox-workspace.md" workstationHook.data);
+assert contains "--agents codex" combinedHook.data;
+assert contains "--agents antigravity" combinedHook.data;
+assert contains "--agents pi" combinedHook.data;
+assert builtins.all (home: contains "/fixture/home/${home}" combinedHook.data) [ ".codex" ".gemini" ".t3/agy" ];
+assert contains "--agents antigravity" standaloneHook.data;
+assert contains "--agents codex" standaloneHook.data;
+assert !(valid (evaluateRuler (piInputs // { piInputFiles = piInputs.piInputFiles ++ piInputs.piInputFiles; })));
+assert !(valid (evaluateRuler (piInputs // { piInputFiles = [ ]; })));
 assert rulesInputs.enable && workstationInputs.enable && workerInputs.enable;
 assert includes "brace-spacing.md" rulesInputs;
 assert !(includes "rule-template.md" rulesInputs);

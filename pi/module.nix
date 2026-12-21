@@ -70,8 +70,8 @@ in
 
     programs.toolbelt-ruler = lib.mkIf (cfg.applyOnActivation && cfg.modelDelegationInstructions) {
       enable = true;
-      targetDir = cfg.piDir;
-      inputFiles = [ ./models-delegation-instructions.md ];
+      piDir = cfg.piDir;
+      piInputFiles = [ ./models-delegation-instructions.md ];
     };
 
     assertions = [{
