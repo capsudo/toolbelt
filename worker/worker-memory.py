@@ -161,23 +161,51 @@ def revoke_worker_token(admin, record):
     record.unlink()
 
 
+# incus list also returns partial name matches, so check the exact name before revoking anything
+def worker_uuid(container):
+    result = subprocess.run(['incus', 'list', container, '--format', 'json'], check=True, capture_output=True, timeout=30)
+    matches = [row for row in json.loads(result.stdout) if row['name'] == container]
+    if len(matches) != 1 or matches[0]['type'] != 'container' or 'worker' not in matches[0]['profiles']:
+        sys.exit(f'expected one container named {container} with the worker profile')
+    instance_id = matches[0]['config'].get('volatile.uuid')
+    if not instance_id:
+        sys.exit(f'cannot verify the incus UUID for {container}')
+    return instance_id
+
+
+# keep the credential lock until deletion finishes so provisioning cannot issue another token in between
+def delete_worker(container, record, *, revoke_token):
+    instance_id = worker_uuid(container)
+    if revoke_token:
+        revoke_worker_token(Admin(), record)
+        print(f'Revoked ai-memory client token for {container}', flush=True)
+    elif record.exists() or record.is_symlink():
+        sys.exit('hub credential record exists; refusing to skip revocation')
+
+    if worker_uuid(container) != instance_id:
+        sys.exit(f'incus UUID changed; refusing to delete {container}')
+    subprocess.run(['incus', 'delete', '--force', container], check=True)
+    print(f'Deleted {container}')
+
+
 def main():
     action, container = sys.argv[1:]
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,48}-worker', container):
         sys.exit('expected a PROJECT-worker container name')
-    admin = Admin()
     os.umask(0o077)
     STATE.mkdir(parents=True, exist_ok=True)
     with (STATE / f'{container}.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         record = STATE / f'{container}.json'
         if action == 'ensure':
-            ensure(admin, container, record)
+            ensure(Admin(), container, record)
         elif action == 'revoke':
-            revoke_worker_token(admin, record)
+            revoke_worker_token(Admin(), record)
             print(f'Revoked ai-memory client token for {container}')
+        elif action in ('delete', 'delete-without-token'):
+            delete_worker(container, record, revoke_token=action == 'delete')
         else:
-            sys.exit('expected ensure or revoke')
+            sys.exit('unknown worker action')
 
 
 if __name__ == '__main__':
@@ -185,4 +213,4 @@ if __name__ == '__main__':
         main()
     except (OSError, ValueError, TypeError, KeyError, http.client.HTTPException, subprocess.SubprocessError) as error:
         # server responses and incus output may contain credentials
-        sys.exit(f'ai-memory provisioning failed ({type(error).__name__}); check the hub config, worker and server credentials')
+        sys.exit(f'worker operation failed ({type(error).__name__}); check incus and ai-memory state before retrying')

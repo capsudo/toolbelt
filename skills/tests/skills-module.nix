@@ -72,6 +72,7 @@ assert disabled == null;
 assert workstation.home.file."/data/home/.pi/agent/skills/write-readme".source == "/nix/store/mock-toolbelt-agent-skills/write-readme";
 assert workstation.home.file."/data/home/.pi/agent/skills/create-worker".source == "/nix/store/mock-toolbelt-agent-skills/create-worker";
 assert workstation.home.file."/data/home/.pi/agent/skills/update-workers".source == "/nix/store/mock-toolbelt-agent-skills/update-workers";
+assert workstation.home.file."/data/home/.pi/agent/skills/delete-worker".source == "/nix/store/mock-toolbelt-agent-skills/delete-worker";
 assert workstation.home.file."/data/home/.pi/agent/skills/create-ai-memory-marker".source == "/nix/store/mock-toolbelt-agent-skills/create-ai-memory-marker";
 assert workstation.home.packages == [ "toolbelt-memory-init" ];
 assert worker.home.packages == [ ];
@@ -82,5 +83,6 @@ assert activation.after == [ "writeBoundary" ];
 assert contains "/data/pi/skills/write-readme" activation.data;
 assert !(contains "/data/pi/skills/create-worker" activation.data);
 assert !(contains "/data/pi/skills/update-workers" activation.data);
+assert !(contains "/data/pi/skills/delete-worker" activation.data);
 assert contains "cloud-project worker-project" activation.data;
 true

@@ -45,6 +45,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) | Merges managed `toolbelt` `T3` model and provider settings into saved `T3` settings<sup>[1]</sup>. |
 | [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `toolbelt-worker` (and optional `toolbelt-worker-docker`) nixos image on the hub. |
 | [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker` and `tag:ai-memory-client`, enables HTTPS, and prints a `T3` pairing link. |
+| [delete-worker.sh](../worker/delete-worker.sh) | Revokes the ai-memory client token and deletes one confirmed worker over SSH. |
 | [update-workers.sh](../worker/update-workers.sh) | Updates all running workers. Installed on hub (`~/.local/bin/update-workers.sh`)<sup>[2]</sup>. |
 
 [1] before `t3-server` starts, preserving unmanaged fields.<br/>
@@ -96,15 +97,13 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 [4] Stopped workers are flagged via `/var/lib/toolbelt/pending-update` so `toolbelt-pending-update.service` rebuilds them on next start.<br/>
 [5] Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.
 
-## Retire a worker
+## Delete a worker
 
-1. Revoke the ai-memory client token (API): `ssh <hub-host> 'python3 -I - revoke PROJECT-worker' < worker/worker-memory.py`
-2. After revocation succeeds, delete the container: `ssh <hub-host> 'incus delete --force PROJECT-worker'`
-3. Remove `<project>-worker` from Tailscale Admin Console -> Machines.
-4. Revoke the github deploy key under repository **Settings → Deploy keys** (deleting the container does not revoke it).
-5. Optionally remove workstation entries (`~/.ssh/config.d/<project>-worker.conf`, `~/.ssh/known_hosts`, and the `T3` Desktop environment) and the cached Tailscale certificate directory on the hub (`~/.local/share/toolbelt/tailscale-certs/<project>-worker`).
+To permanently delete one worker, use the [delete-worker skill](../skills/delete-worker.md) **from a workstation**. Back up any changes and T3 history to keep before confirming the hub and container name.
 
-### codesync/
+The ai-memory client token is revoked before the container is deleted. The ai-memory project and `pcloud:codesync/PROJECT` are kept. Remove the Tailscale machine and github deploy key separately as described in the skill.
+
+## codesync/
 
 Two-way sync between `/PROJECT/codesync/` (gitignored) and `pcloud:codesync/PROJECT` via [rclone bisync](../worker/nix/worker-codesync.sh).
 

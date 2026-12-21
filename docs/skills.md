@@ -8,6 +8,7 @@
 | [create-ai-memory-marker](../skills/create-ai-memory-marker.md) | workstations only |
 | [create-worker](../skills/create-worker.md) | workstations only |
 | [update-workers](../skills/update-workers.md) | workstations only |
+| [delete-worker](../skills/delete-worker.md) | workstations only |
 
 > Skills are discovered automatically from `skills/*.md` (packaged as `<name>/SKILL.md` during the nix build) and filtered by `metadata.setup` in frontmatter (defaults to `shared` when omitted).<br/>External files required by a skill (such as scripts and profiles) are declared in [artifacts.json](../skills/artifacts.json).
 

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 const credentials = '/admin/api-credentials';
 const root = 'fake-root-token';
@@ -156,4 +158,88 @@ test('require the configured HTTP hostname and ai-memory server tag on the same 
   assert.notEqual(result.status, 0);
   assert.match(result.output, /tag:ai-memory-server/);
   assert.deepEqual(requests, []);
+});
+
+async function deletionFixture(t, { provision = true } = {}) {
+  const { home, run, posts, server, config } = await fixture(t);
+  if (provision) {
+    const result = await run();
+    assert.equal(result.status, 0, result.output);
+  }
+  const instance = { name: 'demo-worker', type: 'container', profiles: ['worker', 'worker-docker'], config: { 'volatile.uuid': 'first' } };
+  const inventory = join(home, 'inventory');
+  writeFileSync(inventory, JSON.stringify([instance]));
+  const record = join(home, '.local/share/toolbelt/ai-memory/demo-worker.json');
+  const sshConfig = join(home, 'hub config');
+  writeFileSync(sshConfig, '');
+  writeFileSync(join(home, 'ssh'), `#!/bin/bash
+set -eu
+[[ $1 == -F && $2 == "$HOME/hub config" && $3 == hub ]]
+shift 3
+exec bash -c "$*"
+`, { mode: 0o755 });
+  writeFileSync(join(home, 'incus'), `#!/bin/bash
+set -eu
+case "$1" in
+  list) cat "$HOME/inventory" ;;
+  delete)
+    [[ $* == 'delete --force demo-worker' ]]
+    test ! -f "$HOME/.local/share/toolbelt/ai-memory/demo-worker.json"
+    touch "$HOME/deleted" ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o755 });
+  const script = fileURLToPath(new URL('../delete-worker.sh', import.meta.url));
+  const remove = (...options) => promisify(execFile)('bash', [script, 'demo', '--host', 'hub', '--confirm', 'demo-worker', ...options], {
+    cwd: home, env: { HOME: home, PATH: `${home}:${process.env.PATH}`, SSH_CONFIG: sshConfig },
+  });
+  return { instance, inventory, remove, posts, server, record, config, deleted: () => existsSync(join(home, 'deleted')) };
+}
+
+test('delete-worker revokes the recorded token before deleting the exact worker', async t => {
+  const { remove, posts, deleted } = await deletionFixture(t);
+  const { stdout } = await remove();
+  assert.match(stdout, /Revoked .*demo-worker[\s\S]*Deleted demo-worker/);
+  assert.deepEqual(posts, [credentials, `${credentials}/1/revoke`]);
+  assert.equal(deleted(), true);
+});
+
+test('delete-worker refuses similar names, VMs and unrelated profiles before revocation', async t => {
+  const { remove, inventory, instance, posts, deleted } = await deletionFixture(t);
+  for (const change of [{ name: 'demo-worker-extra' }, { type: 'virtual-machine' }, { profiles: ['worker-docker'] }]) {
+    writeFileSync(inventory, JSON.stringify([{ ...instance, ...change }]));
+    await assert.rejects(remove(), /worker profile/);
+  }
+  assert.deepEqual(posts, [credentials]);
+  assert.equal(deleted(), false);
+});
+
+test('delete-worker never skips a recorded credential or deletes after failed revocation', async t => {
+  const { remove, server, posts, record, deleted } = await deletionFixture(t);
+  await assert.rejects(remove('--no-ai-memory'), /credential record/);
+  server.failPost = true;
+  await assert.rejects(remove(), /HTTP 307/);
+  assert.deepEqual(posts, [credentials, `${credentials}/1/revoke`]);
+  assert.ok(existsSync(record));
+  assert.equal(deleted(), false);
+});
+
+test('delete-worker stops if the container was replaced during revocation', async t => {
+  const { remove, instance, inventory, server, deleted } = await deletionFixture(t);
+  server.once('request', () => {
+    instance.config['volatile.uuid'] = 'replacement';
+    writeFileSync(inventory, JSON.stringify([instance]));
+  });
+  await assert.rejects(remove(), /changed/);
+  assert.equal(deleted(), false);
+});
+
+test('delete-worker requires an explicit exception for workers created without ai-memory', async t => {
+  const { remove, config, posts, deleted } = await deletionFixture(t, { provision: false });
+  await assert.rejects(remove(), /no hub credential record/);
+  assert.equal(deleted(), false);
+  rmSync(config);
+  await remove('--no-ai-memory');
+  assert.equal(deleted(), true);
+  assert.deepEqual(posts, []);
 });

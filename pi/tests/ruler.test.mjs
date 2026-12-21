@@ -132,10 +132,10 @@ test('shared syntax instructions tell agents when to apply the embedded rules', 
   assert.match(guidance, /AGENTS\.md/);
 });
 
-test('worker instructions forward both hub operations to a confirmed workstation thread', () => {
+test('worker instructions forward hub operations to a confirmed workstation thread', () => {
   const instructions = readFileSync(join(repoRoot, 'instructions/worker/forward-worker-requests.md'), 'utf8');
 
-  for (const skill of ['create-worker', 'update-workers']) {
+  for (const skill of ['create-worker', 'update-workers', 'delete-worker']) {
     assert.ok(instructions.includes(`\`${skill}\``), skill);
     const source = readFileSync(join(repoRoot, `skills/${skill}.md`), 'utf8');
     assert.match(source, /^  setup: workstation$/m);

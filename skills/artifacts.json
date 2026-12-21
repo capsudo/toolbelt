@@ -53,5 +53,16 @@
       "src": "worker/profiles/worker-docker.json",
       "dest": "profiles/worker-docker.json"
     }
+  ],
+  "delete-worker": [
+    {
+      "src": "worker/delete-worker.sh",
+      "dest": "scripts/delete-worker.sh",
+      "mode": "755"
+    },
+    {
+      "src": "worker/worker-memory.py",
+      "dest": "scripts/worker-memory.py"
+    }
   ]
 }
