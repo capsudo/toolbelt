@@ -14,9 +14,7 @@ Pi setup (config + plugins), shared by workstations and workers.
 | Thinking&nbsp;defaults | High for GPT-6.2 Sol, DeepSeek V4.1 Flash 1017 and Claude Haiku 5.5 (Toolbelt virtual model); low for Gemini 4 Neon (Toolbelt virtual model). |
 | Codemode | Enabled alongside existing tools. |
 | MCP&nbsp;adapter | Use `pi-mcp-adapter`, not built-in MCP; no automatic sign-in or approval of model calls requested by servers. |
-| Permission&nbsp;system | Default policy is `ask`, using the `auto-review` authorizer. |
-| Automatic&nbsp;review | Review `ask` requests first; ask the user when the reviewer cannot decide. |
-| Reviewer&nbsp;defaults | Preset `codex`, provider `openai`, model `gpt-6.1-sol`, independent of the main model. |
+| Tool&nbsp;permissions | Full access by default, without model review. T3 thread and project settings still apply. |
 | Project&nbsp;trust | Workstations: trust projects manually. Workers: projects under `/data/home/code` are trusted. |
 
 ### Plugins
@@ -31,8 +29,6 @@ Pi setup (config + plugins), shared by workstations and workers.
 | `pi-subagents` | 0.87.0 | Subagents, bundled skills and prompts |
 | `pi-superpowers` | 0.2.0 | Workflow skills and plan tracker |
 | `pi-skill-agent-browser` | 1.0.0 | Browser skill; needs an `agent-browser` executable |
-| `@gotgenes/pi-permission-system` | 42.0.0 | Permission checks |
-| `@mzwing/pi-permission-auto-review` | 1.0.1 | Model-assisted permission review |
 | `pi-find-skills` | `4abb9649e3b7` | Skill discovery |
 | [vertex&#8209;ai&#8209;tool&#8209;schema&#8209;fix.js](../pi/extensions/vertex-ai-tool-schema-fix.js) | Bundled | Loaded by default; normalizes tool schemas only for Vertex-locked Neon |
 
@@ -128,6 +124,8 @@ Set `programs.toolbelt-pi.modelDelegationInstructions = true;` to include the [d
 
 Settings are merged in this order: shared > worker or workstation > overrides, then applied to existing config.<br/>
 Existing config is not replaced, only settings which are also defined in this config will be. Incidentally, removing a setting in this config does not remove it locally.<br/>
+
+On upgrade, `pi-permission-system` and `pi-permission-auto-review` are removed from `settings.json` → `packages`. Existing plugin settings and logs are left untouched.
 
 > Previous versions of config files (settings.json, mcp-adapter.json...) are backed up in `<pi-dir>/backups/` if they are modified.
 

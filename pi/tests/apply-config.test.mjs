@@ -377,6 +377,45 @@ test('relative managed package paths match existing absolute paths', t => {
   assert.deepEqual(plan[0].after.packages, ['./plugins/pi-mcp-adapter']);
 });
 
+test('neither setup installs or configures permission review', () => {
+  for (const setup of ['worker', 'workstation']) {
+    const profile = loadProfile(setup);
+    assert.doesNotMatch(JSON.stringify(loadPlugins(setup)), /pi-permission-(system|auto-review)/);
+    assert.doesNotMatch(JSON.stringify(profile), /pi-permission-(system|auto-review)/);
+    assert.equal(profile['settings.json'].defaultProjectTrust, 'ask');
+  }
+});
+
+test('applying either setup unregisters old permission plugins without deleting local files', t => {
+  for (const setup of ['worker', 'workstation']) {
+    const dir = fixture(t);
+    const profile = loadProfile(setup);
+    const personal = { source: 'npm:personal@1.2.3', skills: [] };
+    const before = {
+      packages: [
+        './plugins/@gotgenes/pi-permission-system',
+        { source: './plugins/@mzwing/pi-permission-auto-review' },
+        join(dir, 'pi-packages/@gotgenes/pi-permission-system'),
+        join(dir, 'plugins/@mzwing/pi-permission-auto-review'),
+        'npm:@gotgenes/pi-permission-system@42.0.0',
+        { source: 'npm:@mzwing/pi-permission-auto-review' },
+        personal,
+      ],
+    };
+    writeJSON(dir, 'settings.json', before);
+    const reviewer = join(dir, 'extensions/pi-permission-auto-review');
+    mkdirSync(reviewer, { recursive: true });
+    writeJSON(reviewer, 'config.json', { model: 'personal' });
+
+    const backup = applyChanges(dir, planChanges(dir, profile));
+    const settings = JSON.parse(readFileSync(join(dir, 'settings.json')));
+    assert.deepEqual(settings.packages, [personal, ...profile['settings.json'].packages]);
+    assert.deepEqual(JSON.parse(readFileSync(join(backup, 'settings.json'))), before);
+    assert.deepEqual(JSON.parse(readFileSync(join(reviewer, 'config.json'))), { model: 'personal' });
+    assert.equal(applyChanges(dir, planChanges(dir, profile)), null);
+  }
+});
+
 test('permission configs have separate private backups and preserve unrelated fields', t => {
   const dir = fixture(t);
   const before = {

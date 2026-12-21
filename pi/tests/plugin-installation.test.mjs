@@ -147,8 +147,8 @@ test('publish failures restore replaced plugins and retain the new files for dia
   assert.equal(readFileSync(join(agent, 'plugins/.toolbelt-plugins.json'), 'utf8'), 'old receipt');
 });
 
-test('symlinked plugin roots, scopes, selected entries and backup roots stop before preparation', async t => {
-  for (const relative of ['', 'plugins', 'plugins/@gotgenes', 'plugins/pi-mcp-adapter', 'backups']) {
+test('symlinked plugin roots, selected entries and backup roots stop before preparation', async t => {
+  for (const relative of ['', 'plugins', 'plugins/pi-mcp-adapter', 'backups']) {
     const root = fixture(t);
     const agent = join(root, 'agent');
     const outside = join(root, 'outside');
@@ -163,6 +163,20 @@ test('symlinked plugin roots, scopes, selected entries and backup roots stop bef
     assert.equal(readFileSync(join(outside, 'witness'), 'utf8'), 'untouched');
     assert.equal(existsSync(join(agent, '.toolbelt-plugin-install.lock')), false);
   }
+});
+
+test('a symlinked destination scope cannot redirect scoped plugin installation', t => {
+  const root = fixture(t);
+  const prepared = join(root, 'prepared');
+  const agent = join(root, 'agent');
+  const outside = join(root, 'outside');
+  prepareFixture(prepared, ['@example/tool']);
+  mkdirSync(outside);
+  mkdirSync(join(agent, 'plugins'), { recursive: true });
+  symlinkSync(outside, join(agent, 'plugins/@example'));
+  assert.throws(() => publishPreparedPlugins(prepared, agent), /symlink/);
+  assert.deepEqual(readdirSync(outside), []);
+  assert.equal(existsSync(join(agent, 'backups')), false);
 });
 
 test('a staged scope symlink cannot move plugin files out of another directory', t => {

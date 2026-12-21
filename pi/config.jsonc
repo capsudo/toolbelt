@@ -32,21 +32,6 @@
         // use local adapter server definitions rather than importing other applications' MCP configuration.
         "hostConfigDiscovery": "off"
       }
-    },
-    // ask requests go through auto-review; undecided requests still require normal approval.
-    "extensions/pi-permission-system/config.json": {
-      "authorizerChain": [
-        "auto-review"
-      ],
-      "permission": {
-        "*": "ask"
-      }
-    },
-    // reviewer model only, independent of the main coding model; either setup or local overrides can change it.
-    "extensions/pi-permission-auto-review/config.json": {
-      "preset": "codex",
-      "provider": "openai",
-      "model": "gpt-6.1-sol"
     }
   },
   "workstation": {

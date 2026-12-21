@@ -62,10 +62,6 @@ function run(command, args, options = {}) {
 
 // prepare a separate, locked plugin directory; never replace the active agent's plugins or launch Pi.
 export async function preparePlugins(destination, setup) {
-  if (Number(process.versions.node.split('.')[0]) < 24) {
-    throw new Error('The selected permission reviewer requires Node.js 24 or later');
-  }
-
   if (existsSync(destination)) {
     throw new Error('Choose a new staging directory; the destination must not already exist');
   }
@@ -89,10 +85,7 @@ export async function preparePlugins(destination, setup) {
       const version = typeof spec === 'string' ? spec : spec.version;
       const lockPath = join(packaging, 'npm-locks', `${name}.json`);
       const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
-      const extraDependencies = name === '@mzwing/pi-permission-auto-review'
-        ? { '@gotgenes/pi-permission-system': specs.packages['@gotgenes/pi-permission-system'] }
-        : {};
-      const dependency = dependencyManifest(lock, name, version, extraDependencies);
+      const dependency = dependencyManifest(lock, name, version);
       const packageDir = join(workspace, 'plugins', name);
       const installDir = join(workspace, 'dependency-install');
       const archive = join(workspace, 'package.tar.gz');

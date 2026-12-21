@@ -35,14 +35,9 @@ let
   # The JSON manifest also supplies worker provisioning with the same repository-relative patches.
   # npm-fixes.nix preserves the original fix explanations and commands for reference only.
   patchPaths = name: map (path: ../.. + "/${path}") (pluginSpecs.patches.${name} or [ ]);
-  extraDependencies = lib.optionalAttrs (npmSpecs ? "@mzwing/pi-permission-auto-review") {
-    "@mzwing/pi-permission-auto-review" = {
-      "@gotgenes/pi-permission-system" = npmSpecs."@gotgenes/pi-permission-system".version;
-    };
-  };
   npmProjects = lib.mapAttrs (name: spec: {
     inherit (spec) version;
-    extraDependencies = extraDependencies.${name} or { };
+    extraDependencies = { };
   }) npmSpecs;
 
   # -----------------------------
@@ -55,8 +50,6 @@ let
       inherit (spec) version;
       # lock dependencies versions
       lockFile = ./npm-locks + "/${name}.json";
-      # include extra dependencies
-      extraDependencies = extraDependencies.${name} or { };
       # add any package specific fixes
       patches = patchPaths name;
       removeBins = pluginSpecs.removeBins.${name} or [ ];
@@ -89,10 +82,6 @@ let
   }) (packages // extensions);
 in
 assert lib.assertMsg (builtins.elem setup [ "worker" "workstation" ]) "Choose setup worker or workstation.";
-
-assert lib.assertMsg (
-  !(npmSpecs ? "@mzwing/pi-permission-auto-review") || npmSpecs ? "@gotgenes/pi-permission-system"
-) "pi-permission-auto-review requires pi-permission-system to be selected.";
 
 assert lib.assertMsg (
   lib.intersectLists (builtins.attrNames packages) (builtins.attrNames extensions) == [ ]

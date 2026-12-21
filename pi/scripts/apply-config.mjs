@@ -82,6 +82,14 @@ export function mergeConfig(base, override, key = '', piDir = null) {
     if (key === 'packages') {
       const entries = new Map(base.map(entry => [packageIdentity(entry, piDir), entry]));
 
+      // dropping a plugin from the manifest alone leaves it enabled in existing settings.
+      if (piDir) {
+        for (const name of ['@gotgenes/pi-permission-system', '@mzwing/pi-permission-auto-review']) {
+          entries.delete(join(piDir, 'plugins', name));
+          entries.delete(`npm:${name}`);
+        }
+      }
+
       for (const entry of override) {
         entries.set(packageIdentity(entry, piDir), entry);
       }
