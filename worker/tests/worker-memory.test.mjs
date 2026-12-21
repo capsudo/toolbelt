@@ -182,6 +182,11 @@ exec bash -c "$*"
 set -eu
 case "$1" in
   list) cat "$HOME/inventory" ;;
+  exec)
+    while [[ $1 != -- ]]; do shift; done
+    shift
+    export HOME="$HOME/demo-worker"
+    exec "$@" ;;
   delete)
     [[ $* == 'delete --force demo-worker' ]]
     test ! -f "$HOME/.local/share/toolbelt/ai-memory/demo-worker.json"

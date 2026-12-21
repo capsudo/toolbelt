@@ -11,6 +11,7 @@ Permanently delete one incus worker, including its checkout, worktrees and T3 st
   --ssh-config <path>        SSH config passed via ssh -F (or set SSH_CONFIG)
   --print-plan               preview the target without connecting
   --confirm PROJECT-worker   authorize deletion of this exact container
+  --no-deploy-key            skip github deploy key lookup and revocation
   --no-ai-memory             only after verifying no client token needs revocation
   -h, --help                 show this help message
 USAGE
@@ -22,6 +23,7 @@ project_name=''
 confirmation=''
 print_plan=false
 revoke_token=true
+check_deploy_key=true
 
 while (( $# )); do
   case "$1" in
@@ -37,6 +39,7 @@ while (( $# )); do
       esac
       shift 2 ;;
     --print-plan) print_plan=true; shift ;;
+    --no-deploy-key) check_deploy_key=false; shift ;;
     --no-ai-memory) revoke_token=false; shift ;;
     -h|--help) usage; exit 0 ;;
     -*) printf 'unknown option: %s\n' "$1" >&2; exit 1 ;;
@@ -70,7 +73,7 @@ fi
 
 container_name="${project_name}-worker"
 if [[ "$print_plan" == true ]]; then
-  printf 'host=%s\ncontainer=%s\nrevoke_ai_memory=%s\n' "$hub_host" "$container_name" "$revoke_token"
+  printf 'host=%s\ncontainer=%s\nrevoke_ai_memory=%s\nrevoke_deploy_key=%s\n' "$hub_host" "$container_name" "$revoke_token" "$check_deploy_key"
   exit 0
 fi
 if [[ "$confirmation" != "$container_name" ]]; then
@@ -78,11 +81,62 @@ if [[ "$confirmation" != "$container_name" ]]; then
   exit 1
 fi
 
-action=delete
-if [[ "$revoke_token" == false ]]; then
-  action=delete-without-token
-fi
-script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-ssh "${ssh_args[@]}" "$hub_host" "python3 -I - $action $container_name" < "$script_directory/worker-memory.py"
+# match key material across all pages; titles may be reused after a worker is recreated
+revoke_deploy_key() {
+  local repository="$1" public_key="$2" key_id
+  if ! command -v gh >/dev/null; then
+    printf 'github deploy key found; install gh and sign in on the workstation\n' >&2
+    exit 1
+  fi
+  if ! command -v jq >/dev/null; then
+    printf 'install jq on the workstation to match the github deploy key\n' >&2
+    exit 1
+  fi
 
-printf 'Remove %s from Tailscale Machines and revoke its github deploy key if configured.\n' "$container_name"
+  if ! key_id="$(gh api --hostname github.com --paginate "repos/$repository/keys" \
+    | jq -esr --arg key "$public_key" '
+      if length == 0 or any(.[]; type != "array") then error("invalid deploy key listing") else . end
+      | [.[][] | select((.key | split(" ")[:2] | join(" ")) == $key) | .id]
+      | if length == 0 then "none"
+        elif length == 1 and (.[0] | type == "number" and . > 0 and . == floor) then .[0]
+        else error("expected one numeric deploy key ID") end
+    ')"; then
+    printf 'cannot identify the deploy key for %s; check gh access and repository keys\n' "$repository" >&2
+    exit 1
+  fi
+
+  if [[ "$key_id" == none ]]; then
+    printf 'No matching deploy key on github.com/%s\n' "$repository"
+  else
+    gh repo deploy-key delete "$key_id" --repo "github.com/$repository"
+    printf 'Revoked deploy key %s on github.com/%s\n' "$key_id" "$repository"
+  fi
+}
+
+script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+token_option=''
+if [[ "$revoke_token" == false ]]; then
+  token_option=-without-token
+fi
+
+# bind deletion to the container inspected before the workstation contacted github
+instance_id=''
+if [[ "$check_deploy_key" == true ]]; then
+  details="$(ssh "${ssh_args[@]}" "$hub_host" "python3 -I - inspect$token_option $container_name" < "$script_directory/worker-memory.py")"
+  read -r instance_id repository public_key <<< "$details"
+  if [[ "$details" == *$'\n'* || ! "$instance_id" =~ ^[a-zA-Z0-9-]+$ || -z "$repository" ]]; then
+    printf 'invalid worker identity or deploy key response from the hub\n' >&2
+    exit 1
+  fi
+  if [[ "$repository" == none && -z "$public_key" ]]; then
+    printf 'No managed github deploy key on %s\n' "$container_name"
+  elif [[ -z "$public_key" ]]; then
+    printf 'missing public key in the hub response\n' >&2
+    exit 1
+  else
+    revoke_deploy_key "$repository" "$public_key"
+  fi
+fi
+
+ssh "${ssh_args[@]}" "$hub_host" "python3 -I - delete$token_option $container_name $instance_id" < "$script_directory/worker-memory.py"
+printf 'Remove %s from Tailscale Machines.\n' "$container_name"

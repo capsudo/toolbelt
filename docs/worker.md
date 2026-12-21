@@ -45,7 +45,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) | Merges managed `toolbelt` `T3` model and provider settings into saved `T3` settings<sup>[1]</sup>. |
 | [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `toolbelt-worker` (and optional `toolbelt-worker-docker`) nixos image on the hub. |
 | [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker` and `tag:ai-memory-client`, enables HTTPS, and prints a `T3` pairing link. |
-| [delete-worker.sh](../worker/delete-worker.sh) | Revokes the ai-memory client token and deletes one confirmed worker over SSH. |
+| [delete-worker.sh](../worker/delete-worker.sh) | Revokes the managed github deploy key and ai-memory client token before deleting one confirmed worker over SSH. |
 | [update-workers.sh](../worker/update-workers.sh) | Updates all running workers. Installed on hub (`~/.local/bin/update-workers.sh`)<sup>[2]</sup>. |
 
 [1] before `t3-server` starts, preserving unmanaged fields.<br/>
@@ -101,7 +101,9 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 
 To permanently delete one worker, use the [delete-worker skill](../skills/delete-worker.md) **from a workstation**. Back up any changes and T3 history to keep before confirming the hub and container name.
 
-The ai-memory client token is revoked before the container is deleted. The ai-memory project and `pcloud:codesync/PROJECT` are kept. Remove the Tailscale machine and github deploy key separately as described in the skill.
+The worker must be running to inspect its managed github deploy key. The matching key is revoked via workstation `gh` before the ai-memory client token is revoked and the container is deleted. Pass `--no-deploy-key` to skip github cleanup.
+
+The ai-memory project and `pcloud:codesync/PROJECT` are kept. Remove the Tailscale machine separately as described in the skill.
 
 ## codesync/
 

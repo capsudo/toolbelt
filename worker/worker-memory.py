@@ -173,14 +173,57 @@ def worker_uuid(container):
     return instance_id
 
 
-# keep the credential lock until deletion finishes so provisioning cannot issue another token in between
-def delete_worker(container, record, *, revoke_token):
+# derive the public key from the private key inside the worker, not from a possibly stale .pub file
+DEPLOY_KEY = r'''
+root="$HOME/.ssh/toolbelt-github-deploy"
+if [ ! -e "$root" ] && [ ! -L "$root" ]; then
+    echo none
+    exit 0
+fi
+cd "$root"
+key=$(find . -mindepth 3 -maxdepth 3 -name id_ed25519 -print)
+test -f "$key"
+test ! -L "$key"
+repository=${key%/id_ed25519}
+printf '%s\n' "${repository#./}"
+exec ssh-keygen -y -P "" -f "$key"
+'''
+
+
+def inspect_deploy_key(container, instance_id):
+    try:
+        result = worker(container, DEPLOY_KEY)
+    except subprocess.SubprocessError:
+        sys.exit('cannot inspect the deploy key; check that the worker is running and has a single managed key')
+    if worker_uuid(container) != instance_id:
+        sys.exit(f'incus UUID changed while inspecting {container}')
+    if result == b'none':
+        print(instance_id, 'none')
+    else:
+        # only send a github slug and an Ed25519 public key to the workstation, never arbitrary worker output
+        match = re.fullmatch(rb'([a-z0-9][a-z0-9-]*/[a-z0-9_.-]+)\n(ssh-ed25519 [A-Za-z0-9+/]{68})(?:[ \t][^\r\n]*)?', result)
+        if not match or match[1].split(b'/')[1] in (b'.', b'..'):
+            sys.exit('invalid managed github repository or deploy key')
+        print(instance_id, match[1].decode(), match[2].decode())
+
+
+# check the credential record before github cleanup and again before deletion
+def verify_deletion_target(container, record, revoke_token, expected_uuid):
     instance_id = worker_uuid(container)
+    if expected_uuid and instance_id != expected_uuid:
+        sys.exit(f'incus UUID changed; refusing to delete {container}')
+    if revoke_token and not record.exists():
+        sys.exit('no hub credential record; check the worker token in ai-memory manually')
+    if not revoke_token and (record.exists() or record.is_symlink()):
+        sys.exit('hub credential record exists; refusing to skip revocation')
+    return instance_id
+
+
+# keep the credential lock until deletion finishes so provisioning cannot issue another token in between
+def delete_worker(container, instance_id, record, revoke_token):
     if revoke_token:
         revoke_worker_token(Admin(), record)
         print(f'Revoked ai-memory client token for {container}', flush=True)
-    elif record.exists() or record.is_symlink():
-        sys.exit('hub credential record exists; refusing to skip revocation')
 
     if worker_uuid(container) != instance_id:
         sys.exit(f'incus UUID changed; refusing to delete {container}')
@@ -189,7 +232,9 @@ def delete_worker(container, record, *, revoke_token):
 
 
 def main():
-    action, container = sys.argv[1:]
+    action, container, *args = sys.argv[1:]
+    if args and (len(args) != 1 or action not in ('delete', 'delete-without-token')):
+        sys.exit('unexpected worker arguments')
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,48}-worker', container):
         sys.exit('expected a PROJECT-worker container name')
     os.umask(0o077)
@@ -202,8 +247,13 @@ def main():
         elif action == 'revoke':
             revoke_worker_token(Admin(), record)
             print(f'Revoked ai-memory client token for {container}')
-        elif action in ('delete', 'delete-without-token'):
-            delete_worker(container, record, revoke_token=action == 'delete')
+        elif action in ('inspect', 'inspect-without-token', 'delete', 'delete-without-token'):
+            revoke_token = not action.endswith('-without-token')
+            instance_id = verify_deletion_target(container, record, revoke_token, args[0] if args else None)
+            if action.startswith('inspect'):
+                inspect_deploy_key(container, instance_id)
+            else:
+                delete_worker(container, instance_id, record, revoke_token)
         else:
             sys.exit('unknown worker action')
 

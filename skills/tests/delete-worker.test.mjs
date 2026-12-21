@@ -17,7 +17,7 @@ test('delete-worker requires confirmation and distinguishes deletion from extern
   assert.match(skill, /--confirm PROJECT-worker/);
   assert.match(skill, /uncommitted/);
   assert.match(skill, /--no-ai-memory/);
-  for (const item of ['Machines', 'Deploy keys', 'fingerprint', 'known_hosts', 'T3 Desktop', 'tailscale-certs', 'pcloud:codesync/PROJECT']) {
+  for (const item of ['--no-deploy-key', 'public key', 'gh', 'Machines', 'known_hosts', 'T3 Desktop', 'tailscale-certs', 'pcloud:codesync/PROJECT']) {
     assert.ok(skill.includes(item), item);
   }
   assert.ok(read('instructions/workstation/delete-worker.md').includes('~/.pi/agent/skills/delete-worker/SKILL.md'));
@@ -48,6 +48,8 @@ test('installed skill previews offline and rejects missing or mismatched confirm
   assert.equal(plan.status, 0, plan.stderr);
   assert.match(plan.stdout, /^host=hub$/m);
   assert.match(plan.stdout, /^container=demo-worker$/m);
+  assert.match(plan.stdout, /^revoke_deploy_key=true$/m);
+  assert.match(run('demo', '--print-plan', '--no-deploy-key').stdout, /^revoke_deploy_key=false$/m);
   for (const args of [[], ['demo'], ['demo', '--confirm', 'other-worker'], ['demo', 'other'],
     ['demo;id', '--print-plan'], ['--host', '-V', 'demo', '--print-plan'], ['demo', '--confirm']]) {
     assert.notEqual(run(...args).status, 0, args.join(' '));
