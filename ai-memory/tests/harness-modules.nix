@@ -67,6 +67,12 @@ let
 in
 assert !disabled.programs.codex.enable;
 assert !disabled.programs.antigravity-cli.enable;
+assert builtins.all (programs:
+  programs.antigravity-cli.settings.agentMode == "auto"
+  && programs.codex.settings.sandbox_mode == "workspace-write"
+  && programs.codex.settings.approval_policy == "on-request"
+  && programs.codex.settings.approvals_reviewer == "auto_review"
+) [ unmanaged.programs both.programs worker.programs ];
 assert unmanaged.programs.codex.hooks == { };
 assert !(unmanaged.programs.codex.settings ? mcp_servers.ai-memory);
 assert !(unmanaged.home.file ? ".gemini/config/hooks.json");

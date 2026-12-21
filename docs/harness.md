@@ -37,6 +37,12 @@ Pi setup (config + plugins), shared by workstations and workers.
 > package: a bundle that can contain extensions, skills, prompts, themes and dependencies.<br/>
 > extension: extension code distributed without that package wrapper. 
 
+### Permission mode
+
+In the standalone CLIs, [agy](../agy/module.nix) and [codex](../codex/module.nix) default to **Auto**. In agy, "Auto" requires a supported terminal sandbox. In codex, edits are allowed in the workspace and escalated requests are reviewed automatically (`auto_review`).
+
+> In T3, the thread permission mode takes precedence. Select **Auto** for agy or codex threads. The shared T3 default remains **Full access** because "Auto" is not supported for pi, it falls back to "Supervised" if T3 is "Auto".
+
 ### Enable ai-memory extension
 
 ```nix

@@ -30,6 +30,9 @@ in
     programs.antigravity-cli = {
       enable = true;
       mutableSettings = lib.mkDefault true;
+      # set permission mode "auto": automatic approval review
+      settings.agentMode = lib.mkDefault "auto";
+
       settings.statusLine = lib.mkIf (cfg.aiMemoryServerUrl != null) memory.statusLine;
       mcpServers.ai-memory = lib.mkIf (cfg.aiMemoryServerUrl != null) memory.mcp;
     };
