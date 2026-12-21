@@ -191,7 +191,7 @@ create_worker_memory_marker() {
 
 # register only the public key using workstation gh so no github account token is copied into the worker.
 register_worker_deploy_key() {
-  local worker_public_key key_status
+  local worker_public_key key_status key_id
   local ed25519_pattern='^(ssh-ed25519 [A-Za-z0-9+/]{68})([[:blank:]][^[:cntrl:]]*)?$'
 
   if ! worker_public_key="$(clone_or_verify_worker_repo prepare-key)"; then
@@ -206,9 +206,15 @@ register_worker_deploy_key() {
 
   # use the API list because gh repo deploy-key list exits nonzero when no keys exist.
   if ! key_status="$(gh api --hostname github.com --paginate "repos/${github_repository}/keys" \
-    | jq -sr --arg key "$worker_public_key" '
-      [.[][] | select((.key | split(" ")[:2] | join(" ")) == $key)]
-      | if any(.[]; .read_only == false) then "write" elif length > 0 then "read-only" else "missing" end
+    | jq -esr --arg key "$worker_public_key" '
+      if length == 0 or any(.[]; type != "array") then error("invalid deploy key listing") else . end
+      | [.[][] | select((.key | split(" ")[:2] | join(" ")) == $key)]
+      | if length == 0 then "missing"
+        elif length != 1 then error("ambiguous deploy key match")
+        elif .[0].read_only == false then "write"
+        elif .[0].read_only == true and (.[0].id | type == "number" and . > 0 and . == floor)
+          then "read-only:\(.[0].id)"
+        else error("invalid deploy key permissions or ID") end
     ')"; then
     printf 'cannot list deploy keys for %s; check workstation gh login and repository admin access\n' "$github_repository" >&2
     return 1
@@ -216,16 +222,34 @@ register_worker_deploy_key() {
 
   case "$key_status" in
     write) return 0 ;;
-    read-only)
-      printf 'the key for %s is read-only on %s; remove it from github Deploy keys and rerun to grant write access\n' "$container_name" "$github_repository" >&2
-      return 1
+    read-only:*)
+      key_id="${key_status#read-only:}"
+      if [[ "$replace_read_only_key" != "$key_id" ]]; then
+        printf 'deploy key %s for %s on %s is read-only; after approval to grant write access, rerun with --replace-read-only-key %s\n' \
+          "$key_id" "$container_name" "$github_repository" "$key_id" >&2
+        return 1
+      fi
+
+      # github deploy keys cannot be edited in place; remove only the approved public key match
+      if ! gh repo deploy-key delete "$key_id" --repo "github.com/$github_repository"; then
+        printf 'could not confirm deletion of deploy key %s on %s; check github before retrying\n' "$key_id" "$github_repository" >&2
+        return 1
+      fi
       ;;
     missing)
-      if ! printf '%s\n' "$worker_public_key" | gh repo deploy-key add - \
-        --repo "github.com/${github_repository}" --allow-write --title "$container_name" 1>&2; then
-        printf 'cannot add a write deploy key for %s; check repository admin access and deploy-key policy\n' "$github_repository" >&2
+      if [[ -n "$replace_read_only_key" ]]; then
+        printf 'no matching key for %s on %s; refusing to replace key %s\n' "$container_name" "$github_repository" "$replace_read_only_key" >&2
         return 1
       fi
       ;;
   esac
+
+  if ! printf '%s\n' "$worker_public_key" | gh repo deploy-key add - \
+    --repo "github.com/${github_repository}" --allow-write --title "$container_name" 1>&2; then
+    if [[ -n "$replace_read_only_key" ]]; then
+      printf 'removed read-only key %s; check github Deploy keys before retrying without --replace-read-only-key\n' "$replace_read_only_key" >&2
+    fi
+    printf 'cannot add a write deploy key for %s; check repository admin access and deploy-key policy\n' "$github_repository" >&2
+    return 1
+  fi
 }

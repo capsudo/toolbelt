@@ -13,6 +13,7 @@ project_name=""
 repo_input=""
 repo_url=""
 github_deploy_key=true
+replace_read_only_key=""
 github_repository=""
 hub_host="${HUB_HOST:-}"
 ssh_config="${SSH_CONFIG:-}"
@@ -45,6 +46,7 @@ Options:
   --ssh-config <path>               SSH config file passed via ssh -F (or set SSH_CONFIG)
   --repo <url-or-slug>              clone into /<project> (derived from repo if omitted); github.com uses a write deploy key
   --no-deploy-key                   skip deploy-key setup (OWNER/REPO uses HTTPS for new clones)
+  --replace-read-only-key <id>      approve replacing this matching github deploy key with write access
   --docker                          attach worker-docker profile and use toolbelt-worker-docker image
   --image <alias>                   override local incus template image alias
   --cpu <limit>                     override limits.cpu for this project container
@@ -86,6 +88,14 @@ while [[ $# -gt 0 ]]; do
     --no-deploy-key)
       github_deploy_key=false
       shift
+      ;;
+    --replace-read-only-key)
+      if [[ ! "${2:-}" =~ ^[1-9][0-9]*$ ]]; then
+        printf 'expected a positive github key ID for --replace-read-only-key\n' >&2
+        exit 1
+      fi
+      replace_read_only_key="$2"
+      shift 2
       ;;
     --docker)
       enable_docker=true
@@ -205,6 +215,11 @@ if [[ -n "$repo_input" ]]; then
   fi
 fi
 
+if [[ -n "$replace_read_only_key" && -z "$github_repository" ]]; then
+  printf '%s\n' '--replace-read-only-key requires a github.com --repo with deploy keys enabled' >&2
+  exit 1
+fi
+
 # derive the project slug from --repo when no positional project name is supplied.
 if [[ -z "$project_name" && -n "$repo_url" ]]; then
   project_name="$(derive_project_name_from_repo "$repo_url")"
@@ -294,6 +309,7 @@ if [[ "$print_plan" == true ]]; then
     "$project_name" "$container_name" "$project_dir" "$worktrees_dir" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
     "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_harness_auth" "$setup_ai_memory_token" "$setup_codesync" \
     "$cache_tailscale_certs" "$write_ssh_config" "$write_vscode_trust" "$open_ade" "$open_ide" "${repo_url:-none}" "${github_repository:-none}"
+  printf 'replace_read_only_key=%s\n' "${replace_read_only_key:-none}"
   exit 0
 fi
 
@@ -318,9 +334,17 @@ if ! command -v curl >/dev/null 2>&1; then
   exit 1
 fi
 
-if [[ -n "$github_repository" ]] && ! command -v gh >/dev/null 2>&1; then
-  printf 'required command is missing: gh (install and sign in on the workstation, or pass --no-deploy-key)\n' >&2
-  exit 1
+if [[ -n "$github_repository" ]]; then
+  if ! command -v gh >/dev/null 2>&1; then
+    printf 'required command is missing: gh (install and sign in on the workstation, or pass --no-deploy-key)\n' >&2
+    exit 1
+  fi
+
+  # check the authenticated account before creating a container or copying credentials to it
+  if ! gh api --hostname github.com "repos/$github_repository" | jq -e '.permissions.admin == true' >/dev/null; then
+    printf 'cannot confirm admin access to %s; check workstation gh login and repository permissions\n' "$github_repository" >&2
+    exit 1
+  fi
 fi
 
 # shellcheck source=worker/sync-worker-auth.sh

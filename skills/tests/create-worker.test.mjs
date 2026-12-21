@@ -37,6 +37,8 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.ok(skill.includes('scripts/provision-worker.sh PROJECT --repo OWNER/REPO --host <hub-host>'));
   assert.match(skill, /private key stays in the worker/);
   assert.match(skill, /--no-deploy-key/);
+  assert.match(skill, /admin access.*before.*hub/i);
+  assert.match(skill, /explicit approval.*--replace-read-only-key <id>/i);
   assert.match(skill, /^4\. .*enroll .*`tag:worker` and `tag:ai-memory-client`/m);
   assert.ok(skill.includes('http://worker:49374/healthz'));
   assert.ok(skill.includes('tag:ai-memory-server'));
@@ -67,6 +69,8 @@ test('skip flags are in numbered notes below prerequisites and provisioning step
   checkNote(steps, '6. Sync', '--no-harness-auth-sync');
   assert.match(steps, /^6\. Sync .*codex/m);
   checkNote(steps, '**7.a**', '--no-deploy-key');
+  checkNote(steps, '**7.a**', '[read-only deploy key](#failure-handling)');
+  checkNote(steps, '**7.b**', 'without recloning');
   checkNote(steps, '**7.c**', '--no-ai-memory');
   checkNote(steps, '**7.f**', '--no-codesync');
   checkNote(steps, '8. Wait', '--no-cert-cache');

@@ -61,8 +61,13 @@ const fs = require('node:fs');
 const ghArgs = process.argv.slice(2);
 const stdin = ghArgs.includes('add') ? fs.readFileSync(0, 'utf8') : '';
 fs.appendFileSync(${JSON.stringify(logFile)}, JSON.stringify({ ghArgs, stdin }) + '\\n');
-if (ghArgs[0] === 'api') {
-  process.stdout.write(${JSON.stringify(JSON.stringify(options.deployKeys ?? []))});
+if (ghArgs[0] === 'api' && ghArgs.at(-1).endsWith('/keys')) {
+  process.stdout.write(${JSON.stringify((options.keyPages ?? [options.deployKeys ?? []]).map(page => JSON.stringify(page)).join('\n'))});
+} else if (ghArgs[0] === 'api') {
+  if (${Boolean(options.mockAuthFail)}) { process.exit(1); }
+  process.stdout.write(${JSON.stringify(JSON.stringify(options.repoInfo ?? { permissions: { admin: true } }))});
+} else if (ghArgs.includes('delete') && ${Boolean(options.mockDeleteFail)}) {
+  process.exit(1);
 } else if (ghArgs.includes('add') && ${Boolean(options.mockAddFail)}) {
   process.stderr.write('HTTP 403\\n');
   process.exit(1);
@@ -376,7 +381,8 @@ test('provisioning uploads only the worker public key to the requested github re
   const addIndex = result.allCalls.findIndex(c => c.ghArgs?.includes('add'));
   const cloneIndex = result.allCalls.findIndex(c => c.stdin.startsWith('clone\n'));
   assert.ok(keyIndex >= 0 && addIndex > keyIndex && cloneIndex > addIndex);
-  assert.deepEqual(result.allCalls.find(c => c.ghArgs?.[0] === 'api').ghArgs,
+  assert.deepEqual(result.allCalls[0].ghArgs, ['api', '--hostname', 'github.com', 'repos/capsudo/toolbelt']);
+  assert.deepEqual(result.allCalls.find(c => c.ghArgs?.includes('--paginate')).ghArgs,
     ['api', '--hostname', 'github.com', '--paginate', 'repos/capsudo/toolbelt/keys']);
   assert.match(result.allCalls[keyIndex].remoteCmd, /incus exec --user 1000 --group 100 --env HOME=\/home\/worker 'toolbelt-worker'/);
   assert.deepEqual(result.allCalls[addIndex], {
@@ -386,18 +392,81 @@ test('provisioning uploads only the worker public key to the requested github re
   assert.match(result.allCalls[cloneIndex].stdin, /git@github\.com:capsudo\/toolbelt\.git/);
 });
 
-test('provisioning reuses a matching write key and refuses to replace a read-only key', t => {
+test('provisioning reuses a matching write key and requires approval to replace a read-only key', t => {
   const extraArgs = ['--repo', 'capsudo/toolbelt'];
   for (const readOnly of [false, true]) {
     const result = runProvisionWithRepoMocks(t, {
       extraArgs,
-      deployKeys: [{ key: `${workerPublicKey} saved-comment`, read_only: readOnly, title: 'renamed key' }],
+      deployKeys: [{ id: 42, key: `${workerPublicKey} saved-comment`, read_only: readOnly, title: 'renamed key' }],
     });
     assert.equal(result.status, readOnly ? 1 : 0, result.stderr);
     assert.equal(result.allCalls.some(c => c.ghArgs?.includes('add')), false);
     assert.equal(result.calls.some(c => c.stdin.startsWith('clone\n')), !readOnly);
     if (readOnly) {
-      assert.match(result.stderr, /read-only/);
+      assert.match(result.stderr, /--replace-read-only-key 42/);
+      assert.equal(result.allCalls.some(c => c.ghArgs?.includes('delete')), false);
+    }
+  }
+});
+
+test('github login and repository admin access are checked before any hub connection', t => {
+  for (const options of [{ mockAuthFail: true }, { repoInfo: {} }, { repoInfo: { permissions: { admin: false } } }]) {
+    const result = runProvisionWithRepoMocks(t, { ...options, extraArgs: ['--repo', 'capsudo/toolbelt'] });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /capsudo\/toolbelt.*admin|admin.*capsudo\/toolbelt/);
+    assert.deepEqual(result.allCalls.map(c => c.ghArgs), [['api', '--hostname', 'github.com', 'repos/capsudo/toolbelt']]);
+  }
+});
+
+const approvedArgs = ['--repo', 'capsudo/toolbelt', '--replace-read-only-key', '42'];
+const readOnlyKey = { id: 42, key: `${workerPublicKey} comment`, read_only: true, title: 'renamed' };
+
+test('replacement approval requires a positive key ID and github deploy-key setup, even for an offline plan', t => {
+  for (const args of [approvedArgs.slice(0, -1), [...approvedArgs.slice(0, -1), '0'], [...approvedArgs, '--no-deploy-key'],
+    ['--replace-read-only-key', '42'], ['--repo', 'https://example.com/o/r', '--replace-read-only-key', '42']]) {
+    const result = runProvisionWithRepoMocks(t, { extraArgs: [...args, '--print-plan'] });
+    assert.notEqual(result.status, 0);
+    assert.deepEqual(result.allCalls, []);
+  }
+  const plan = runProvisionWithRepoMocks(t, { extraArgs: [...approvedArgs, '--print-plan'] });
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.match(plan.stdout, /^replace_read_only_key=42$/m);
+  assert.deepEqual(plan.allCalls, []);
+});
+
+test('only the approved matching read-only key is deleted and registered for write before cloning', t => {
+  const other = { id: 5, title: 'demo-worker', key: 'ssh-ed25519 other', read_only: true };
+  const result = runProvisionWithRepoMocks(t, { extraArgs: approvedArgs, keyPages: [[other], [readOnlyKey]] });
+  assert.equal(result.status, 0, result.stderr);
+  const changes = result.allCalls.filter(c => c.ghArgs?.[0] === 'repo');
+  assert.deepEqual(changes, [
+    { ghArgs: ['repo', 'deploy-key', 'delete', '42', '--repo', 'github.com/capsudo/toolbelt'], stdin: '' },
+    { ghArgs: ['repo', 'deploy-key', 'add', '-', '--repo', 'github.com/capsudo/toolbelt', '--allow-write', '--title', 'demo-worker'], stdin: `${workerPublicKey}\n` },
+  ]);
+  assert.ok(result.allCalls.findIndex(c => c.stdin.startsWith('clone\n')) > result.allCalls.indexOf(changes[1]));
+});
+
+test('stale, ambiguous or malformed replacement approvals cannot change deploy keys', t => {
+  for (const deployKeys of [[], [{ ...readOnlyKey, id: 43 }], [{ ...readOnlyKey, key: 'ssh-ed25519 other' }],
+    [readOnlyKey, readOnlyKey], [{ ...readOnlyKey, read_only: null }]]) {
+    const result = runProvisionWithRepoMocks(t, { extraArgs: approvedArgs, deployKeys });
+    assert.notEqual(result.status, 0);
+    assert.equal(result.allCalls.some(c => c.ghArgs?.[0] === 'repo'), false);
+    assert.equal(result.calls.some(c => c.stdin.startsWith('clone\n')), false);
+  }
+});
+
+test('failed replacement stops before cloning without retrying either github change', t => {
+  for (const mockDeleteFail of [true, false]) {
+    const result = runProvisionWithRepoMocks(t, {
+      extraArgs: approvedArgs, deployKeys: [readOnlyKey], mockDeleteFail, mockAddFail: true,
+    });
+    assert.notEqual(result.status, 0);
+    assert.deepEqual(result.allCalls.filter(c => c.ghArgs?.[0] === 'repo').map(c => c.ghArgs[2]),
+      mockDeleteFail ? ['delete'] : ['delete', 'add']);
+    assert.equal(result.calls.some(c => c.stdin.startsWith('clone\n')), false);
+    if (!mockDeleteFail) {
+      assert.match(result.stderr, /removed.*42/i);
     }
   }
 });
