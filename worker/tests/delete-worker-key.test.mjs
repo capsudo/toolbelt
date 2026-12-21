@@ -61,7 +61,7 @@ esac
   function run({ pages = [[other], [match]], fail = '', options = [] } = {}) {
     writeFileSync(log, '');
     writeFileSync(join(home, 'pages'), pages.map(page => JSON.stringify(page)).join('\n'));
-    const result = spawnSync(script, ['demo', '--host', 'hub', '--confirm', 'demo-worker', '--no-ai-memory', ...options], {
+    const result = spawnSync(script, ['demo', '--host', 'hub', '--confirm', 'demo-worker', '--no-ai-memory', '--no-tailscale', ...options], {
       cwd: home, encoding: 'utf8', env: { HOME: home, PATH: `${home}:${process.env.PATH}`, FAIL: fail },
     });
     const calls = readFileSync(log, 'utf8').trim().split('\n');

@@ -1,3 +1,4 @@
+import { stubDeviceVerification } from './device-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -28,6 +29,7 @@ function runProvisionWithRepoMocks(t, options = {}) {
 
   writeFileSync(join(homeDir, '.ssh', 'id_ed25519.pub'), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKey test@workstation\n');
 
+  stubDeviceVerification(binDir);
   writeExecutable(join(binDir, 'ssh'), `#!${process.execPath}
 const fs = require('node:fs');
 const args = process.argv.slice(2);

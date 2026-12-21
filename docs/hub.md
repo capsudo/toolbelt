@@ -25,12 +25,23 @@ Confirm that the hub has:
 2. Apply the ACL policy (substituting existing workstation and hub tag names if they already exist on the tailnet):
    - **Admin console:** in [Access controls](https://login.tailscale.com/admin/acls), merge `tagOwners` and `grants` from the example into the existing policy. Check grants and ACLs for `tag:worker` and `tag:ai-memory-client`, including wildcard rules. Limit outbound tailnet access to `tag:ai-memory-server` on TCP 49374.
    - **Tailscale API:** fetch the current policy with `GET /api/v2/tailnet/<tailnet>/acl`, merge `tagOwners` and `grants` while keeping existing rules, and submit with `POST /api/v2/tailnet/<tailnet>/acl`.
-3. In **Settings → OAuth clients**, create or update the worker [OAuth client](https://tailscale.com/kb/1215/oauth-clients). Under **Auth Keys → Write**, select exactly `tag:worker` and `tag:ai-memory-client`.
-4. For a new client, generate a non-expiring secret. On the workstation, save `<client-secret>?ephemeral=false&preauthorized=true` in `~/.config/toolbelt/worker-tailscale-authkey` (mode `0600`).
-5. For existing workers, add `tag:ai-memory-client` alongside `tag:worker` in [Machines](https://login.tailscale.com/admin/machines). Already connected workers skip enrollment on reruns.
+3. In [OAuth clients](https://login.tailscale.com/admin/settings/oauth), configure **two shared clients for all workers**. Reuse the existing enrollment client. Select exactly `tag:worker` and `tag:ai-memory-client` for each client.
 
-> [!NOTE]
-> Auth keys are passed over SSH stdin to a temporary mode-0600 file inside the container and removed on exit. Never place auth keys in `cloud-init` user-data or incus profile config.
+### Workstation credentials
+
+Save both files under `~/.config/toolbelt/` on the workstation with mode `0600`.
+
+> Never paste secrets into chat or put them in incus profiles, templates or flakes.
+
+| Client | [Write scope](https://tailscale.com/docs/reference/trust-credentials#scopes) | File and contents |
+| --- | --- | --- |
+| Enrollment | Auth Keys (`auth_keys`) | `worker-tailscale-authkey` — `<client-secret>?ephemeral=false&preauthorized=true` |
+| Management | Devices Core (`devices:core`) | `worker-tailscale-management.json` — `{"clientId":"<client-id>","clientSecret":"<client-secret>"}`<sup>[1]</sup> |
+
+> Only the enrollment credential is sent over SSH stdin. It is saved temporarily in `/run/tailscale-authkey` inside the worker and removed after `tailscale up` exits.<br/>
+The management credential is not, it's kept on the workstation because it's used for device removal during [delete worker](../skills/delete-worker.md).
+
+[1] "Copy the management client secret exactly as shown in tailscale, without appending `?ephemeral=false&preauthorized=true`."
 
 ## ai-memory credentials
 
@@ -75,7 +86,7 @@ Use the [create-worker skill](../skills/create-worker.md) (`worker/provision-wor
 During provisioning, `/var/lib/tailscale/certs/` (the Let's Encrypt TLS certificate, private key, and ACME account key<sup>[1]</sup>) is cached on the hub under `~/.local/share/toolbelt/tailscale-certs/<project>-worker` (mode `0700` directory, `0600` files).<br/>
 This allows to reuse the Let's Encrypt certificates when a container is deleted and later recreated with the same name<sup>[2]</sup> because Let's Encrypt limits to 5 certificates per week (on free plan).
 
-> Pass `--no-cert-cache` to bypass caching, and delete `~/.local/share/toolbelt/tailscale-certs/<project>-worker` on the hub when permanently retiring a worker.
+> Pass `--no-cert-cache` to bypass caching. On permanent deletion with [delete-worker](../skills/delete-worker.md), the cached directory is removed after the container.
 
 [1] Key used by `tailscaled` to authenticate certificate requests to Let's Encrypt under the [ACME protocol (RFC 8555)](https://datatracker.ietf.org/doc/html/rfc8555).<br/>
 [2] Files in `/var/lib/tailscale/certs/` are restored before tailscale enrollment.

@@ -12,6 +12,7 @@ Permanently delete one incus worker, including its checkout, worktrees and T3 st
   --print-plan               preview the target without connecting
   --confirm PROJECT-worker   authorize deletion of this exact container
   --no-deploy-key            skip github deploy key lookup and revocation
+  --no-tailscale             only after verifying no tailscale machine needs removal
   --no-ai-memory             only after verifying no client token needs revocation
   -h, --help                 show this help message
 USAGE
@@ -24,6 +25,7 @@ confirmation=''
 print_plan=false
 revoke_token=true
 check_deploy_key=true
+remove_tailscale=true
 
 while (( $# )); do
   case "$1" in
@@ -40,6 +42,7 @@ while (( $# )); do
       shift 2 ;;
     --print-plan) print_plan=true; shift ;;
     --no-deploy-key) check_deploy_key=false; shift ;;
+    --no-tailscale) remove_tailscale=false; shift ;;
     --no-ai-memory) revoke_token=false; shift ;;
     -h|--help) usage; exit 0 ;;
     -*) printf 'unknown option: %s\n' "$1" >&2; exit 1 ;;
@@ -74,6 +77,7 @@ fi
 container_name="${project_name}-worker"
 if [[ "$print_plan" == true ]]; then
   printf 'host=%s\ncontainer=%s\nrevoke_ai_memory=%s\nrevoke_deploy_key=%s\n' "$hub_host" "$container_name" "$revoke_token" "$check_deploy_key"
+  printf 'remove_tailscale=%s\n' "$remove_tailscale"
   exit 0
 fi
 if [[ "$confirmation" != "$container_name" ]]; then
@@ -127,7 +131,7 @@ print_delete_step() {
 }
 
 # step 1/3: verify the worker on the hub and derive its public key inside the container.
-print_delete_step "Inspect $container_name and its deploy key on $hub_host"
+print_delete_step "Inspect $container_name, its deploy key and tailscale identity on $hub_host"
 # bind deletion to the container inspected before the workstation contacted github
 instance_id=''
 if [[ "$check_deploy_key" == true ]]; then
@@ -138,7 +142,26 @@ if [[ "$check_deploy_key" == true ]]; then
     exit 1
   fi
 else
-  printf '  Skipped (--no-deploy-key)\n' >&2
+  printf '  Deploy key: Skipped (--no-deploy-key)\n' >&2
+fi
+
+if [[ "$remove_tailscale" == true ]]; then
+  device_script="$script_directory/worker-devices.py"
+  identity="$(python3 -I "$device_script" inspect "$container_name" --host "$hub_host" --ssh-config "$ssh_config")"
+  if [[ ! "$identity" =~ ^([a-zA-Z0-9-]+)\ ([a-zA-Z0-9_-]+)$ ]]; then
+    printf 'invalid tailscale identity response\n' >&2
+    exit 1
+  fi
+  device_uuid="${BASH_REMATCH[1]}"
+  node_id="${BASH_REMATCH[2]}"
+  if [[ -n "$instance_id" && "$instance_id" != "$device_uuid" ]]; then
+    printf 'incus UUID changed during tailscale inspection\n' >&2
+    exit 1
+  fi
+  instance_id="$device_uuid"
+  printf 'Verified tailscale device %s for %s\n' "$node_id" "$container_name"
+else
+  printf '  Skipped tailscale device removal (--no-tailscale)\n' >&2
 fi
 
 # step 2/3: revoke only the github deploy key matching the worker public key.
@@ -160,4 +183,10 @@ if [[ "$revoke_token" == false ]]; then
   printf '  Skipped ai-memory token revocation (--no-ai-memory)\n' >&2
 fi
 ssh "${ssh_args[@]}" "$hub_host" "python3 -I - delete$token_option $container_name $instance_id" < "$script_directory/worker-memory.py"
-printf 'Remove %s from Tailscale Machines.\n' "$container_name"
+if [[ "$remove_tailscale" == true ]]; then
+  if ! python3 -I "$device_script" remove "$container_name" --node "$node_id" \
+    --confirm "$confirmation" --host "$hub_host" --ssh-config "$ssh_config"; then
+    printf 'Container deleted; tailscale cleanup pending for node %s. Check Machines before retrying.\n' "$node_id" >&2
+    exit 1
+  fi
+fi

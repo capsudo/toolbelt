@@ -46,6 +46,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `toolbelt-worker` (and optional `toolbelt-worker-docker`) nixos image on the hub. |
 | [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker` and `tag:ai-memory-client`, enables HTTPS, and prints a `T3` pairing link. |
 | [delete-worker.sh](../worker/delete-worker.sh) | Revokes the managed github deploy key and ai-memory client token before deleting one confirmed worker over SSH. |
+| [worker-devices.py](../worker/worker-devices.py) | Workstation helper for worker identity, tags, updates and tailscale device removal. |
 | [update-workers.sh](../worker/update-workers.sh) | Updates all running workers. Installed on hub (`~/.local/bin/update-workers.sh`)<sup>[2]</sup>. |
 
 [1] before `t3-server` starts, preserving unmanaged fields.<br/>
@@ -78,24 +79,26 @@ To create a new worker for a project use [create-worker skill](../skills/create-
 
 ## Update workers
 
-To update workers after a change in [worker/nix/](../worker/nix/), [imported `toolbelt` modules](../worker/nix/hm.nix) or [incus profiles](../worker/profiles/)<sup>[0]</sup>, use [update-workers skill](../skills/update-workers.md) **from a workstation**.
+After pushing changes to `master` in [worker/nix/](../worker/nix/), [imported `toolbelt` modules](../worker/nix/hm.nix) or [incus profiles](../worker/profiles/), use the [update-workers skill](../skills/update-workers.md) **from a workstation**.
 
-> skill needs to be run from workstation because it triggers [update-workers.sh](../worker/update-workers.sh) on the hub over SSH: `ssh <hub-host> ~/.local/bin/update-workers.sh`.
+> skill needs to be run from workstation because it runs [update-workers.sh](../worker/update-workers.sh) on the hub over SSH: `ssh <hub-host> ~/.local/bin/update-workers.sh`<sup>[0]</sup>.
 
 It updates **container config** and **incus profiles**<sup>[1]</sup> on all running workers<sup>[2]</sup>:
 
 1. if a newer version exists, `update-workers.sh` is refreshed on hub (from toolbelt repo). `--skip-self-update` to skip.
 2. `worker` and `worker-docker` profiles are updated<sup>[3]</sup>
 3. inside each running worker<sup>[4]</sup>, `nixos-rebuild switch` is run and `t3-server` is restarted if managed `T3` settings<sup>[5]</sup> changed.
+4. After config updates, missing tailscale tags are repaired and T3 HTTPS is checked for running workers. For stopped workers, tag repair requires a saved `<incus-uuid>:<tailscale-node-id>` pair<sup>[6]</sup>. Check it on the hub with `incus config get PROJECT-worker user.toolbelt.tailscale`.
 
 ![Worker updates are triggered through the hub over SSH while workers and the hub pull files from github](worker-update-flow.svg)
 
-[0] Changes need to be pushed to `master`.<br/>
+[0] This is an example command, running it directly this way skips tailscale tag repair and T3 HTTPS checks. [worker-devices.py](../worker/worker-devices.py update) update should be used instead.<br/>
 [1] Pass `--no-profiles` / `--no-config` to run only one part.<br/>
 [2] Pass `--worker <project>` for one worker.<br/>
 [3] CPU, RAM, and disk limits take effect immediately; security and syscall settings take effect after restarting the container.<br/>
-[4] Stopped workers are flagged via `/var/lib/toolbelt/pending-update` so `toolbelt-pending-update.service` rebuilds them on next start.<br/>
-[5] Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.
+[4] Stopped workers are flagged via `/var/lib/toolbelt/pending-update` for a rebuild on next start. `toolbelt-pending-update.service` also checks tags, HTTPS serve config and local T3 readiness.<br/>
+[5] Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.<br/>
+[6] The pair is saved in the [incus instance config](https://linuxcontainers.org/incus/docs/main/reference/instance_options/#instance-miscellaneous:user.*) on the hub during worker creation or update.
 
 ## Delete a worker
 
@@ -105,7 +108,7 @@ Back up any changes and T3 history to keep before confirming the hub and contain
 
 The worker must be running to inspect its managed github deploy key. The matching key is revoked via workstation `gh` before the ai-memory client token is revoked and the container is deleted. Pass `--no-deploy-key` to skip github cleanup.
 
-The ai-memory project and `pcloud:codesync/PROJECT` are kept. Remove the Tailscale machine separately as described in the skill.
+The tailscale node ID is verified before revocation. After container deletion, the cached certificates and verified tailscale device are removed. Check any reported pending cleanup before reusing the name. The ai-memory project and `pcloud:codesync/PROJECT` are kept.
 
 ## codesync/
 

@@ -195,7 +195,7 @@ case "$1" in
 esac
 `, { mode: 0o755 });
   const script = fileURLToPath(new URL('../delete-worker.sh', import.meta.url));
-  const remove = (...options) => promisify(execFile)('bash', [script, 'demo', '--host', 'hub', '--confirm', 'demo-worker', ...options], {
+  const remove = (...options) => promisify(execFile)('bash', [script, 'demo', '--host', 'hub', '--confirm', 'demo-worker', '--no-tailscale', ...options], {
     cwd: home, env: { HOME: home, PATH: `${home}:${process.env.PATH}`, SSH_CONFIG: sshConfig },
   });
   return { instance, inventory, remove, posts, server, record, config, deleted: () => existsSync(join(home, 'deleted')) };

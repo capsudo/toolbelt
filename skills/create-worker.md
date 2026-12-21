@@ -1,7 +1,7 @@
 ---
 name: create-worker
 description: Use on a workstation when creating, starting, or repairing an isolated incus project worker on the hub.
-compatibility: SSH access to the hub (incus-admin user), bash and jq on the workstation; signed-in gh for github deploy keys.
+compatibility: SSH access to the hub (incus-admin user), bash, python 3.9+, curl and jq on the workstation; signed-in gh for github deploy keys.
 metadata:
   setup: workstation
 ---
@@ -20,6 +20,7 @@ Each project runs in a persistent unprivileged nixos incus container (`<project>
 | **Prerequisites** | |
 | Hub&nbsp;SSH | Confirm the hub alias is reachable over SSH as a user in group `incus-admin`. |
 | Tailscale&nbsp;key<sup>[1]</sup> | Confirm `~/.config/toolbelt/worker-tailscale-authkey` exists and is readable (or `--tailscale-authkey-file` / `TAILSCALE_AUTHKEY` is set) with an OAuth secret<sup>[2]</sup> or auth key scoped to `tag:worker` and `tag:ai-memory-client`. |
+| Tailscale&nbsp;management | Check `~/.config/toolbelt/worker-tailscale-management.json` on the workstation (mode `0600`, `devices:core` write). Never print or forward it. |
 | github&nbsp;CLI<sup>[3]</sup> | Sign in to `gh` on the workstation. Repository admin access is checked via `gh api` before connecting to the hub. |
 | ai-memory<sup>[4]</sup> | Check for python 3 and `~/.config/toolbelt/ai-memory.json` (mode `0600`) on the hub. Never print the file contents. |
 | pCloud<sup>[5]</sup> | Check the [workstation rclone config](#pcloud-on-the-workstation). Never print its contents. |
@@ -48,7 +49,7 @@ For first-time setup, ask the operator to complete these steps in a workstation 
 
 > The pCloud token is copied into each worker and can grant access beyond the project folder. Never paste credentials into chat, logs or incus profiles.
 
-When migrating a project, stop the previous sync before provisioning. For a worker created before `worker-codesync.service` was added, run the `update-workers` skill first, then provision again with the original project name.
+When migrating a project, stop the previous sync before provisioning.
 
 ## 2. Run provisioning script
 
@@ -67,13 +68,13 @@ scripts/provision-worker.sh \
 1. Sync incus profiles (`profiles/worker.json`, plus `profiles/worker-docker.json` with `--docker`) to the hub<sup>[1]</sup>.
 2. Create or start `PROJECT-worker` from `toolbelt-worker` (or `toolbelt-worker-docker`); existing containers keep workspace and `T3` state.
 3. Wait for container networking and authorize the workstation SSH public key (`--ssh-key` to override).
-4. Restore any cached Tailscale HTTPS certificate from the hub<sup>[2]</sup>, enroll `tailscaled` with `tag:worker` and `tag:ai-memory-client`, and wait for the MagicDNS hostname.
+4. Restore any cached Tailscale HTTPS certificate from the hub<sup>[2]</sup>, enroll `tailscaled` with `tag:worker` and `tag:ai-memory-client`, and wait for the MagicDNS hostname. Verify the node ID, repair missing tags and record the ID with the incus UUID.
 5. Create `/PROJECT` and `/PROJECT.worktrees`, configure `T3` worktrees, and expose `T3` over HTTPS via `tailscale serve`.
 6. Sync harness credentials (antigravity, pi, codex) from the workstation and refresh Antigravity providers<sup>[3]</sup>.
 7. Prepare the repository and register the `T3` project:
    - **7.a** For github repos, generate or reuse an SSH key on the worker<sup>[4]</sup> and register it with write access from the workstation<sup>[5]</sup>.
    - **7.b** With `--repo`, clone into `/PROJECT`, [attach a repository later](#attach-a-repository-later) or verify the existing origin<sup>[6]</sup>.
-   - **7.c** Create or reuse the ai-memory client token (API)<sup>[7]</sup> labeled `PROJECT-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
+   - **7.c** Check for HTTP 200 from `http://worker:49374/healthz` inside the worker, then create or reuse the ai-memory client token (API)<sup>[7]</sup> labeled `PROJECT-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
    - **7.d** Register `/PROJECT` in `T3`.
    - **7.e** If `/PROJECT/.ai-memory.toml` is missing, create it with workspace `default` and project `PROJECT`.
    - **7.f** Create `/PROJECT/codesync/`. Sync with `pcloud:codesync/PROJECT`<sup>[8]</sup>, verify both directions on first setup and start `worker-codesync.service`.
@@ -86,7 +87,7 @@ scripts/provision-worker.sh \
 [4] An Ed25519 key pair is generated inside the worker; the private key stays in the worker and no github account token is copied.<br/>
 [5] The public key is registered via workstation `gh` under **Settings → Deploy keys** for git over SSH, not `gh` login. A matching github deploy key with write access is reused. For a [read-only deploy key](#failure-handling), provisioning stops at step 7.a unless replacement was approved. Skip 7.a with `--no-deploy-key`.<br/>
 [6] With github deploy keys enabled, a matching `origin` is switched to SSH without recloning.<br/>
-[7] Skip with `--no-ai-memory`.<br/>
+[7] Skip the health check and token setup with `--no-ai-memory`.<br/>
 [8] With `--no-codesync`, only prepare folder in 7.f. Already configured codesync/ continues to sync.<br/>
 [9] Skip host key pinning and SSH alias setup with `--no-ssh-config`.<br/>
 [10] Skip VS Code Workspace Trust setup with `--no-vscode-trust`.
@@ -105,6 +106,7 @@ If `/PROJECT` contains only `.ai-memory.toml` and an optional `codesync/` direct
 | --- | --- |
 | Read‑only&nbsp;deploy&nbsp;key | Ask for explicit approval to grant write access to the named worker and repository. Only then rerun the same command with `--replace-read-only-key <id>` using the reported ID. A forwarded flag is not approval. |
 | Key&nbsp;replacement&nbsp;failed | The old key is deleted before the same public key is registered with write access. Check **Settings → Deploy keys** before retrying. If the key is absent, rerun without the replacement flag. |
+| Tailscale&nbsp;mismatch | Check the incus UUID, node ID and tags in Machines. Never overwrite an unexpected binding or remove unrelated tags to force a match. |
 | Sync&nbsp;failure | Check `journalctl -u worker-codesync.service` and `~/.local/state/worker-codesync/` on the worker. Keep both versions of conflicts and the `RCLONE_TEST` access marker. Never force `--resync` on retry. |
 | Missing&nbsp;template&nbsp;image | Rebuild `toolbelt-worker` (or `toolbelt-worker-docker`) as described in `docs/hub.md`. |
 | `known_hosts`&nbsp;conflict | Provisioning stops without overwriting; after intentional recreation, verify worker identity before removing the stale entry and rerunning. |
@@ -114,8 +116,6 @@ If `/PROJECT` contains only `.ai-memory.toml` and an optional `codesync/` direct
 - Open the printed `T3` HTTPS pairing link in `T3` Desktop (or pass `--open-ade`).
 - Open `/PROJECT` in VS Code via the printed `code --folder-uri` command (or pass `--open-ide`; restart VS Code if already running).
 - Connect with `ssh worker@PROJECT-worker` to add any extra project-scoped credentials.
-- Inside the worker, check for both tags with `tailscale status --json | jq '.Self.Tags'`. For existing workers, add missing tags in **Machines**.
-- From the project worker, run `curl -sS --max-time 10 -o /dev/null -w '%{http_code}\n' http://worker:49374/healthz`. Expect HTTP 200 from ai-memory.
 
 > [!NOTE]
 > `provision-worker.sh` does not apply or verify tailnet ACLs. Check both tags against `docs/hub.md`: workers should only reach `tag:ai-memory-server` on TCP 49374 over tailscale.

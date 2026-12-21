@@ -111,6 +111,8 @@ in
         --option max-jobs 1 \
         --option cores 1
 
+      ${pkgs.bash}/bin/bash ${./worker-boot-check.sh}
+
       # remove the marker only after nixos-rebuild succeeds so failed boot updates retry on the next start
       rm -f "$marker"
     '';

@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -229,6 +230,12 @@ def delete_worker(container, instance_id, record, revoke_token):
         sys.exit(f'incus UUID changed; refusing to delete {container}')
     subprocess.run(['incus', 'delete', '--force', container], check=True)
     print(f'Deleted {container}')
+    cache = Path.home() / '.local/share/toolbelt/tailscale-certs' / container
+    if cache.exists():
+        try:
+            shutil.rmtree(cache)
+        except OSError:
+            print(f'warning: certificate cleanup pending at {cache}', file=sys.stderr)
 
 
 def main():

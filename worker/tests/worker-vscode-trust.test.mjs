@@ -1,3 +1,4 @@
+import { stubDeviceVerification } from './device-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -189,6 +190,7 @@ test('provision-worker.sh updates VS Code trust, prints vscode command, and supp
   const stateDb = join(homeDir, '.config', 'Code', 'User', 'globalStorage', 'state.vscdb');
   createStateDb(stateDb);
 
+  stubDeviceVerification(binDir);
   writeExecutable(join(binDir, 'ssh'), `#!${process.execPath}
 const args = process.argv.slice(2);
 const remoteCmd = args[args.length - 1] || '';

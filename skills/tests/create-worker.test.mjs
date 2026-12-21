@@ -40,7 +40,8 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.match(skill, /admin access.*before.*hub/i);
   assert.match(skill, /explicit approval.*--replace-read-only-key <id>/i);
   assert.match(skill, /^4\. .*enroll .*`tag:worker` and `tag:ai-memory-client`/m);
-  assert.ok(skill.includes('http://worker:49374/healthz'));
+  assert.match(skill, /^   - \*\*7\.c\*\* .*http:\/\/worker:49374\/healthz.*ai-memory client token/m);
+  assert.doesNotMatch(skill, /^4\. .*healthz/m);
   assert.ok(skill.includes('tag:ai-memory-server'));
   assert.ok(skill.includes('pcloud:codesync/PROJECT'));
   assert.ok(skill.includes('worker-pcloud.conf'));

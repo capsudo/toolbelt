@@ -353,6 +353,12 @@ if [[ "$setup_codesync" == true ]]; then
   check_worker_pcloud_config "$pcloud_config"
 fi
 
+if ! command -v python3 >/dev/null; then
+  printf 'required command is missing: python3\n' >&2
+  exit 1
+fi
+python3 -I "$script_directory/worker-devices.py" check-config
+
 ssh_base_args=()
 if [[ -n "$ssh_config" ]]; then
   ssh_base_args=(-F "$ssh_config")
@@ -409,6 +415,8 @@ if [[ "$cache_tailscale_certs" == true ]]; then
   restore_worker_tailscale_certs
 fi
 connect_worker_tailscale
+python3 -I "$script_directory/worker-devices.py" verify "$container_name" \
+  --host "$hub_host" --ssh-config "$ssh_config" --dns "$tailscale_fqdn"
 
 # step 5/9: configure T3 server, project/worktrees directories, and expose T3 over tailscale HTTPS.
 print_provision_step 'Configure the T3 server and project directories'
@@ -440,6 +448,18 @@ fi
 
 # step 7.c: create or reuse a separate ai-memory API token for this worker
 if [[ "$setup_ai_memory_token" == true ]]; then
+  # allow time for tag changes to reach the worker before issuing a client token
+  ssh_hub "incus exec '${container_name}' -- sh -eu -c '
+    export PATH=/run/current-system/sw/bin:\$PATH
+    for attempt in 1 2 3 4 5; do
+      code=\$(curl -sS --max-time 10 -o /dev/null -w %{http_code} http://worker:49374/healthz) || code=000
+      if [ \"\$code\" = 200 ]; then exit 0; fi
+      sleep 2
+    done
+    echo ai-memory health check failed >&2
+    exit 1
+  '"
+
   # run worker-memory.py on the hub so only the worker token, not the admin token, is sent to the container
   ssh_hub_stdin "python3 -I - ensure '${container_name}'" < "${script_directory}/worker-memory.py"
 fi

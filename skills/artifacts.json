@@ -52,6 +52,10 @@
     {
       "src": "worker/profiles/worker-docker.json",
       "dest": "profiles/worker-docker.json"
+    },
+    {
+      "src": "worker/worker-devices.py",
+      "dest": "scripts/worker-devices.py"
     }
   ],
   "delete-worker": [
@@ -63,6 +67,16 @@
     {
       "src": "worker/worker-memory.py",
       "dest": "scripts/worker-memory.py"
+    },
+    {
+      "src": "worker/worker-devices.py",
+      "dest": "scripts/worker-devices.py"
+    }
+  ],
+  "update-workers": [
+    {
+      "src": "worker/worker-devices.py",
+      "dest": "scripts/worker-devices.py"
     }
   ]
 }
