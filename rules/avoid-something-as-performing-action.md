@@ -7,7 +7,7 @@ Exceptions for commonly used idioms: a process exits, a function returns...
 
 ### Importance
 
-Medium
+Critical
 
 ### Applicability
 

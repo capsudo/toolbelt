@@ -6,7 +6,7 @@ Write all text (comments, documentation, chat) in a short, natural style: drop f
 
 ### Importance
 
-Medium
+Critical
 
 ### Applicability
 

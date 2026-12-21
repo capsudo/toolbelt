@@ -11,7 +11,7 @@ Splitting files can work against unique names and shallow trees, so choose the s
 
 ### Importance
 
-Medium
+Critical
 
 ### Applicability
 

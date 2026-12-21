@@ -17,7 +17,7 @@ I any case use **consistent** numbering for those sections across the conversati
 
 ### Importance
 
-Medium
+Critical
 
 ### Applicability
 
