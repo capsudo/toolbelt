@@ -18,9 +18,9 @@ Instructions tell the agent what to do. [Syntax rules](rules.md) tell it how to 
 [1] installed for [pi, agy and codex](rules.md#delivery).<br/>
 [2] included only when `programs.toolbelt-pi.modelDelegationInstructions = true;`.
 
-## Project-specific instructions (pi only)
+## Project-specific instructions
 
-(gitignored) codesync/pi/instructions.md which is symlinked at .pi/APPEND_SYSTEM.md.
+With the [shared instruction](../instructions/shared/project-specific-instructions.md), pi, agy and codex are asked to read `codesync/AGENTS.md` at session start if present. No symlink or change to the repository `AGENTS.md` is required.
 
 ## Enable
 

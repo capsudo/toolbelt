@@ -147,6 +147,7 @@ assert contains "--agents codex" standaloneHook.data;
 assert !(valid (evaluateRuler (piInputs // { piInputFiles = piInputs.piInputFiles ++ piInputs.piInputFiles; })));
 assert !(valid (evaluateRuler (piInputs // { piInputFiles = [ ]; })));
 assert rulesInputs.enable && workstationInputs.enable && workerInputs.enable;
+assert builtins.all (includes "project-specific-instructions.md") [ workstationInputs workerInputs ];
 assert names rulesInputs.inputFiles == [ "syntax-rules.md" ];
 assert syntaxRules.config.home.file.".config/toolbelt/rules/brace-spacing.md".source == ../../rules/brace-spacing.md;
 assert !(syntaxRules.config.home.file ? ".config/toolbelt/rules/rule-template.md");
