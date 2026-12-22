@@ -180,7 +180,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
 
   assert.match(dockerPlan, /^container=demo-app-worker$/m);
   assert.match(dockerPlan, /^host=hub-host$/m);
-  assert.match(dockerPlan, /^image=toolbelt-worker-docker$/m);
+  assert.match(dockerPlan, /^image=worker-template-docker$/m);
   assert.match(dockerPlan, /^profiles=worker,worker-docker$/m);
   assert.match(dockerPlan, /^cpu=1$/m);
   assert.match(dockerPlan, /^memory=1024MiB$/m);
@@ -214,7 +214,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   const templatePlan = execFileSync('bash', [join(workerRoot, 'build-template.sh'), '--host', 'hub-host', '--docker', '--print-plan'], { encoding: 'utf8', env: cleanEnv });
   assert.match(templatePlan, /^host=hub-host$/m);
   assert.match(templatePlan, /^flake_target=worker-docker$/m);
-  assert.match(templatePlan, /^image_alias=toolbelt-worker-docker$/m);
+  assert.match(templatePlan, /^image_alias=worker-template-docker$/m);
 
   const provisionScript = readFileSync(provisionScriptPath, 'utf8');
   const incusHelper = read('worker-incus.sh');

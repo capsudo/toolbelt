@@ -195,7 +195,7 @@ test('update-workers.sh checks self-update, syncs profiles, and updates all runn
       { name: 'foo-worker', status: 'Running', profiles: ['worker'] },
       { name: 'bar-worker', status: 'Running', profiles: ['worker', 'worker-docker'] },
       { name: 'paused-worker', status: 'Stopped', profiles: ['worker'] },
-      { name: 'toolbelt-worker-build', status: 'Running', profiles: ['worker'] },
+      { name: 'worker-template-build', status: 'Running', profiles: ['worker'] },
       { name: 'unrelated', status: 'Running', profiles: ['default'] },
     ],
     registeredWorkers: ['foo-worker'],

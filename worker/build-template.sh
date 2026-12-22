@@ -22,7 +22,7 @@ Options:
   --host <ssh-host>      hub SSH host alias (or set HUB_HOST)
   --ssh-config <path>    SSH config file passed via ssh -F (or set SSH_CONFIG)
   --base-image <image>   stock incus nixos image (default: images:nixos/unstable)
-  --docker               build the docker-enabled template (toolbelt-worker-docker)
+  --docker               build the docker-enabled template (worker-template-docker)
   --memory <limit>       temporary RAM soft limit during nixos-rebuild (default: 1792MiB)
   --disk <size>          temporary disk limit during build (default: 20GiB)
   --print-plan           validate arguments and print planned values without connecting
@@ -106,13 +106,13 @@ fi
 
 if [[ "$enable_docker" == true ]]; then
   flake_target="worker-docker"
-  image_alias="toolbelt-worker-docker"
-  builder_name="toolbelt-worker-docker-build"
+  image_alias="worker-template-docker"
+  builder_name="worker-template-docker-build"
   profile_args=(-p worker -p worker-docker)
 else
   flake_target="worker"
-  image_alias="toolbelt-worker"
-  builder_name="toolbelt-worker-build"
+  image_alias="worker-template"
+  builder_name="worker-template-build"
   profile_args=(-p worker)
 fi
 

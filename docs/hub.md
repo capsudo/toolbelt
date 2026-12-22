@@ -65,7 +65,7 @@ worker/build-template.sh --host <hub-host>
 
 Set `HUB_HOST` to omit `--host`, and pass `--ssh-config <path>` (or set `SSH_CONFIG`) if the hub SSH alias is defined outside `~/.ssh/config`.
 
-Pass `--docker` to also publish `toolbelt-worker-docker` (pairs with [worker-docker.json](../worker/profiles/worker-docker.json) for [nested unprivileged docker](worker.md#configuration-files)).
+Pass `--docker` to also publish `worker-template-docker` (pairs with [worker-docker.json](../worker/profiles/worker-docker.json) for [nested unprivileged docker](worker.md#configuration-files)).
 
 ## Install worker update script
 

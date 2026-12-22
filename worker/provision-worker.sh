@@ -47,7 +47,7 @@ Options:
   --repo <url-or-slug>              clone into /<project> (derived from repo if omitted); github.com uses a write deploy key
   --no-deploy-key                   skip deploy-key setup (OWNER/REPO uses HTTPS for new clones)
   --replace-read-only-key <id>      approve replacing this matching github deploy key with write access
-  --docker                          attach worker-docker profile and use toolbelt-worker-docker image
+  --docker                          attach worker-docker profile and use worker-template-docker image
   --image <alias>                   override local incus template image alias
   --cpu <limit>                     override limits.cpu for this project container
   --memory <limit>                  override limits.memory (eg. 1792MiB)
@@ -271,9 +271,9 @@ fi
 
 if [[ -z "$image_alias" ]]; then
   if [[ "$enable_docker" == true ]]; then
-    image_alias="toolbelt-worker-docker"
+    image_alias="worker-template-docker"
   else
-    image_alias="toolbelt-worker"
+    image_alias="worker-template"
   fi
 fi
 

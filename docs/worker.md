@@ -43,7 +43,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | | |
 | --- | --- |
 | [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) | Merges managed `toolbelt` `T3` model and provider settings into saved `T3` settings<sup>[1]</sup>. |
-| [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `toolbelt-worker` (and optional `toolbelt-worker-docker`) nixos image on the hub. |
+| [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `worker-template` (and optional `worker-template-docker`) nixos image on the hub. |
 | [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker` and `tag:ai-memory-client`, enables HTTPS, and prints a `T3` pairing link. |
 | [delete-worker.sh](../worker/delete-worker.sh) | Revokes the managed github deploy key and ai-memory client token before deleting one confirmed worker over SSH. |
 | [worker-devices.py](../worker/worker-devices.py) | Workstation helper for worker identity, tags, updates and tailscale device removal. |
@@ -55,7 +55,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 ## How it works
 
-0. A local nixos template image (`toolbelt-worker`) is built on the hub with `nixos-rebuild switch` and saved via `incus publish`<sup>[1]</sup>.
+0. A local nixos template image (`worker-template`) is built on the hub with `nixos-rebuild switch` and saved via `incus publish`<sup>[1]</sup>.
 1. workstation creates incus `<project>-worker` container on the hub over SSH via [provisionning script](../worker/provision-worker.sh)<sup>[Z]</sup>.
 2. Each container has source code in `/<project>` and git worktrees in `/<project>.worktrees` inside the container.
 3. workstation pairs/connects to this T3 server (over Tailscale HTTPS).

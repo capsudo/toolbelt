@@ -66,7 +66,7 @@ scripts/provision-worker.sh \
 ### Steps performed
 
 1. Sync incus profiles (`profiles/worker.json`, plus `profiles/worker-docker.json` with `--docker`) to the hub<sup>[1]</sup>.
-2. Create or start `PROJECT-worker` from `toolbelt-worker` (or `toolbelt-worker-docker`); existing containers keep workspace and `T3` state.
+2. Create or start `PROJECT-worker` from `worker-template` (or `worker-template-docker`); existing containers keep workspace and `T3` state.
 3. Wait for container networking and authorize the workstation SSH public key (`--ssh-key` to override).
 4. Restore any cached Tailscale HTTPS certificate from the hub<sup>[2]</sup>, enroll `tailscaled` with `tag:worker` and `tag:ai-memory-client`, and wait for the MagicDNS hostname. Verify the node ID, repair missing tags and record the ID with the incus UUID.
 5. Create `/PROJECT` and `/PROJECT.worktrees`, configure `T3` worktrees, and expose `T3` over HTTPS via `tailscale serve`.
@@ -108,7 +108,7 @@ If `/PROJECT` contains only `.ai-memory.toml` and an optional `codesync/` direct
 | Key&nbsp;replacement&nbsp;failed | The old key is deleted before the same public key is registered with write access. Check **Settings → Deploy keys** before retrying. If the key is absent, rerun without the replacement flag. |
 | Tailscale&nbsp;mismatch | Check the incus UUID, node ID and tags in Machines. Never overwrite an unexpected binding or remove unrelated tags to force a match. |
 | Sync&nbsp;failure | Check `journalctl -u worker-codesync.service` and `~/.local/state/worker-codesync/` on the worker. Keep both versions of conflicts and the `RCLONE_TEST` access marker. Never force `--resync` on retry. |
-| Missing&nbsp;template&nbsp;image | Rebuild `toolbelt-worker` (or `toolbelt-worker-docker`) as described in `docs/hub.md`. |
+| Missing&nbsp;template&nbsp;image | Rebuild `worker-template` (or `worker-template-docker`) as described in `docs/hub.md`. |
 | `known_hosts`&nbsp;conflict | Provisioning stops without overwriting; after intentional recreation, verify worker identity before removing the stale entry and rerunning. |
 
 ## 3. Connect and verify

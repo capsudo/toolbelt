@@ -133,11 +133,11 @@ test('built create-worker skill runs through a Home Manager skill symlink', t =>
   const plan = printPlan(script, ['nax-settings']);
   assert.match(plan, /^container=nax-settings-worker$/m);
   assert.match(plan, /^host=hub-host$/m);
-  assert.match(plan, /^image=toolbelt-worker$/m);
+  assert.match(plan, /^image=worker-template$/m);
   assert.match(plan, /^profiles=worker$/m);
 
   const dockerPlan = printPlan(script, ['nax-settings', '--docker']);
-  assert.match(dockerPlan, /^image=toolbelt-worker-docker$/m);
+  assert.match(dockerPlan, /^image=worker-template-docker$/m);
   assert.match(dockerPlan, /^profiles=worker,worker-docker$/m);
 
   const repoPlan = printPlan(script, ['--repo', 'capsudo/nax-settings']);
@@ -150,6 +150,6 @@ test('provision-worker.sh runs directly from the repository', () => {
   const plan = printPlan(join(workerRoot, 'provision-worker.sh'), ['nax-settings']);
   assert.match(plan, /^container=nax-settings-worker$/m);
   assert.match(plan, /^host=hub-host$/m);
-  assert.match(plan, /^image=toolbelt-worker$/m);
+  assert.match(plan, /^image=worker-template$/m);
   assert.match(plan, /^profiles=worker$/m);
 });
