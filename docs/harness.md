@@ -39,9 +39,17 @@ Pi setup (config + plugins), shared by workstations and workers.
 
 ### Permission mode
 
-In the standalone CLIs, [agy](../agy/module.nix) and [codex](../codex/module.nix) default to **Auto**. In agy, "Auto" requires a supported terminal sandbox. In codex, edits are allowed in the workspace and escalated requests are reviewed automatically (`auto_review`).
+| Provider instance ID | Default permission mode | Config value | Fallback value<sup>[1]</sup> |
+|---|---|---|---|
+| [pi](../pi/module.nix)| Full&nbsp;access | `full-access` | — |
+| [agy](../agy/module.nix) | Auto<sup>[2]</sup> | `auto` | Default |
+| [codex](../codex/module.nix) | Auto<sup>[3]</sup> | `auto_review` | No automatic mode change |
 
-> In T3, the thread permission mode takes precedence. Select **Auto** for agy or codex threads. The shared T3 default remains **Full access** because "Auto" is not supported for pi, it falls back to "Supervised" if T3 is "Auto".
+> Those are the defaults when using CLI. When using T3, thread permissions override those defaults. cf. [per-provider defaults](ADE.md#default-permission-modes).
+
+[1] if Auto is unsupported.<br/>
+[2] requires a supported terminal sandbox.<br/>
+[3] edits are allowed in the workspace and escalated requests are reviewed automatically.
 
 ### Enable ai-memory extension
 

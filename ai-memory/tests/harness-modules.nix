@@ -1,6 +1,6 @@
 { nixpkgs, home-manager }:
 let
-  toolbelt = (import ../../flake.nix).outputs { };
+  toolbelt = (import ../../flake.nix).outputs { inherit nixpkgs; };
   pkgs = import nixpkgs {
     system = "x86_64-linux";
     config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "antigravity-cli";
@@ -30,9 +30,10 @@ let
   evaluateWorker = overrides: (home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
     extraSpecialArgs = {
-      inherit toolbelt;
+      toolbelt = toolbelt // {
+        packages.x86_64-linux.t3code.unwrapped = pkgs.hello;
+      };
       llm-agents.packages.x86_64-linux.pi = pkgs.pi-coding-agent;
-      upstreamT3Server = pkgs.hello;
     };
     modules = [ ../../worker/nix/hm.nix overrides ];
   }).config;

@@ -71,6 +71,12 @@ export function applyT3Settings(settingsPath, managedPath, initialSettings = def
   const updated = {
     ...settings,
     defaultModelSelection,
+    ...(managed.defaultRuntimeModeByProvider !== undefined && {
+      defaultRuntimeModeByProvider: {
+        ...requireObject(settings.defaultRuntimeModeByProvider ?? {}, 'Saved T3 permission defaults'),
+        ...requireObject(managed.defaultRuntimeModeByProvider, 'Toolbelt permission defaults'),
+      },
+    }),
     favorites,
     providerModelPreferences: { ...preferences, pi: { ...piPreferences, modelOrder } },
     providerInstances: updatedProviders,

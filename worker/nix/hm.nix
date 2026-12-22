@@ -1,5 +1,5 @@
 # Home Manager configuration for the worker user (T3 server, coding agents, and toolbelt modules).
-{ config, lib, pkgs, toolbelt, llm-agents, upstreamT3Server, ... }:
+{ config, lib, pkgs, toolbelt, llm-agents, ... }:
 let
   aiMemoryServerUrl = lib.mkDefault "http://worker:49374";
 in
@@ -21,8 +21,8 @@ in
     stateVersion = "26.05";
 
     packages = [
-      # latest t3 server package with the antigravity background-task fix.
-      upstreamT3Server
+      # patched t3code server (PR #589125 antigravity fix + per-provider permission defaults).
+      toolbelt.packages.${pkgs.stdenv.hostPlatform.system}.t3code.unwrapped
       # coding agent CLIs launched by T3 providers.
       llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi
       pkgs.antigravity-cli

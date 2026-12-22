@@ -64,7 +64,8 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(flake, /https:\/\/cache\.numtide\.com/);
   assert.match(flake, /niks3\.numtide\.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc\/yaX7M4qK0g=/);
   assert.match(flake, /llm-agents\.url = "github:numtide\/llm-agents\.nix\/74eb504725e496cc94f6b8d9092ec09bda4a009e";/);
-  assert.match(flake, /extraSpecialArgs = \{ inherit toolbelt llm-agents upstreamT3Server; \};/);
+  assert.match(flake, /toolbelt\.inputs\.nixpkgs\.follows = "nixpkgs";/);
+  assert.match(flake, /extraSpecialArgs = \{ inherit toolbelt llm-agents; \};/);
   assert.match(flake, /virtualisation\/lxc-container\.nix/);
   assert.match(flake, /home-manager\.nixosModules\.home-manager/);
   assert.match(flake, /\.\/nixos\.nix/);
@@ -95,7 +96,7 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
 
   assert.doesNotMatch(hm, /clientTokenFile|AI_MEMORY_AUTH_TOKEN/);
   assert.ok(hm.includes('aiMemoryServerUrl = lib.mkDefault "http://worker:49374";'));
-  assert.match(hm, /upstreamT3Server/);
+  assert.match(hm, /toolbelt\.packages\.\$\{pkgs\.stdenv\.hostPlatform\.system\}\.t3code\.unwrapped/);
   assert.match(hm, /llm-agents\.packages\.\$\{pkgs\.stdenv\.hostPlatform\.system\}\.pi/);
   assert.doesNotMatch(hm, /pkgs\.pi-coding-agent/);
   assert.match(hm, /pkgs\.antigravity-cli/);
@@ -105,6 +106,29 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(hm, /t3 serve --host 127\.0\.0\.1 --port 3773 --base-dir \/home\/worker\/\.t3 --no-browser --lan/);
 
   assert.match(dockerModule, /virtualisation\.docker\.enable = true;/);
+});
+
+test('worker applies provider permission defaults without replacing project or custom defaults', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'toolbelt-permissions-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const { models, defaultRuntimeModeByProvider } = JSON.parse(readFileSync(new URL('../../t3/settings.json', import.meta.url)));
+  const managed = join(dir, 'managed.json');
+  const saved = join(dir, 'settings.json');
+  const projectSettingsOverrides = { demo: { defaultRuntimeMode: 'approval-required' } };
+  writeFileSync(managed, JSON.stringify({ ...models, defaultRuntimeModeByProvider }));
+  writeFileSync(saved, JSON.stringify({
+    defaultRuntimeMode: 'auto-accept-edits',
+    projectSettingsOverrides,
+    defaultRuntimeModeByProvider: { other: 'approval-required', codex: 'full-access' },
+  }));
+
+  applyT3Settings(saved, managed);
+  const result = JSON.parse(readFileSync(saved));
+  assert.deepEqual(result.defaultRuntimeModeByProvider, {
+    pi: 'full-access', antigravity: 'auto', codex: 'auto', other: 'approval-required',
+  });
+  assert.equal(result.defaultRuntimeMode, 'auto-accept-edits');
+  assert.deepEqual(result.projectSettingsOverrides, projectSettingsOverrides);
 });
 
 test('applyT3Settings merges managed launchers and preserves unmanaged saved settings', t => {

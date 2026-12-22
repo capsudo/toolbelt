@@ -6,9 +6,9 @@ import { test } from 'node:test';
 import { defaultSettings } from '../runtime.mjs';
 import { applyT3Settings } from '../t3-settings.mjs';
 
-const { models } = JSON.parse(readFileSync(new URL('../../t3/settings.json', import.meta.url), 'utf8'));
+const { models, defaultRuntimeModeByProvider } = JSON.parse(readFileSync(new URL('../../t3/settings.json', import.meta.url), 'utf8'));
 const piPath = '/fixture/home/.nix-profile/bin/pi';
-const managedSettings = { ...models, providerInstances: { pi: { config: { binaryPath: piPath } } } };
+const managedSettings = { ...models, defaultRuntimeModeByProvider, providerInstances: { pi: { config: { binaryPath: piPath } } } };
 
 function settingsFixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'worker-t3-settings-'));
@@ -25,6 +25,7 @@ test('a fresh worker gets its initial T3 settings and the Home Manager pi binary
   assert.deepEqual(JSON.parse(readFileSync(settingsPath, 'utf8')), {
     ...defaultSettings(),
     ...models,
+    defaultRuntimeModeByProvider,
     providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: piPath } } },
   });
   assert.equal(statSync(settingsPath).mode & 0o777, 0o600);
@@ -53,6 +54,7 @@ test('each startup overrides only the T3 settings managed by Toolbelt', t => {
       pi: { ...custom.providerInstances.pi, config: { ...custom.providerInstances.pi.config, binaryPath: piPath } },
     },
     defaultModelSelection: models.defaultModelSelection,
+    defaultRuntimeModeByProvider,
     favorites: models.favorites,
     providerModelPreferences: {
       ...custom.providerModelPreferences,
@@ -75,6 +77,7 @@ test('existing settings without a Pi provider get the managed pi path and defaul
   assert.deepEqual(JSON.parse(readFileSync(settingsPath, 'utf8')), {
     continueThreadsAfterServerUpdate: true,
     ...models,
+    defaultRuntimeModeByProvider,
     providerInstances: { pi: { driver: 'pi', enabled: true, config: { binaryPath: piPath } } },
   });
 });

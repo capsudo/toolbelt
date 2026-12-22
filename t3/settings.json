@@ -1,4 +1,9 @@
 {
+  "defaultRuntimeModeByProvider": {
+    "pi": "full-access",
+    "antigravity": "auto",
+    "codex": "auto"
+  },
   "models": {
     "defaultModelSelection": { "instanceId": "pi", "model": "default" },
     "favorites": [

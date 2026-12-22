@@ -13,6 +13,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     toolbelt.url = "github:capsudo/toolbelt/master";
+    toolbelt.inputs.nixpkgs.follows = "nixpkgs";
     # pin numtide/llm-agents.nix to a revision shipping pi 1.10.0; keep its locked nixpkgs for binary cache hits.
     llm-agents.url = "github:numtide/llm-agents.nix/74eb504725e496cc94f6b8d9092ec09bda4a009e";
   };
@@ -26,14 +27,6 @@
         config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "antigravity-cli";
       };
 
-      # fetch t3 server package from nixpkgs PR #589125 for the antigravity background-task fix.
-      nixpkgsT3Update = builtins.fetchTarball {
-        url = "https://codeload.github.com/NixOS/nixpkgs/tar.gz/d5dbc9d8807103bc1d83c841aeb565c49675d7d6";
-        sha256 = "sha256-SjjiYcTAnF2fMjYTfDaIJm9ro+3/YAFjhFnlHFfv16A=";
-      };
-
-      upstreamT3Server = pkgs.callPackage "${nixpkgsT3Update}/pkgs/by-name/t3/t3code/unwrapped.nix" { };
-
       baseModules = [
         "${nixpkgs}/nixos/modules/virtualisation/lxc-container.nix"
         home-manager.nixosModules.home-manager
@@ -42,7 +35,7 @@
           home-manager = {
             useGlobalPkgs = true;
             useUserPackages = true;
-            extraSpecialArgs = { inherit toolbelt llm-agents upstreamT3Server; };
+            extraSpecialArgs = { inherit toolbelt llm-agents; };
             users.worker = import ./hm.nix;
           };
         }

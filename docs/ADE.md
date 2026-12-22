@@ -15,7 +15,7 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
 
 ![T3 processes and pi configuration on the workstation and worker](t3-server-diagram.svg)
 
-*<sup>&#42;</sup> [worker](worker.md) imports `toolbelt.pi` in its [HM config](../worker/nix/hm.nix); workstations import it the [same way](harness.md#on-nix).*
+*<sup>&#42;</sup> [worker](worker.md) imports `toolbelt.pi`/`toolbelt.agy`... in its [HM config](../worker/nix/hm.nix); workstations import them the [same way](harness.md#on-nix).*
 
 ## Shared T3 settings
 
@@ -32,6 +32,26 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
 
 > The module does not write T3 settings, it only provides them. cf. [Enable](#enable) for how to use it.
 
+### Default permission modes
+
+> [!IMPORTANT]
+> Requires [toolbelt's t3code](../packages/t3code.nix) that includes [patch](../packages/t3code-provider-permissions.patch), on client and server.<br/>
+> Add it via `toolbelt.packages.<system>.t3code`, cf. [Enable](#enable).
+
+Default permission modes for new threads are configured by `defaultRuntimeModeByProvider`<sup>[1]</sup> in [t3/settings.json](../t3/settings.json):
+
+| Provider instance ID | Default permission mode | Config value | Fallback value<sup>[2]</sup> |
+|---|---|---|---|
+| [pi](../pi/module.nix)| Full&nbsp;access | `full-access` | — |
+| [agy](../agy/module.nix) | Auto<sup>[3]</sup> | `auto` | Supervised |
+| [codex](../codex/module.nix) | Auto | `auto` | Supervised |
+
+> Changing providers updates the default until a permission mode is chosen manually.
+
+[1] by provider instance ID.<br/>
+[2] if Auto is unsupported or if used in "multiple models" mode with a model that does not support "Auto".<br/>
+[3] requires a supported terminal sandbox.<br/>
+
 ## Enable
 
 Import `toolbelt.t3` in HM config and merge its settings into `userSettings`<sup>[1]</sup>:
@@ -39,15 +59,26 @@ Import `toolbelt.t3` in HM config and merge its settings into `userSettings`<sup
 ```nix
 imports = [ inputs.toolbelt.t3 ];
 
+programs.t3code.enable = true;
 programs.t3code.userSettings = lib.recursiveUpdate {
   # keep existing userSettings here
 } config.programs.toolbelt-t3.settings;
 ```
 
-Activate Home Manager<sup>[2]</sup> to apply the settings.
+`toolbelt.t3` provides config only and does not override `programs.t3code.package`.<br/>
+Select the [patched `t3code` package](../packages/t3code.nix)<sup>[2]</sup> on both client and server:
+
+```nix
+inputs.toolbelt.inputs.nixpkgs.follows = "nixpkgs";
+
+programs.t3code.package = inputs.toolbelt.packages.<system>.t3code; # t3code.unwrapped for T3 server only
+```
+
+Activate Home Manager<sup>[3]</sup> to apply the config.
 
 [1] It overrides existing settings with matching keys if any.<br/>
-[2] Done on startup for [worker](worker.md#t3-server) (it also overrides existing matching settings).
+[2] Required for [default permission modes](#default-permission-modes).<br/>
+[3] Done on startup for [worker](worker.md#t3-server) (it also overrides existing matching settings).
 
 ## Investigations
 

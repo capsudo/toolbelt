@@ -1,0 +1,194 @@
+--- a/apps/web/src/components/ChatView.tsx
++++ b/apps/web/src/components/ChatView.tsx
+@@ -5,6 +5,7 @@
+ import {
+   draftRuntimeModeLimitsInstance,
+   draftSupportedRuntimeModes,
++  resolveDraftRuntimeMode,
+ } from "./chat/runtimeModeConfig";
+ import { workspaceAreaProps } from "../lib/workspaceFocus";
+ import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+@@ -1176,12 +1177,6 @@
+   const [, setThreadErrorBannerDismissTick] = useState(0);
+   const threadErrorIsServerRuntimeError =
+     localServerError === null && visibleThreadError === serverRuntime?.lastError;
+-  const defaultRuntimeMode = resolveProjectSettings(settings, activeThread?.projectId ?? null)
+-    .settings.defaultRuntimeMode;
+-  const runtimeMode =
+-    composerRuntimeMode ??
+-    (isServerThread ? activeThread?.runtimeMode : undefined) ??
+-    defaultRuntimeMode;
+   const isLocalDraftThread = !isServerThread && localDraftThread !== undefined;
+   const canCheckoutPullRequestIntoThread = canWriteSourceControl && isLocalDraftThread;
+   const activeThreadId = activeThread?.id ?? null;
+@@ -1594,6 +1589,17 @@
+   });
+   const selectedProvider = selectedProviderEntry?.driverKind ?? requestedDriverKind;
+   const activeProviderInstanceId = selectedProviderEntry?.instanceId ?? null;
++  const defaultRuntimeMode = isLocalDraftThread
++    ? resolveDraftRuntimeMode({
++        fallback: activeProjectSettings.settings.defaultRuntimeMode,
++        projectMode: activeProjectSettings.overrides.defaultRuntimeMode,
++        byProvider: settings.defaultRuntimeModeByProvider,
++        instanceId: activeProviderInstanceId,
++        selections: multipleModelSelections,
++        policy: serverConfig?.managedPolicy,
++      })
++    : activeProjectSettings.settings.defaultRuntimeMode;
++  const runtimeMode = composerRuntimeMode ?? serverThread?.runtimeMode ?? defaultRuntimeMode;
+   const activeProviderStatus = selectedProviderEntry?.snapshot ?? null;
+   const activeUsageModel =
+     [
+--- a/apps/web/src/components/chat/ComposerFooterControls.tsx
++++ b/apps/web/src/components/chat/ComposerFooterControls.tsx
+@@ -126,9 +126,7 @@
+       <MenuPrimitive.RadioGroup
+         aria-label={gt`Permissions`}
+         value={props.runtimeMode}
+-        onValueChange={(value: RuntimeMode) => {
+-          if (value !== props.runtimeMode) props.onRuntimeModeChange(value);
+-        }}
++        onValueChange={props.onRuntimeModeChange}
+         className="flex rounded-lg bg-input/40 p-0.5"
+         // Menus navigate with Up/Down only; the row reads horizontally, so Left/Right move too.
+         onKeyDown={(event) => {
+--- a/apps/web/src/components/chat/runtimeModeConfig.test.ts
++++ b/apps/web/src/components/chat/runtimeModeConfig.test.ts
+@@ -4,8 +4,49 @@
+   draftRuntimeModeLimitsInstance,
+   draftSupportedRuntimeModes,
+   resolveCompatibleRuntimeMode,
++  resolveDraftRuntimeMode,
+ } from "./runtimeModeConfig";
+ 
++describe("resolveDraftRuntimeMode", () => {
++  const draft = {
++    fallback: "auto-accept-edits",
++    byProvider: { pi: "full-access", antigravity: "auto", codex: "auto" },
++    instanceId: "pi",
++    selections: null,
++    projectMode: undefined,
++    policy: undefined,
++  } as const;
++
++  it("follows the selected provider unless the project has its own default", () => {
++    expect(resolveDraftRuntimeMode(draft)).toBe("full-access");
++    for (const instanceId of ["antigravity", "codex"]) {
++      expect(resolveDraftRuntimeMode({ ...draft, instanceId })).toBe("auto");
++    }
++    expect(resolveDraftRuntimeMode({ ...draft, instanceId: "other" })).toBe(draft.fallback);
++    expect(resolveDraftRuntimeMode({ ...draft, projectMode: "approval-required" })).toBe(
++      "approval-required",
++    );
++  });
++
++  it("respects a managed default and a permission ceiling", () => {
++    const policy = { organization: "Test", lockedSettings: ["defaultRuntimeMode"] };
++    expect(resolveDraftRuntimeMode({ ...draft, policy })).toBe(draft.fallback);
++    expect(
++      resolveDraftRuntimeMode({
++        ...draft,
++        policy: { ...policy, lockedSettings: [], limits: { maxRuntimeMode: "approval-required" } },
++      }),
++    ).toBe("approval-required");
++  });
++
++  it("does not give every model the permissions of the first provider", () => {
++    const selections = [{ instanceId: "codex" }, { instanceId: "antigravity" }];
++    expect(resolveDraftRuntimeMode({ ...draft, selections })).toBe("auto");
++    selections.push({ instanceId: "pi" });
++    expect(resolveDraftRuntimeMode({ ...draft, selections })).toBe("approval-required");
++  });
++});
++
+ describe("draftSupportedRuntimeModes", () => {
+   const supervisedOnly = {
+     instanceId: "fx",
+--- a/apps/web/src/components/chat/runtimeModeConfig.ts
++++ b/apps/web/src/components/chat/runtimeModeConfig.ts
+@@ -2,6 +2,7 @@
+   managedRuntimeModeDenial,
+   providerRuntimeModeLimitMessage,
+ } from "@t3tools/client-runtime/contract-labels";
++import { clampManagedRuntimeMode, isManagedSettingPath } from "@t3tools/contracts";
+ import type {
+   ManagedPolicySummary,
+   ProviderRuntimeModeLimit,
+@@ -46,6 +47,39 @@
+ 
+ export const runtimeModeOptions = Object.keys(runtimeModeConfig) as RuntimeMode[];
+ 
++// use the selected instance on each render, without saving its default as a manual choice.
++export function resolveDraftRuntimeMode(input: {
++  fallback: RuntimeMode;
++  projectMode: RuntimeMode | undefined;
++  byProvider: Readonly<Record<string, RuntimeMode>> | undefined;
++  instanceId: string | null;
++  selections: ReadonlyArray<{ readonly instanceId: string }> | null;
++  policy: ManagedPolicySummary | undefined;
++}): RuntimeMode {
++  const { fallback, projectMode, byProvider, instanceId, selections, policy } = input;
++  if (isManagedSettingPath(policy, "defaultRuntimeMode")) {
++    return fallback;
++  } else if (projectMode !== undefined || !byProvider) {
++    return projectMode ?? fallback;
++  }
++
++  const modeFor = (id: string | null) => {
++    const mode = id && Object.hasOwn(byProvider, id) ? byProvider[id] : undefined;
++    return clampManagedRuntimeMode(policy, mode ?? fallback) ?? "approval-required";
++  };
++
++  // a multi-model send has one permission selector. never give a provider a broader default from another provider.
++  const first = selections?.[0];
++  if (first && selections) {
++    const mode = modeFor(first.instanceId);
++    return selections.every((selection) => modeFor(selection.instanceId) === mode)
++      ? mode
++      : "approval-required";
++  } else {
++    return modeFor(instanceId);
++  }
++}
++
+ /** The modes a provider supports (all when it reports none) and the mode a thread really runs in. */
+ export function resolveCompatibleRuntimeMode(
+   runtimeMode: RuntimeMode,
+--- a/apps/web/src/components/chat/useComposerSelection.ts
++++ b/apps/web/src/components/chat/useComposerSelection.ts
+@@ -96,7 +96,8 @@
+   const applyThreadModelPick = useApplyThreadModelPick();
+ 
+   const handleRuntimeModeChange = (mode: RuntimeMode) => {
+-    if (mode === runtimeMode) return;
++    // explicitly choosing the displayed default should keep it when the draft provider changes.
++    if (!isLocalDraftThread && mode === runtimeMode) return;
+     cancelHeldComposerSend(composerTargetKey(composerDraftTarget));
+     setComposerDraftRuntimeMode(composerDraftTarget, mode);
+     if (isLocalDraftThread) {
+--- a/packages/contracts/src/settings.test.ts
++++ b/packages/contracts/src/settings.test.ts
+@@ -37,6 +37,13 @@
+ const encodeServerSettingsPatch = Schema.encodeSync(ServerSettingsPatch);
+ const decodeClaudeSettings = Schema.decodeUnknownSync(ClaudeSettings);
+ 
++it("round-trips permission defaults by provider instance and rejects invalid modes", () => {
++  const defaults = { pi: "full-access", codex: "auto" };
++  const settings = decodeServerSettings({ defaultRuntimeModeByProvider: defaults });
++  expect(encodeServerSettings(settings).defaultRuntimeModeByProvider).toEqual(defaults);
++  expect(() => decodeServerSettings({ defaultRuntimeModeByProvider: { pi: "typo" } })).toThrow();
++});
++
+ describe("storage cleanup settings", () => {
+   it("keeps cleanup disabled for existing installations", () => {
+     expect(decodeServerSettings({}).worktreeCleanup).toBeNull();
+--- a/packages/contracts/src/settings.ts
++++ b/packages/contracts/src/settings.ts
+@@ -1518,6 +1518,7 @@
+   fallbackModelSelection: Schema.NullOr(ModelSelection).pipe(
+     Schema.withDecodingDefault(Effect.succeed(null)),
+   ),
++  defaultRuntimeModeByProvider: Schema.optionalKey(Schema.Record(ProviderInstanceId, RuntimeMode)),
+   defaultRuntimeMode: RuntimeMode.pipe(
+     Schema.withDecodingDefault(Effect.succeed(DEFAULT_RUNTIME_MODE)),
+   ),

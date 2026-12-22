@@ -73,11 +73,10 @@ test('the worker flake selects the T3 server independently of the shared T3 sett
   const flake = read('../hm/flake.nix');
   assert.doesNotMatch(flake, /llm-agents|cache\.numtide\.com/);
   assert.match(flake, /config\.allowUnfreePredicate = pkg: nixpkgs\.lib\.getName pkg == "antigravity-cli";/);
-  const t3Server = flake.match(/^ +(\w+) = pkgs\.callPackage "[^"\n]*\/t3code\/unwrapped\.nix"/m)?.[1];
+  assert.match(flake, /toolbelt\.inputs\.nixpkgs\.follows = "nixpkgs";/);
   const packages = flake.match(/home\.packages = \[([^\]]*)\];/)?.[1];
-  assert.ok(t3Server, 'expected a binding for the T3 server recipe');
   assert.ok(packages, 'expected a Home Manager package list');
-  assert.match(packages, new RegExp(`^ +${t3Server}$`, 'm'));
+  assert.match(packages, /^ +toolbelt\.packages\.\$\{system\}\.t3code\.unwrapped$/m);
   assert.match(packages, /^ +pkgs\.pi-coding-agent$/m);
   assert.match(packages, /^ +pkgs\.antigravity-cli$/m);
   assert.doesNotMatch(flake, /programs\.toolbelt-t3\.package|programs\.t3code\./);

@@ -1,7 +1,7 @@
 { nixpkgs, home-manager }:
 let
   pkgs = nixpkgs.legacyPackages.x86_64-linux;
-  toolbelt = (import ../../flake.nix).outputs { };
+  toolbelt = (import ../../flake.nix).outputs { inherit nixpkgs; };
   evaluate = settings: extra: (home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
     modules = [
