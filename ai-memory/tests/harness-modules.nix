@@ -52,6 +52,10 @@ let
     toolbelt.agy
     { programs.toolbelt-agy = settings; }
   ];
+  agyT3Only = evaluate [
+    toolbelt.agy
+    { programs.toolbelt-agy = { enable = true; t3StateDir = "/home/fixture/.t3/userdata"; }; }
+  ];
   both = evaluate [
     toolbelt.codex
     toolbelt.agy
@@ -63,11 +67,17 @@ let
     }
   ];
   agySettings = both.programs.antigravity-cli;
-  agyHooks = builtins.fromJSON (builtins.unsafeDiscardStringContext agy.home.file.".gemini/config/hooks.json".text);
-  t3Hooks = ".t3/userdata/providers/antigravity/${builtins.hashString "sha256" "antigravity"}/config/hooks.json";
+  readJson = text: builtins.fromJSON (builtins.unsafeDiscardStringContext text);
+  expectedSkills = homeDirectory: { entries = [ { path = "${homeDirectory}/.agents/skills"; } ]; };
+  agyHooks = readJson agy.home.file.".gemini/config/hooks.json".text;
+  t3Profile = ".t3/userdata/providers/antigravity/${builtins.hashString "sha256" "antigravity"}";
+  t3Hooks = "${t3Profile}/config/hooks.json";
+  t3Skills = "${t3Profile}/config/skills.json";
 in
 assert !disabled.programs.codex.enable;
 assert !disabled.programs.antigravity-cli.enable;
+assert !(disabled.home.file ? ".gemini/config/skills.json");
+assert !(disabled.home.file ? ${t3Skills});
 assert builtins.all (programs:
   programs.antigravity-cli.settings.agentMode == "auto"
   && programs.codex.settings.sandbox_mode == "workspace-write"
@@ -77,8 +87,14 @@ assert builtins.all (programs:
 assert unmanaged.programs.codex.hooks == { };
 assert !(unmanaged.programs.codex.settings ? mcp_servers.ai-memory);
 assert !(unmanaged.home.file ? ".gemini/config/hooks.json");
+assert readJson unmanaged.home.file.".gemini/config/skills.json".text == expectedSkills "/home/fixture";
+assert !(unmanaged.home.file ? ${t3Skills});
 assert !(unmanaged.programs.antigravity-cli.settings ? statusLine);
 assert !(unmanaged.programs.antigravity-cli.mcpServers ? ai-memory);
+assert !(agyT3Only.home.file ? ".gemini/config/hooks.json");
+assert !(agyT3Only.home.file ? ${t3Hooks});
+assert readJson agyT3Only.home.file.".gemini/config/skills.json".text == expectedSkills "/home/fixture";
+assert agyT3Only.home.file.${t3Skills}.text == agyT3Only.home.file.".gemini/config/skills.json".text;
 assert defaults.toolbelt-codex.aiMemoryServerUrl == defaults.toolbelt-pi.aiMemoryServerUrl;
 assert defaults.toolbelt-agy.aiMemoryServerUrl == defaults.toolbelt-pi.aiMemoryServerUrl;
 assert piOnly.toolbelt-codex.aiMemoryServerUrl == defaults.toolbelt-codex.aiMemoryServerUrl;
@@ -86,10 +102,12 @@ assert piOnly.toolbelt-agy.aiMemoryServerUrl == defaults.toolbelt-agy.aiMemorySe
 assert worker.programs.codex.settings.mcp_servers.ai-memory == codex.settings.mcp_servers.ai-memory;
 assert worker.programs.antigravity-cli.mcpServers.ai-memory == agySettings.mcpServers.ai-memory;
 assert worker.home.file ? ${t3Hooks};
+assert readJson worker.home.file.".gemini/config/skills.json".text == expectedSkills "/home/worker";
+assert worker.home.file.${t3Skills}.text == worker.home.file.".gemini/config/skills.json".text;
 assert !(worker.home.file ? ".codex/AGENTS.md");
 assert !(worker.home.file ? ".gemini/AGENTS.md");
-assert worker.programs.toolbelt-ruler.extraAgyHomes == [ (dirOf (dirOf t3Hooks)) ];
-assert pkgs.lib.hasInfix (dirOf (dirOf t3Hooks)) worker.home.activation.toolbeltRuler.data;
+assert worker.programs.toolbelt-ruler.extraAgyHomes == [ t3Profile ];
+assert pkgs.lib.hasInfix t3Profile worker.home.activation.toolbeltRuler.data;
 assert codex.enable && codex.mutableSettings;
 assert builtins.attrNames codex.hooks == [
   "PostToolUse" "PreCompact" "PreToolUse" "SessionEnd" "SessionStart" "Stop" "UserPromptSubmit"
@@ -104,7 +122,11 @@ assert builtins.attrNames agyHooks.ai-memory == [
   "PostToolUse" "PreInvocation" "PreToolUse" "SessionStart" "Stop"
 ];
 assert !(agy.home.file ? ${t3Hooks});
+assert readJson agy.home.file.".gemini/config/skills.json".text == expectedSkills "/home/fixture";
+assert !(agy.home.file ? ${t3Skills});
 assert both.home.file.${t3Hooks}.text == agy.home.file.".gemini/config/hooks.json".text;
+assert both.home.file.".gemini/config/skills.json".text == agy.home.file.".gemini/config/skills.json".text;
+assert both.home.file.${t3Skills}.text == agy.home.file.".gemini/config/skills.json".text;
 {
   activation = both.home.activationPackage.drvPath;
   build = pkgs.runCommand "ai-memory-harness-check" {

@@ -7,6 +7,11 @@ let
     serverUrl = cfg.aiMemoryServerUrl;
   };
   hooks.text = builtins.toJSON { ai-memory = memory.hooks; };
+  # A. 1/2 prepare skills.json file so agy scans ~/.agents/skills (not scanned by default)
+  # Note: an absolute path is used because ~/ is not expanded by T3
+  skills.text = builtins.toJSON {
+    entries = [ { path = "${config.home.homeDirectory}/.agents/skills"; } ];
+  };
   # T3 uses a private GEMINI_HOME for the default agy provider. only the MCP config is shared.
   stateDir = lib.removePrefix "${config.home.homeDirectory}/" cfg.t3StateDir;
   profile = "${stateDir}/providers/antigravity/${builtins.hashString "sha256" "antigravity"}";
@@ -37,10 +42,23 @@ in
       mcpServers.ai-memory = lib.mkIf (cfg.aiMemoryServerUrl != null) memory.mcp;
     };
 
-    home.file = lib.mkIf (cfg.aiMemoryServerUrl != null) ({
-      ".gemini/config/hooks.json" = hooks;
-    } // lib.optionalAttrs (cfg.t3StateDir != null) {
-      "${profile}/config/hooks.json" = hooks;
-    });
+    home.file = lib.mkMerge [
+      # A. 2/2 write skills.json file so agy scans ~/.agents/skills (not scanned by default)
+      ({
+        # file for terminal agy
+        ".gemini/config/skills.json" = skills;
+      } // lib.optionalAttrs (cfg.t3StateDir != null) {
+        # file for T3 agy (used when t3StateDir is set)
+        "${profile}/config/skills.json" = skills;
+      })
+      # B. write ai-memory hooks only when a server URL is configured
+      (lib.mkIf (cfg.aiMemoryServerUrl != null) ({
+        # file for terminal agy
+        ".gemini/config/hooks.json" = hooks;
+      } // lib.optionalAttrs (cfg.t3StateDir != null) {
+        # file for T3 agy (used when t3StateDir is set)
+        "${profile}/config/hooks.json" = hooks;
+      }))
+    ];
   };
 }

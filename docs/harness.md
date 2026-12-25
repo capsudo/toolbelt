@@ -64,7 +64,12 @@ replace `<harness>` by `pi`, `codex` or `agy`.
 
 - pi: `setup = "workstation";` or `"worker"`. Extension is installed at `<pi-dir>/extensions/ai-memory-pi.ts`.
 - codex: after activation, review and trust ai-memory hooks via `/hooks` in codex.
-- antigravity: for hooks in the default T3 profile, set `programs.toolbelt-agy.t3StateDir = "${config.home.homeDirectory}/.t3/userdata";`.
+- antigravity: set `programs.toolbelt-agy.t3StateDir = "${config.home.homeDirectory}/.t3/userdata";`.
+
+  > agy module writes skills, hooks and AGENTS.md to `~/.gemini`<sup>[1]</sup>.
+  > but when started from T3, agy looks for global rules, hooks and AGENTS.md inside the T3 profile folder rather than `~/.gemini`. setting `t3StateDir` makes it write those to this location to.
+
+[1] skills and hooks inside `~/.gemini/config/`.
 
 ### Model definitions
 

@@ -24,7 +24,7 @@ The standalone command `toolbelt-memory-init ~/code/toolbelt-setup` does not req
 2. on HM activation, they are copied by `ruler` to `~/.agents/skills/`<sup>[2]</sup>.
 
 [1] skills in [skills/](../skills/), not manually installed skills and skills bundled with plugins (like `agent-browser`) which are not managed by the skills module.<br/>
-[2] shared by pi, [agy](https://antigravity.google/docs/customization-discovery/) and [codex](https://developers.openai.com/codex/skills/).
+[2] read by pi and [codex](https://developers.openai.com/codex/skills/) by default, and [agy](https://antigravity.google/docs/customization-discovery/) via `config/skills.json` config, cf. [agy/module.nix](../agy/module.nix).
 
 ## Enable
 
