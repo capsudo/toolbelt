@@ -27,9 +27,24 @@ Confirm that the hub has:
    - **Tailscale API:** fetch the current policy with `GET /api/v2/tailnet/<tailnet>/acl`, merge `tagOwners` and `grants` while keeping existing rules, and submit with `POST /api/v2/tailnet/<tailnet>/acl`.
 3. In [OAuth clients](https://login.tailscale.com/admin/settings/oauth), configure **two shared clients for all workers**. Reuse the existing enrollment client. Select exactly `tag:worker` and `tag:ai-memory-client` for each client.
 
-### Workstation credentials
+## ai-memory credentials
 
-Save both files under `~/.config/toolbelt/` on the workstation with mode `0600`.
+Each worker gets a separate client token (API) for the ai-memory account `cap`.<br/>
+[worker-memory.py](../worker/worker-memory.py) is a script that runs on hub and reads server URL and admin token from `~/.config/toolbelt/ai-memory.json` to create and revoke these tokens.
+
+> The admin token stays on the hub. Only the worker client token is copied into the container.
+
+1. Confirm python 3 is installed on the hub and `cap` exists on the ai-memory server.
+2. Allow `tag:hub` and `tag:ai-memory-client` to reach `tag:ai-memory-server` on TCP 49374 per the [tailscale policy](../worker/config/tailscale-policy.example.json).
+3. In [Machines](https://login.tailscale.com/admin/machines), confirm the ai-memory server (`worker`) has `tag:ai-memory-server`. Use its full MagicDNS name without the trailing dot as `<DNSName>`.
+4. As the hub SSH user, create `~/.config/toolbelt/ai-memory.json` (mode `0600`). Set `serverUrl` to `http://<DNSName>:49374` and `rootToken` to the ai-memory admin token.
+
+
+## Workstation Setup
+
+### Tailscale credentials
+
+Save both files from step 3. of [Tailscale setup](#tailscale-acls-and-scoped-enrollment) under `~/.config/toolbelt/` on the workstation with mode `0600`.
 
 > Never paste secrets into chat or put them in incus profiles, templates or flakes.
 
@@ -43,19 +58,21 @@ The management credential is not, it's kept on the workstation because it's used
 
 [1] "Copy the management client secret exactly as shown in tailscale, without appending `?ephemeral=false&preauthorized=true`."
 
-## ai-memory credentials
+### pCloud credentials
 
-Each worker gets a separate client token (API) for the ai-memory account `cap`.<br/>
-[worker-memory.py](../worker/worker-memory.py) is a script that runs on hub and reads server URL and admin token from `~/.config/toolbelt/ai-memory.json` to create and revoke these tokens.
+On worker `/<project>/codesync/` is synced with `pcloud:codesync/<project>` using a `rclone` config file `worker-pcloud.conf`.
+This file is copied from workstation (`~/.config/toolbelt/worker-pcloud.conf`) on worker creation (cf. skill create-worker).
 
-> The admin token stays on the hub. Only the worker client token is copied into the container.
+To create it on a workstation:
 
-1. Confirm python 3 is installed on the hub and `cap` exists on the ai-memory server.
-2. Allow `tag:hub` and `tag:ai-memory-client` to reach `tag:ai-memory-server` on TCP 49374 per the [tailscale policy](../worker/config/tailscale-policy.example.json).
-3. In [Machines](https://login.tailscale.com/admin/machines), confirm the ai-memory server (`worker`) has `tag:ai-memory-server`. Use its full MagicDNS name without the trailing dot as `<DNSName>`.
-4. As the hub SSH user, create `~/.config/toolbelt/ai-memory.json` (mode `0600`). Set `serverUrl` to `http://<DNSName>:49374` and `rootToken` to the ai-memory admin token.
+1. run `rclone config --config ~/.config/toolbelt/worker-pcloud.conf`<sup>[1]</sup> and select **New remote**.
+2. Enter `pcloud` as the remote name, select **pCloud** as the storage provider, and keep the default root folder.
+3. Authorize access in the browser, save the remote, and quit `rclone`.
+4. Restrict file permissions: `chmod 600 ~/.config/toolbelt/worker-pcloud.conf`.
 
-## Workstation Home Manager module
+[1] `rclone` is only needed once on the workstation to generate this file. use `nix run nixpkgs#rclone -- config --config ~/.config/toolbelt/worker-pcloud.conf` on nix to avoid installing it.
+
+### Home Manager module
 
 Import and enable [`toolbelt.hub`](../hub/module.nix) in HM configuration to:
 - set HUB_HOST env var to "hub"
