@@ -34,7 +34,7 @@ Run `bash git/tests/worktree-hook.sh` with git 2.54+ to check the [worktree hook
 | Scope | Files | Notes |
 | --- | --- | --- |
 | Standalone&nbsp;eval | [skills-module.nix](skills/tests/skills-module.nix), [model-profile-module.nix](pi/tests/model-profile-module.nix) | Pure assertions evaluated with `nix-instantiate --eval --strict`. |
-| Home&nbsp;Manager | [git-module.nix](git/tests/git-module.nix), [t3/tests/module-check.nix](t3/tests/module-check.nix), [t3-worker-check.nix](ai-memory/tests/t3-worker-check.nix)<sup>[1]</sup>, [ai-memory-module.nix](pi/tests/ai-memory-module.nix) | Take `{ nixpkgs, home-manager }`; see [git-testing.md](git/tests/git-testing.md) for an example `nix build` invocation. |
+| Home&nbsp;Manager | [git-module.nix](git/tests/git-module.nix), [hub-module.nix](hub/tests/hub-module.nix), [t3/tests/module-check.nix](t3/tests/module-check.nix), [t3-worker-check.nix](ai-memory/tests/t3-worker-check.nix)<sup>[1]</sup>, [ai-memory-module.nix](pi/tests/ai-memory-module.nix) | Take `{ nixpkgs, home-manager }`; see [git-testing.md](git/tests/git-testing.md) for an example `nix build` invocation. |
 
 [1] Checks T3 settings and packages in the combined container without activating Home Manager.
 

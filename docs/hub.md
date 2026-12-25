@@ -55,6 +55,25 @@ Each worker gets a separate client token (API) for the ai-memory account `cap`.<
 3. In [Machines](https://login.tailscale.com/admin/machines), confirm the ai-memory server (`worker`) has `tag:ai-memory-server`. Use its full MagicDNS name without the trailing dot as `<DNSName>`.
 4. As the hub SSH user, create `~/.config/toolbelt/ai-memory.json` (mode `0600`). Set `serverUrl` to `http://<DNSName>:49374` and `rootToken` to the ai-memory admin token.
 
+## Workstation Home Manager module
+
+Import and enable [`toolbelt.hub`](../hub/module.nix) in HM configuration to:
+- set HUB_HOST env var to "hub"
+- set alias from "hub" (or `sshAlias`) to module option `host`
+
+```nix
+imports = [ inputs.toolbelt.hub ];
+programs.toolbelt-hub = {
+  enable = true;
+  # optional; defaults to "hub"
+  sshAlias = "hub";
+  # optional; when set, mapped to programs.ssh.settings.<sshAlias>.HostName
+  host = "hub.tailnet.ts.net";
+};
+```
+
+> when HUB_HOST is set, skills like create-worker can be used without `--host`.
+
 ## Build the template image
 
 Build or refresh the local nixos incus template image on the hub once before creating project workers (and again whenever [worker/nix/](../worker/nix/) or `toolbelt` config changes):

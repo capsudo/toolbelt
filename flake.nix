@@ -20,6 +20,7 @@
       skills = ./skills/module.nix;
       git = ./git/module.nix;
       instructions = ./instructions/module.nix;
+      hub = ./hub/module.nix;
 
       packages = forAllSystems (pkgs: {
         t3code = pkgs.callPackage ./packages/t3code.nix { };
