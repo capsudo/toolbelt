@@ -55,7 +55,17 @@ in
   # require public-key SSH for the non-root worker account.
   services.openssh = {
     enable = true;
+
+    # ignore any RSA or Ed25519 host key left from an earlier configuration
+    hostKeys = [
+      {
+        type = "mldsa44-ed25519";
+        path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+      }
+    ];
+
     settings = {
+      HostKeyAlgorithms = "ssh-mldsa44-ed25519";
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";

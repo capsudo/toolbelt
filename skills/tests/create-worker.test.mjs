@@ -75,8 +75,9 @@ test('skip flags are in numbered notes below prerequisites and provisioning step
   checkNote(steps, '**7.c**', '--no-ai-memory');
   checkNote(steps, '**7.f**', '--no-codesync');
   checkNote(steps, '8. Wait', '--no-cert-cache');
-  checkNote(steps, '9. Mint', '--no-ssh-config');
-  checkNote(steps, '9. Mint', '--no-vscode-trust');
+  checkNote(steps, '**9.b**', '--no-ssh-config');
+  checkNote(steps, '**9.c**', '--no-ssh-config');
+  checkNote(steps, '**9.d**', '--no-vscode-trust');
   assert.equal(steps.match(/--no-cert-cache/g)?.length, 1);
 });
 

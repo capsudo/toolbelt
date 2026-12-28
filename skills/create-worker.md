@@ -1,7 +1,7 @@
 ---
 name: create-worker
 description: Use on a workstation when creating, starting, or repairing an isolated incus project worker on the hub.
-compatibility: SSH access to the hub (incus-admin user), bash, python 3.9+, curl and jq on the workstation; signed-in gh for github deploy keys.
+compatibility: OpenSSH 10.6+, SSH access to the hub (incus-admin user), bash, python 3.9+, curl and jq on the workstation; signed-in gh for github deploy keys.
 metadata:
   setup: workstation
 ---
@@ -67,7 +67,7 @@ scripts/provision-worker.sh \
 
 1. Sync incus profiles (`profiles/worker.json`, plus `profiles/worker-docker.json` with `--docker`) to the hub<sup>[1]</sup>.
 2. Create or start `PROJECT-worker` from `worker-template` (or `worker-template-docker`); existing containers keep workspace and `T3` state.
-  > worker *host* SSH key pairs are generated
+   > A single ML-DSA-44 + Ed25519 SSH *host* key pair is generated on first boot.
 3. Wait for container networking and copy the workstation SSH *user* public key<sup>[2]</sup> to the worker to authorize SSH login.
 4. Restore any cached Tailscale HTTPS certificate from the hub<sup>[3]</sup>, enroll `tailscaled` with `tag:worker` and `tag:ai-memory-client`, and wait for the MagicDNS hostname. Verify the node ID, repair missing tags and record the ID with the incus UUID.
 5. Create `/PROJECT` and `/PROJECT.worktrees`, configure `T3` worktrees, and expose `T3` over HTTPS via `tailscale serve`.
@@ -82,7 +82,7 @@ scripts/provision-worker.sh \
 8. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub<sup>[3]</sup>.
 9. Configure workstation access to the worker.
    - **9.a** Create a one-time `T3` pairing link on the worker, valid for 15 minutes.
-   - **9.b** Read the public *host* keys from the worker via incus. On the workstation, check each key with `ssh-keygen` and save the keys in `~/.ssh/known_hosts`<sup>[10]</sup>.
+   - **9.b** Read the public *host* key from the worker via incus. On the workstation, check it with `ssh-keygen` and save it in `~/.ssh/known_hosts`<sup>[10]</sup>.
    - **9.c** Write the SSH alias `PROJECT-worker` to `~/.ssh/config.d/PROJECT-worker.conf` on the workstation<sup>[10]</sup>.
    - **9.d** Try to add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust<sup>[11]</sup>.
    - **9.e** Print connection details and pairing links. With `--open-ade`, try to open the pairing dialog in `T3` Desktop. With `--open-ide`, try to open `/PROJECT` in VS Code over SSH.

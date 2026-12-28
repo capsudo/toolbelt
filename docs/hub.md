@@ -45,13 +45,12 @@ Each worker gets a separate client token (API) for the ai-memory account `cap`.<
 ### Requirements
 
 - bash, python 3.9+, curl, jq and tar.
-- OpenSSH 10.6+
-  > worker host key pair is `ssh-mldsa44-ed25519`. The public key can't be validated <sup>[1]</sup> with older versions of OpenSSH.
-- Tailscale<sup>[2]
+- OpenSSH 10.6+ for the ML-DSA-44 + Ed25519 worker host key<sup>[1]</sup>.
+- Tailscale<sup>[2]</sup>
 - github CLI<sup>[3]</sup>
 - rclone<sup>[4]</sup>
 
-[1] step 9.b of [create-worker](../skills/create-worker.md), before being added to workstation known hosts.<br/>
+[1] Only `ssh-mldsa44-ed25519` is accepted for the worker host key. OpenSSH 10.6+ is needed for validation in step 9.b of [create-worker](../skills/create-worker.md) and for SSH access.<br/>
 [2] connected to the tailnet with `tag:workstation`.<br/>
 [3] so worker can clone, pull and push to its repository over SSH (without copying personal github credentials to it).<br/>
 [4] cf. [pCloud credentials](#pcloud-credentials).

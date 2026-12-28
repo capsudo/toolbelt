@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const workerRoot = fileURLToPath(new URL('..', import.meta.url));
 const helperPath = join(workerRoot, 'worker-vscode-trust.sh');
+// resolve bash before the node fallback test restricts PATH
+const bashPath = execFileSync('which', ['bash'], { encoding: 'utf8' }).trim();
 
 function createStateDb(dbPath, initialValue = null) {
   mkdirSync(dirname(dbPath), { recursive: true });
@@ -35,7 +37,7 @@ function readTrustModel(dbPath) {
 }
 
 function runTrustHelper(hostAlias, projectDir, worktreesDir, stateDb, envOverrides = {}) {
-  return spawnSync('/bin/bash', [
+  return spawnSync(bashPath, [
     '--noprofile',
     '--norc',
     '-euo',
@@ -184,7 +186,9 @@ test('provision-worker.sh updates VS Code trust, prints vscode command, and supp
   mkdirSync(binDir, { recursive: true });
   writeFileSync(join(homeDir, '.ssh', 'id_ed25519.pub'), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKey test@workstation\n');
   const knownHosts = join(homeDir, '.ssh', 'known_hosts');
-  const hostKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl';
+  const hostKeyPath = join(temp, 'worker-host');
+  execFileSync('ssh-keygen', ['-q', '-t', 'mldsa44-ed25519', '-N', '', '-f', hostKeyPath]);
+  const hostKey = readFileSync(`${hostKeyPath}.pub`, 'utf8').split(' ').slice(0, 2).join(' ');
   const knownHostEntry = `demo-worker.tailnet.ts.net ${hostKey}`;
 
   const stateDb = join(homeDir, '.config', 'Code', 'User', 'globalStorage', 'state.vscdb');
@@ -204,7 +208,7 @@ if (remoteCmd.includes("incus info '")) {
   process.stdout.write('no\\n');
 } else if (remoteCmd.includes('t3 auth pairing create')) {
   process.stdout.write(JSON.stringify({ pairUrl: 'https://demo-worker.tailnet.ts.net/pair?token=demo-pair' }) + '\\n');
-} else if (remoteCmd.includes("incus exec 'demo-worker'") && remoteCmd.includes('/etc/ssh/ssh_host_*_key.pub')) {
+} else if (remoteCmd.includes("incus exec 'demo-worker'") && remoteCmd.includes('/etc/ssh/ssh_host_mldsa44_ed25519_key.pub')) {
   process.stdout.write(${JSON.stringify(`${hostKey} root@demo-worker\n`)});
 }
 `);

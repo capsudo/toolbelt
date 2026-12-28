@@ -71,15 +71,13 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 - worker **host** SSH key pair: identifies the SSH server (worker).
 - workstation **user** SSH key pair: identifies the user connecting to the worker.
 
-1. *host* key pairs<sup>[0]</sup> are created<sup>[1]</sup> on worker on first boot.
-2. *user* public key is copied<sup>[2]</sup> from workstation => worker so workstation can connect to it.
-3. *host* public keys are copied<sup>[3]</sup> from worker => workstation and added to its known hosts<sup>[4]</sup> so workstation can verify it connects to the correct server.
+1. The ML-DSA-44 + Ed25519 *host* key pair is generated on the worker at first boot<sup>[1]</sup>.
+2. The public *user* key is copied from the workstation to the worker to authorize SSH login<sup>[2]</sup>.
+3. The public *host* key is copied from the worker to `~/.ssh/known_hosts` on the workstation<sup>[3]</sup> to verify the worker identity on future connections.
 
-[0] 3 pairs are generated for compatibility with different SSH clients: RSA, Ed25519, ML-DSA-44 + Ed25519.<br/>
 [1] step 2 of [provisioning script](../worker/provision-worker.sh).<br/>
 [2] step 3 of [provisioning script](../worker/provision-worker.sh).<br/>
-[3] step 9 of [provisioning script](../worker/provision-worker.sh).<br/>
-[4] it `known_hosts` file.
+[3] step 9.b of [provisioning script](../worker/provision-worker.sh).
 
 ## Create a new worker
 

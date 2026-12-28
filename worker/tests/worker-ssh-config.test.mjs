@@ -38,7 +38,7 @@ test('write_worker_ssh_config creates config.d entry and ~/.ssh/config Include w
   assert.equal(statSync(entryPath).mode & 0o777, 0o600);
   assert.equal(
     readFileSync(entryPath, 'utf8'),
-    '# Managed by toolbelt provision-worker.sh\nHost toolbelt-worker\n  HostName toolbelt-worker.example.ts.net\n  User worker\n  StrictHostKeyChecking yes\n'
+    '# Managed by toolbelt provision-worker.sh\nHost toolbelt-worker\n  HostName toolbelt-worker.example.ts.net\n  User worker\n  HostKeyAlgorithms ssh-mldsa44-ed25519\n  StrictHostKeyChecking yes\n'
   );
   assert.equal(readFileSync(join(sshDir, 'config'), 'utf8'), 'Include config.d/*.conf\n');
 });
@@ -111,10 +111,23 @@ test('write_worker_ssh_config rejects invalid aliases or hostnames', t => {
 });
 
 const hostName = 'demo-worker.tailnet.ts.net';
-const hostKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl';
-const oldKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJm';
+const legacyKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl';
 
-function runPin(t, startingContents) {
+function generateHostKey() {
+  const temp = mkdtempSync(join(tmpdir(), 'toolbelt-host-key-'));
+  try {
+    const keyPath = join(temp, 'host');
+    execFileSync('ssh-keygen', ['-q', '-t', 'mldsa44-ed25519', '-N', '', '-f', keyPath]);
+    return readFileSync(`${keyPath}.pub`, 'utf8').split(' ').slice(0, 2).join(' ');
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+const hostKey = generateHostKey();
+const oldKey = generateHostKey();
+
+function setupKnownHosts(t, startingContents) {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-known-hosts-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const sshDir = join(temp, '.ssh');
@@ -123,16 +136,16 @@ function runPin(t, startingContents) {
     mkdirSync(sshDir, { mode: 0o700 });
     writeFileSync(knownHosts, startingContents, { mode: 0o600 });
   }
-  const pin = (keys = `${hostKey} root@demo-worker`) => spawnSync('bash', [
+  const save = (key = `${hostKey} root@demo-worker`) => spawnSync('bash', [
     '--norc', '-euo', 'pipefail', '-c', 'source "$1"; write_worker_known_hosts "$2" "$3"',
     '_', helperPath, hostName, sshDir,
-  ], { encoding: 'utf8', input: keys });
-  return { knownHosts, pin };
+  ], { encoding: 'utf8', input: key });
+  return { knownHosts, save };
 }
 
-test('write_worker_known_hosts creates a private file and pins the key by Tailscale hostname', t => {
-  const { knownHosts, pin } = runPin(t);
-  const result = pin();
+test('write_worker_known_hosts creates a private file and saves the key by Tailscale hostname', t => {
+  const { knownHosts, save } = setupKnownHosts(t);
+  const result = save();
   assert.equal(result.status, 0, result.stderr);
   assert.equal(statSync(knownHosts).mode & 0o777, 0o600);
   const matches = execFileSync('ssh-keygen', ['-F', hostName, '-f', knownHosts], { encoding: 'utf8' });
@@ -141,34 +154,40 @@ test('write_worker_known_hosts creates a private file and pins the key by Tailsc
 
 test('write_worker_known_hosts preserves other hosts and does not add duplicate keys', t => {
   const unrelated = `other-worker.tailnet.ts.net ${oldKey}`;
-  const { knownHosts, pin } = runPin(t, unrelated);
-  const first = pin();
+  const { knownHosts, save } = setupKnownHosts(t, unrelated);
+  const first = save();
   assert.equal(first.status, 0, first.stderr);
   const after = readFileSync(knownHosts, 'utf8');
   assert.equal(after, `${unrelated}\n${hostName} ${hostKey}\n`);
-  const second = pin();
+  const second = save();
   assert.equal(second.status, 0, second.stderr);
   assert.equal(readFileSync(knownHosts, 'utf8'), after);
 });
 
-test('write_worker_known_hosts adds missing keys when an existing key matches', t => {
-  const saved = `${hostName} ${hostKey}\n`;
-  const { knownHosts, pin } = runPin(t, saved);
-  const fixture = join(knownHosts, '..', 'test-ecdsa-key');
-  execFileSync('ssh-keygen', ['-q', '-t', 'ecdsa', '-N', '', '-f', fixture]);
-  const extraPublicKey = readFileSync(`${fixture}.pub`, 'utf8');
-  const extraKey = extraPublicKey.split(' ').slice(0, 2).join(' ');
-  const result = pin(`${hostKey}\n${extraPublicKey}`);
+test('write_worker_known_hosts accepts a matching hybrid key alongside a legacy entry', t => {
+  const saved = `${hostName} ${legacyKey}\n${hostName} ${hostKey}\n`;
+  const { knownHosts, save } = setupKnownHosts(t, saved);
+  const result = save();
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(readFileSync(knownHosts, 'utf8'), `${saved}${hostName} ${extraKey}\n`);
+  assert.equal(readFileSync(knownHosts, 'utf8'), saved);
+});
+
+test('write_worker_known_hosts rejects a legacy entry alone or a conflicting hybrid key', t => {
+  for (const saved of [`${hostName} ${legacyKey}\n`, `${hostName} ${hostKey}\n${hostName} ${oldKey}\n`]) {
+    const { knownHosts, save } = setupKnownHosts(t, saved);
+    const result = save();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /SSH host key mismatch/);
+    assert.equal(readFileSync(knownHosts, 'utf8'), saved);
+  }
 });
 
 test('write_worker_known_hosts rejects a changed key, including when the hostname is hashed', t => {
-  const { knownHosts, pin } = runPin(t, `${hostName} ${oldKey}\n`);
+  const { knownHosts, save } = setupKnownHosts(t, `${hostName} ${oldKey}\n`);
   execFileSync('ssh-keygen', ['-H', '-f', knownHosts], { stdio: 'pipe' });
   const before = readFileSync(knownHosts, 'utf8');
   assert.match(before, /^\|1\|/);
-  const result = pin();
+  const result = save();
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /SSH host key mismatch for demo-worker\.tailnet\.ts\.net/);
   assert.equal(readFileSync(knownHosts, 'utf8'), before);
@@ -176,19 +195,19 @@ test('write_worker_known_hosts rejects a changed key, including when the hostnam
 
 test('write_worker_known_hosts rejects a revoked worker key', t => {
   const revoked = `@revoked ${hostName} ${hostKey} revoked by admin\n`;
-  const { knownHosts, pin } = runPin(t, revoked);
-  const result = pin();
+  const { knownHosts, save } = setupKnownHosts(t, revoked);
+  const result = save();
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /SSH host key for demo-worker\.tailnet\.ts\.net is revoked/);
   assert.equal(readFileSync(knownHosts, 'utf8'), revoked);
 });
 
 test('write_worker_known_hosts does not write missing or invalid keys', t => {
-  const { knownHosts, pin } = runPin(t);
-  for (const input of ['', 'ssh-ed25519 AAAA', `${hostKey}\ninvalid data`]) {
-    const result = pin(input);
+  const { knownHosts, save } = setupKnownHosts(t);
+  for (const input of ['', legacyKey, 'ssh-mldsa44-ed25519 AAAA', `${hostKey}\n${oldKey}`, `${hostKey}\ninvalid data`]) {
+    const result = save(input);
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /no SSH host keys|invalid SSH host key/);
+    assert.match(result.stderr, /no SSH host key|invalid SSH host key|expected only one SSH host key/);
     assert.equal(existsSync(knownHosts), false);
   }
 });

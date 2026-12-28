@@ -60,7 +60,7 @@ Options:
   --no-ai-memory                    skip ai-memory client token setup (still create project marker)
   --no-codesync                     skip pCloud sync setup (still prepare codesync/)
   --no-cert-cache                   skip restoring and backing up /var/lib/tailscale/certs on the hub
-  --no-ssh-config                   skip writing the workstation SSH alias and known_hosts entries
+  --no-ssh-config                   skip writing the workstation SSH alias and known_hosts entry
   --no-vscode-trust                 skip adding /<project> and /<project>.worktrees to VS Code Workspace Trust
   --open-ade                        open the T3 Desktop pairing dialog via t3code://pair
   --open-ide                        open /<project> in VS Code over Remote - SSH
@@ -497,14 +497,14 @@ create_worker_t3_pairing_link
 
 worker_ssh_config_file=""
 if [[ "$write_ssh_config" == true ]]; then
-  # step 9.b: read only public keys via Incus so the first connection to the worker does not need to trust a network scan.
-  if ! worker_host_keys="$(ssh_hub "incus exec '${container_name}' -- sh -c 'cat /etc/ssh/ssh_host_*_key.pub'")"; then
-    printf 'failed to read public SSH host keys from %s via %s\n' "$container_name" "$hub_host" >&2
+  # step 9.b: read the public host key via incus so the first connection does not depend on a network scan
+  if ! worker_host_key="$(ssh_hub "incus exec '${container_name}' -- cat /etc/ssh/ssh_host_mldsa44_ed25519_key.pub")"; then
+    printf 'failed to read the public SSH host key from %s via %s\n' "$container_name" "$hub_host" >&2
     exit 1
   fi
 
-  # check each public host key with ssh-keygen before saving it in ~/.ssh/known_hosts on the workstation
-  write_worker_known_hosts "$tailscale_fqdn" <<< "$worker_host_keys"
+  # check the public host key with ssh-keygen before saving it in ~/.ssh/known_hosts on the workstation
+  write_worker_known_hosts "$tailscale_fqdn" <<< "$worker_host_key"
 
   # step 9.c: write the SSH alias so the worker can be reached by name from the terminal and VS Code
   worker_ssh_config_file="$(write_worker_ssh_config "$container_name" "$tailscale_fqdn")"

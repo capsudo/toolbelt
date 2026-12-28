@@ -82,6 +82,8 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(nixos, /dir = "worker\/nix";/);
   assert.match(nixos, /services\.tailscale = \{/);
   assert.match(nixos, /services\.openssh = \{/);
+  assert.match(nixos, /HostKeyAlgorithms = "ssh-mldsa44-ed25519";/);
+  assert.match(nixos, /hostKeys = \[\s*\{\s*type = "mldsa44-ed25519";\s*path = "\/etc\/ssh\/ssh_host_mldsa44_ed25519_key";\s*\}\s*\];/);
   assert.match(nixos, /programs\.nix-ld\.enable = true;/);
   assert.match(nixos, /systemd\.services\.toolbelt-pending-update = \{/);
   assert.match(nixos, /ConditionPathExists = "\/var\/lib\/toolbelt\/pending-update";/);
