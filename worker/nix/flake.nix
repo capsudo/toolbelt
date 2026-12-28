@@ -41,15 +41,15 @@
         }
       ];
 
-      mkWorkerSystem = extraModules: nixpkgs.lib.nixosSystem {
+      mkSystem = extraModules: nixpkgs.lib.nixosSystem {
         inherit system pkgs;
         modules = baseModules ++ extraModules;
       };
     in
     {
       nixosConfigurations = {
-        worker = mkWorkerSystem [ ];
-        worker-docker = mkWorkerSystem [ ./docker.nix ];
+        worker = mkSystem [ ];
+        worker-docker = mkSystem [ ./docker.nix ];
       };
     };
 }

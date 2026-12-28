@@ -15,7 +15,7 @@ function runWrite(hostAlias, hostName, sshDir) {
     '-euo',
     'pipefail',
     '-c',
-    'source "$1"; write_worker_ssh_config "$2" "$3" "$4"',
+    'source "$1"; write_ssh_alias "$2" "$3" "$4"',
     '_',
     helperPath,
     hostAlias,
@@ -24,7 +24,7 @@ function runWrite(hostAlias, hostName, sshDir) {
   ], { encoding: 'utf8' });
 }
 
-test('write_worker_ssh_config creates config.d entry and ~/.ssh/config Include when absent', t => {
+test('write_ssh_alias creates config.d entry and ~/.ssh/config Include when absent', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-ssh-cfg-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const sshDir = join(temp, '.ssh');
@@ -43,7 +43,7 @@ test('write_worker_ssh_config creates config.d entry and ~/.ssh/config Include w
   assert.equal(readFileSync(join(sshDir, 'config'), 'utf8'), 'Include config.d/*.conf\n');
 });
 
-test('write_worker_ssh_config prepends Include once on writable config and updates existing worker entry', t => {
+test('write_ssh_alias prepends Include once on writable config and updates existing worker entry', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-ssh-cfg-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const sshDir = join(temp, '.ssh');
@@ -70,7 +70,7 @@ test('write_worker_ssh_config prepends Include once on writable config and updat
   );
 });
 
-test('write_worker_ssh_config handles read-only symlinked ~/.ssh/config (Home Manager) cleanly', t => {
+test('write_ssh_alias handles read-only symlinked ~/.ssh/config (Home Manager) cleanly', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-ssh-cfg-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const sshDir = join(temp, '.ssh');
@@ -101,7 +101,7 @@ test('write_worker_ssh_config handles read-only symlinked ~/.ssh/config (Home Ma
   assert.equal(withInclude.stderr, '');
 });
 
-test('write_worker_ssh_config rejects invalid aliases or hostnames', t => {
+test('write_ssh_alias rejects invalid aliases or hostnames', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-ssh-cfg-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const sshDir = join(temp, '.ssh');
@@ -137,13 +137,13 @@ function setupKnownHosts(t, startingContents) {
     writeFileSync(knownHosts, startingContents, { mode: 0o600 });
   }
   const save = (key = `${hostKey} root@demo-worker`) => spawnSync('bash', [
-    '--norc', '-euo', 'pipefail', '-c', 'source "$1"; write_worker_known_hosts "$2" "$3"',
+    '--norc', '-euo', 'pipefail', '-c', 'source "$1"; write_known_hosts "$2" "$3"',
     '_', helperPath, hostName, sshDir,
   ], { encoding: 'utf8', input: key });
   return { knownHosts, save };
 }
 
-test('write_worker_known_hosts creates a private file and saves the key by Tailscale hostname', t => {
+test('write_known_hosts creates a private file and saves the key by Tailscale hostname', t => {
   const { knownHosts, save } = setupKnownHosts(t);
   const result = save();
   assert.equal(result.status, 0, result.stderr);
@@ -152,7 +152,7 @@ test('write_worker_known_hosts creates a private file and saves the key by Tails
   assert.ok(matches.split('\n').includes(`${hostName} ${hostKey}`));
 });
 
-test('write_worker_known_hosts preserves other hosts and does not add duplicate keys', t => {
+test('write_known_hosts preserves other hosts and does not add duplicate keys', t => {
   const unrelated = `other-worker.tailnet.ts.net ${oldKey}`;
   const { knownHosts, save } = setupKnownHosts(t, unrelated);
   const first = save();
@@ -164,7 +164,7 @@ test('write_worker_known_hosts preserves other hosts and does not add duplicate 
   assert.equal(readFileSync(knownHosts, 'utf8'), after);
 });
 
-test('write_worker_known_hosts accepts a matching hybrid key alongside a legacy entry', t => {
+test('write_known_hosts accepts a matching hybrid key alongside a legacy entry', t => {
   const saved = `${hostName} ${legacyKey}\n${hostName} ${hostKey}\n`;
   const { knownHosts, save } = setupKnownHosts(t, saved);
   const result = save();
@@ -172,7 +172,7 @@ test('write_worker_known_hosts accepts a matching hybrid key alongside a legacy 
   assert.equal(readFileSync(knownHosts, 'utf8'), saved);
 });
 
-test('write_worker_known_hosts rejects a legacy entry alone or a conflicting hybrid key', t => {
+test('write_known_hosts rejects a legacy entry alone or a conflicting hybrid key', t => {
   for (const saved of [`${hostName} ${legacyKey}\n`, `${hostName} ${hostKey}\n${hostName} ${oldKey}\n`]) {
     const { knownHosts, save } = setupKnownHosts(t, saved);
     const result = save();
@@ -182,7 +182,7 @@ test('write_worker_known_hosts rejects a legacy entry alone or a conflicting hyb
   }
 });
 
-test('write_worker_known_hosts rejects a changed key, including when the hostname is hashed', t => {
+test('write_known_hosts rejects a changed key, including when the hostname is hashed', t => {
   const { knownHosts, save } = setupKnownHosts(t, `${hostName} ${oldKey}\n`);
   execFileSync('ssh-keygen', ['-H', '-f', knownHosts], { stdio: 'pipe' });
   const before = readFileSync(knownHosts, 'utf8');
@@ -193,7 +193,7 @@ test('write_worker_known_hosts rejects a changed key, including when the hostnam
   assert.equal(readFileSync(knownHosts, 'utf8'), before);
 });
 
-test('write_worker_known_hosts rejects a revoked worker key', t => {
+test('write_known_hosts rejects a revoked worker key', t => {
   const revoked = `@revoked ${hostName} ${hostKey} revoked by admin\n`;
   const { knownHosts, save } = setupKnownHosts(t, revoked);
   const result = save();
@@ -202,7 +202,7 @@ test('write_worker_known_hosts rejects a revoked worker key', t => {
   assert.equal(readFileSync(knownHosts, 'utf8'), revoked);
 });
 
-test('write_worker_known_hosts does not write missing or invalid keys', t => {
+test('write_known_hosts does not write missing or invalid keys', t => {
   const { knownHosts, save } = setupKnownHosts(t);
   for (const input of ['', legacyKey, 'ssh-mldsa44-ed25519 AAAA', `${hostKey}\n${oldKey}`, `${hostKey}\ninvalid data`]) {
     const result = save(input);

@@ -43,7 +43,7 @@ function runTrustHelper(hostAlias, projectDir, worktreesDir, stateDb, envOverrid
     '-euo',
     'pipefail',
     '-c',
-    'source "$1"; write_worker_vscode_trust "$2" "$3" "$4" "$5"',
+    'source "$1"; add_vscode_trusted_folders "$2" "$3" "$4" "$5"',
     '_',
     helperPath,
     hostAlias,
@@ -62,7 +62,7 @@ function writeExecutable(filePath, content) {
   chmodSync(filePath, 0o755);
 }
 
-test('write_worker_vscode_trust inserts project and worktrees URIs into fresh state.vscdb idempotently', t => {
+test('add_vscode_trusted_folders inserts project and worktrees URIs into fresh state.vscdb idempotently', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-vscode-trust-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const dbPath = join(temp, 'Code', 'User', 'globalStorage', 'state.vscdb');
@@ -103,7 +103,7 @@ test('write_worker_vscode_trust inserts project and worktrees URIs into fresh st
   assert.deepEqual(readTrustModel(dbPath), expected);
 });
 
-test('write_worker_vscode_trust preserves existing entries and upgrades untrusted entries', t => {
+test('add_vscode_trusted_folders preserves existing entries and upgrades untrusted entries', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-vscode-trust-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const dbPath = join(temp, 'state.vscdb');
@@ -135,7 +135,7 @@ test('write_worker_vscode_trust preserves existing entries and upgrades untruste
   assert.equal(model.uriTrustInfo[2].uri.path, '/demo.worktrees');
 });
 
-test('write_worker_vscode_trust node fallback updates state.vscdb when python3 is unavailable', t => {
+test('add_vscode_trusted_folders node fallback updates state.vscdb when python3 is unavailable', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-vscode-trust-node-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const dbPath = join(temp, 'state.vscdb');
@@ -158,7 +158,7 @@ test('write_worker_vscode_trust node fallback updates state.vscdb when python3 i
   assert.equal(model.uriTrustInfo[1].uri.path, '/demo.worktrees');
 });
 
-test('write_worker_vscode_trust warns without creating missing state.vscdb and rejects invalid arguments', t => {
+test('add_vscode_trusted_folders warns without creating missing state.vscdb and rejects invalid arguments', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-vscode-trust-missing-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const missingDb = join(temp, 'nonexistent', 'state.vscdb');

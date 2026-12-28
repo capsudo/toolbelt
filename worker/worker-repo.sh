@@ -1,5 +1,5 @@
 # Repository URL/slug resolution, project slug derivation, and remote clone/verification helpers sourced by provision-worker.sh.
-# Expects container_name, project_dir, repo_url, and ssh_hub_stdin to be defined when clone_or_verify_worker_repo is called.
+# Expects container_name, project_dir, repo_url, and ssh_hub_stdin to be defined when clone_or_verify_repo is called.
 
 resolve_repo_url() {
   local raw="$1"
@@ -65,7 +65,7 @@ derive_project_name_from_repo() {
 }
 
 # copy only the workstation commit identity, not credentials or other git settings
-sync_worker_git_identity() {
+sync_git_identity() {
   local key value
   local -a identity=()
   for key in user.name user.email; do
@@ -90,7 +90,7 @@ sync_worker_git_identity() {
 # clone --repo into /<project> on first run, or verify the existing checkout origin on reuse.
 # Note: the repository URL is piped over stdin so remote shell layers never interpret URL characters.
 # Note: prepare-key checks the workspace before returning a public key; clone runs after registration.
-clone_or_verify_worker_repo() {
+clone_or_verify_repo() {
   local mode="$1" key_repository
   key_repository="$(printf '%s' "$github_repository" | tr '[:upper:]' '[:lower:]')"
   printf '%s\n' "$mode" "$repo_url" "$key_repository" | ssh_hub_stdin "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- sh -eu -c '
@@ -207,17 +207,17 @@ clone_or_verify_worker_repo() {
 }
 
 # create `.ai-memory.toml`
-create_worker_memory_marker() {
+create_memory_marker() {
   ssh_hub_stdin "incus exec --user 1000 --group 100 --env PATH=/run/current-system/sw/bin:/bin --cwd '${project_dir}' '${container_name}' -- sh -eu -s -- '${project_name}'" \
     < "${script_directory}/../ai-memory/scripts/create-marker.sh"
 }
 
 # register only the public key using workstation gh so no github account token is copied into the worker.
-register_worker_deploy_key() {
+register_github_deploy_key() {
   local worker_public_key key_status key_id
   local ed25519_pattern='^(ssh-ed25519 [A-Za-z0-9+/]{68})([[:blank:]][^[:cntrl:]]*)?$'
 
-  if ! worker_public_key="$(clone_or_verify_worker_repo prepare-key)"; then
+  if ! worker_public_key="$(clone_or_verify_repo prepare-key)"; then
     printf 'cannot prepare a deploy key in %s\n' "$container_name" >&2
     return 1
   fi

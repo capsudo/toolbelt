@@ -110,7 +110,7 @@ ln -T "$tmp" "$file"
 '''
 
 
-def worker(container, script, data=b''):
+def run_in_container(container, script, data=b''):
     result = subprocess.run([
         'incus', 'exec', '-T', '--user', '1000', '--group', '100', '--env', 'HOME=/home/worker',
         container, '--', 'sh', '-eu', '-c', WORKER_SHELL + script,
@@ -119,7 +119,7 @@ def worker(container, script, data=b''):
 
 
 def ensure(admin, container, record):
-    digest = worker(container, PROBE)
+    digest = run_in_container(container, PROBE)
     rows = admin.request(CREDENTIALS)['credentials']
     active = [row for row in rows if row['label'] == container and row.get('revoked_at') is None]
     if record.exists():
@@ -146,7 +146,7 @@ def ensure(admin, container, record):
                     'preview': issued['credential'].get('preview'),
                     'sha256': hashlib.sha256(data).hexdigest(),
                 }, output)
-            worker(container, INSTALL, data)
+            run_in_container(container, INSTALL, data)
         except (OSError, subprocess.SubprocessError):
             print('could not install auth-token; revoking the new ai-memory key', file=sys.stderr)
             admin.revoke(key_id)
@@ -155,7 +155,7 @@ def ensure(admin, container, record):
         print(f'Installed ai-memory key for {container}')
 
 
-def revoke_worker_token(admin, record):
+def revoke_client_token(admin, record):
     if not record.exists():
         sys.exit('no hub credential record; check the worker token in ai-memory manually')
     saved = json.loads(record.read_text())
@@ -165,7 +165,7 @@ def revoke_worker_token(admin, record):
 
 
 # incus list also returns partial name matches, so check the exact name before revoking anything
-def worker_instance(container, expected_uuid=None):
+def get_verified_instance(container, expected_uuid=None):
     result = subprocess.run(['incus', 'list', container, '--format', 'json'], check=True, capture_output=True, timeout=30)
     matches = [row for row in json.loads(result.stdout) if row['name'] == container]
     if len(matches) != 1 or matches[0]['type'] != 'container' or 'worker' not in matches[0]['profiles']:
@@ -209,10 +209,10 @@ exec ssh-keygen -y -P "" -f "$key"
 
 def inspect_deploy_key(container, instance_id):
     try:
-        result = worker(container, DEPLOY_KEY)
+        result = run_in_container(container, DEPLOY_KEY)
     except subprocess.SubprocessError:
         sys.exit('cannot inspect the deploy key; check that the worker is running and has a single managed key')
-    worker_instance(container, instance_id)
+    get_verified_instance(container, instance_id)
     if result == b'none':
         print(instance_id, 'none')
     else:
@@ -225,7 +225,7 @@ def inspect_deploy_key(container, instance_id):
 
 # check the credential record before github cleanup and again before deletion
 def verify_deletion_target(container, record, revoke_token, expected_uuid):
-    instance = worker_instance(container, expected_uuid)
+    instance = get_verified_instance(container, expected_uuid)
     if revoke_token and not record.exists():
         sys.exit('no hub credential record; check the worker token in ai-memory manually')
     if not revoke_token and (record.exists() or record.is_symlink()):
@@ -233,25 +233,25 @@ def verify_deletion_target(container, record, revoke_token, expected_uuid):
     if revoke_token and instance['config'].get('user.toolbelt.data'):
         if instance['status'] != 'Running':
             sys.exit(f'start {container} to verify and remove its ai-memory token from the data volume')
-        digest = worker(container, PROBE)
+        digest = run_in_container(container, PROBE)
         if digest not in (b'missing', json.loads(record.read_text())['sha256'].encode()):
             sys.exit('worker token does not match the hub record; check before deletion')
     return instance
 
 
 # keep the credential lock until deletion finishes so provisioning cannot issue another token in between
-def delete_worker(container, instance, record, revoke_token):
+def delete_container(container, instance, record, revoke_token):
     instance_id = instance['config']['volatile.uuid']
     volume = instance['config'].get('user.toolbelt.data')
     if revoke_token:
-        digest = revoke_worker_token(Admin(), record)
+        digest = revoke_client_token(Admin(), record)
         print(f'Revoked ai-memory client token for {container}', flush=True)
 
-    worker_instance(container, instance_id)
+    get_verified_instance(container, instance_id)
     if volume:
         # a revoked token left in the saved home would block token issuance on recreation
         if revoke_token:
-            worker(container, PROBE + '''
+            run_in_container(container, PROBE + '''
 if [ -f "$file" ]; then
     read -r expected
     test "${digest%% *}" = "$expected"
@@ -262,7 +262,7 @@ fi
         # let T3 and codesync shut down before detaching the volume
         if instance['status'] != 'Stopped':
             subprocess.run(['incus', 'stop', container], check=True)
-        worker_instance(container, instance_id)
+        get_verified_instance(container, instance_id)
         subprocess.run(['incus', 'delete', container], check=True)
         print(f'Kept default/{volume}')
     else:
@@ -290,7 +290,7 @@ def main():
         if action == 'ensure':
             ensure(Admin(), container, record)
         elif action == 'revoke':
-            revoke_worker_token(Admin(), record)
+            revoke_client_token(Admin(), record)
             print(f'Revoked ai-memory client token for {container}')
         elif action in ('inspect', 'inspect-without-token', 'delete', 'delete-without-token'):
             revoke_token = not action.endswith('-without-token')
@@ -298,7 +298,7 @@ def main():
             if action.startswith('inspect'):
                 inspect_deploy_key(container, instance['config']['volatile.uuid'])
             else:
-                delete_worker(container, instance, record, revoke_token)
+                delete_container(container, instance, record, revoke_token)
         else:
             sys.exit('unknown worker action')
 

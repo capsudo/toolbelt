@@ -70,8 +70,8 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(flake, /home-manager\.nixosModules\.home-manager/);
   assert.match(flake, /\.\/nixos\.nix/);
   assert.match(flake, /users\.worker = import \.\/hm\.nix;/);
-  assert.match(flake, /worker = mkWorkerSystem \[ \];/);
-  assert.match(flake, /worker-docker = mkWorkerSystem \[ \.\/docker\.nix \];/);
+  assert.match(flake, /worker = mkSystem \[ \];/);
+  assert.match(flake, /worker-docker = mkSystem \[ \.\/docker\.nix \];/);
 
   assert.match(nixos, /hostName = "";/);
   assert.match(nixos, /https:\/\/cache\.numtide\.com/);
@@ -249,14 +249,14 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(provisionScript, /worker-tailscale\.sh/);
   assert.match(provisionScript, /worker-t3\.sh/);
   assert.match(provisionScript, /worker-vscode-trust\.sh/);
-  assert.match(provisionScript, /write_worker_vscode_trust/);
+  assert.match(provisionScript, /add_vscode_trusted_folders/);
   assert.match(provisionScript, /env -u ELECTRON_RUN_AS_NODE code --folder-uri "\$vscode_folder_uri"/);
   assert.match(provisionScript, /env -u ELECTRON_RUN_AS_NODE xdg-open "\$desktop_pair_url"/);
   assert.doesNotMatch(provisionScript, /xdg-open "\$pairing_url"/);
   assert.match(provisionScript, /worker-ssh-config\.sh/);
-  assert.match(provisionScript, /write_worker_ssh_config/);
-  assert.match(provisionScript, /restore_worker_tailscale_certs/);
-  assert.match(provisionScript, /backup_worker_tailscale_certs/);
+  assert.match(provisionScript, /write_ssh_alias/);
+  assert.match(provisionScript, /restore_tailscale_certs/);
+  assert.match(provisionScript, /backup_tailscale_certs/);
   assert.match(provisionScript, /ssh -n /);
   assert.doesNotMatch(provisionScript, /\/home\/worker\/workspace/);
 

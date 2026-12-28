@@ -2,7 +2,7 @@
 
 # add remote SSH folder paths as trusted in VS Code globalStorage/state.vscdb.
 # Note: VS Code loads state.vscdb into memory at startup, so changes take effect immediately when closed or after a restart.
-write_worker_vscode_trust() {
+add_vscode_trusted_folders() {
   local host_alias="$1"
   local project_dir="$2"
   local worktrees_dir="$3"

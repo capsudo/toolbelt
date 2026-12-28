@@ -113,7 +113,7 @@ refresh_antigravity_provider() {
 }
 
 # copy workstation provider tokens into the worker and refresh Antigravity models when synced.
-sync_worker_auth() {
+sync_provider_auth() {
   antigravity_token_synced=false
   sync_antigravity_auth
   sync_pi_auth
@@ -126,7 +126,7 @@ sync_worker_auth() {
 }
 
 # never forward the general workstation rclone config or credentials for other remotes
-check_worker_pcloud_config() {
+check_pcloud_config() {
   local pcloud_config="$1"
   if [[ ! -f "$pcloud_config" || ! -r "$pcloud_config" ]]; then
     printf 'missing or unreadable pCloud config: %s (or pass --no-codesync)\n' "$pcloud_config" >&2

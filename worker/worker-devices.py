@@ -81,7 +81,7 @@ class Hub:
                                 check=True, text=True, timeout=30)
         return result.stdout.strip()
 
-    def workers(self):
+    def list_instances(self):
         rows = json.loads(self.run('incus', 'list', '--format', 'json'))
         require(isinstance(rows, list), 'expected an incus container list')
         return rows
@@ -89,13 +89,13 @@ class Hub:
     def selected_workers(self, target):
         if target and not target.endswith('-worker'):
             target += '-worker'
-        rows = [row for row in self.workers() if row['name'].endswith('-worker') and 'worker' in row['profiles']
+        rows = [row for row in self.list_instances() if row['name'].endswith('-worker') and 'worker' in row['profiles']
                 and row['type'] == 'container' and (not target or row['name'] == target)]
         require(not target or len(rows) == 1, f'worker not found on hub: {target}')
         return rows
 
     def worker(self, name):
-        matches = [row for row in self.workers() if row['name'] == name]
+        matches = [row for row in self.list_instances() if row['name'] == name]
         require(len(matches) == 1 and matches[0]['type'] == 'container' and 'worker' in matches[0]['profiles'],
                 f'expected one container named {name} with the worker profile')
         return matches[0]
@@ -132,7 +132,7 @@ class Hub:
         return uuid, node, dns
 
 
-def verify_updated_worker(hub, api, row):
+def verify_connectivity_after_update(hub, api, row):
     name = row['name']
     if row['status'] != 'Running':
         # repair known nodes while the workstation is available; boot checks need no API credentials
@@ -172,7 +172,7 @@ def update(hub, args):
         require(original == {row['name']: row['config']['volatile.uuid'] for row in rows},
                 'worker selection or incus UUID changed during update; check the hub before retrying')
         for row in rows:
-            verify_updated_worker(hub, api, row)
+            verify_connectivity_after_update(hub, api, row)
 
 
 def main():
@@ -207,7 +207,7 @@ def main():
         api = Tailscale()
         if args.action == 'remove':
             require(args.confirm == args.name, 'expected explicit confirmation of the deleted worker')
-            require(not any(row['name'] == args.name for row in hub.workers()), 'container still present; check incus')
+            require(not any(row['name'] == args.name for row in hub.list_instances()), 'container still present; check incus')
             api.device(args.name, args.node)
             api.request('DELETE', f'/device/{args.node}')
             print(f'Removed tailscale device {args.node} for {args.name}')

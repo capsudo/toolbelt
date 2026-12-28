@@ -110,7 +110,7 @@ test('worker-tailscale.sh caches certs on the hub, restores them on recreate, an
   const harness = createCertHarness(t);
 
   // 1. first run: no hub cache yet; restore skips cleanly without restarting tailscaled.
-  const firstRestore = harness.runHelper('restore_worker_tailscale_certs');
+  const firstRestore = harness.runHelper('restore_tailscale_certs');
   assert.equal(firstRestore.status, 0, firstRestore.stderr);
   assert.equal(firstRestore.stderr, '');
   assert.deepEqual(harness.readEvents(), []);
@@ -122,7 +122,7 @@ test('worker-tailscale.sh caches certs on the hub, restores them on recreate, an
   writeFileSync(join(harness.containerCertsDir, 'demo-worker.tailnet.ts.net.key'), 'KEY-V1\n', { mode: 0o600 });
   writeFileSync(join(harness.containerCertsDir, 'acme-account.key.json'), '{"acct":"v1"}\n', { mode: 0o600 });
 
-  const firstBackup = harness.runHelper('backup_worker_tailscale_certs');
+  const firstBackup = harness.runHelper('backup_tailscale_certs');
   assert.equal(firstBackup.status, 0, firstBackup.stderr);
   assert.match(firstBackup.stderr, /Cached Tailscale HTTPS certs on mock-hub/);
 
@@ -139,7 +139,7 @@ test('worker-tailscale.sh caches certs on the hub, restores them on recreate, an
   rmSync(harness.containerCertsDir, { recursive: true, force: true });
   harness.clearEvents();
 
-  const recreatedRestore = harness.runHelper('restore_worker_tailscale_certs');
+  const recreatedRestore = harness.runHelper('restore_tailscale_certs');
   assert.equal(recreatedRestore.status, 0, recreatedRestore.stderr);
   assert.match(recreatedRestore.stderr, /Restored cached Tailscale HTTPS certs from mock-hub/);
   assert.equal(statSync(harness.containerCertsDir).mode & 0o777, 0o700);
@@ -155,13 +155,13 @@ test('worker-tailscale.sh caches certs on the hub, restores them on recreate, an
   writeFileSync(join(harness.containerCertsDir, 'demo-worker.tailnet.ts.net.key'), 'KEY-V2\n', { mode: 0o600 });
   harness.clearEvents();
 
-  const liveRestore = harness.runHelper('restore_worker_tailscale_certs');
+  const liveRestore = harness.runHelper('restore_tailscale_certs');
   assert.equal(liveRestore.status, 0, liveRestore.stderr);
   assert.equal(liveRestore.stderr, '');
   assert.deepEqual(harness.readEvents(), []);
   assert.equal(readFileSync(join(harness.containerCertsDir, 'demo-worker.tailnet.ts.net.crt'), 'utf8'), 'CERT-V2\n');
 
-  const refreshedBackup = harness.runHelper('backup_worker_tailscale_certs');
+  const refreshedBackup = harness.runHelper('backup_tailscale_certs');
   assert.equal(refreshedBackup.status, 0, refreshedBackup.stderr);
   assert.equal(readFileSync(join(harness.hubCacheDir, 'demo-worker.tailnet.ts.net.crt'), 'utf8'), 'CERT-V2\n');
   assert.equal(readFileSync(join(harness.hubCacheDir, 'demo-worker.tailnet.ts.net.key'), 'utf8'), 'KEY-V2\n');
@@ -174,7 +174,7 @@ test('worker-tailscale.sh ignores incomplete cert pairs and warns without failin
   // incomplete cache (cert without key) is skipped rather than restoring broken state.
   mkdirSync(harness.hubCacheDir, { recursive: true, mode: 0o700 });
   writeFileSync(join(harness.hubCacheDir, 'demo-worker.tailnet.ts.net.crt'), 'ONLY-CERT\n', { mode: 0o600 });
-  const incompleteRestore = harness.runHelper('restore_worker_tailscale_certs');
+  const incompleteRestore = harness.runHelper('restore_tailscale_certs');
   assert.equal(incompleteRestore.status, 0, incompleteRestore.stderr);
   assert.equal(incompleteRestore.stderr, '');
   assert.equal(existsSync(harness.containerCertsDir), false);
@@ -191,8 +191,8 @@ test('worker-tailscale.sh ignores incomplete cert pairs and warns without failin
         hub_host="mock-hub"
         ssh_hub() { return 1; }
         source ${JSON.stringify(helperPath)}
-        restore_worker_tailscale_certs
-        backup_worker_tailscale_certs
+        restore_tailscale_certs
+        backup_tailscale_certs
       `,
     ],
     { encoding: 'utf8' },

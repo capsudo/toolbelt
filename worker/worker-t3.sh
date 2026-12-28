@@ -14,7 +14,7 @@ wait_for_t3_server() {
 }
 
 # configure T3 label, project/worktrees directories, worktreesDirectory setting, and reset or restart t3-server when needed.
-configure_worker_t3() {
+configure_t3() {
   local label_changed=""
   local worktrees_changed=""
 
@@ -83,7 +83,7 @@ configure_worker_t3() {
 }
 
 # register /<project> as a T3 project named after the project slug when missing.
-register_worker_t3_project() {
+register_t3_project() {
   local project_add_output=""
 
   if ! project_add_output="$(ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- \
@@ -100,7 +100,7 @@ register_worker_t3_project() {
 
 # mint a short-lived one-time pairing link bound to the container Tailscale HTTPS URL.
 # Note: sets global `pairing_url` and `desktop_pair_url` for output and optional T3 Desktop launch.
-create_worker_t3_pairing_link() {
+create_t3_pairing_link() {
   local pairing_json=""
   local encoded_pairing_url=""
 

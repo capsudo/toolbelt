@@ -3,7 +3,7 @@
 
 # restore cached /var/lib/tailscale/certs from the hub into a container that has no cert pair yet, then restart tailscaled.
 # Note: private keys stay on the hub and inside the container; nothing is transferred through the workstation.
-restore_worker_tailscale_certs() {
+restore_tailscale_certs() {
   local restored=""
 
   if ! restored="$(ssh_hub "set -euo pipefail
@@ -54,7 +54,7 @@ restore_worker_tailscale_certs() {
 
 # copy /var/lib/tailscale/certs from the container into a private hub cache directory so container recreations reuse the certificate.
 # Note: writes to a temporary directory and swaps it in place so an interrupted copy cannot corrupt an existing cache.
-backup_worker_tailscale_certs() {
+backup_tailscale_certs() {
   local backed_up=""
 
   if ! backed_up="$(ssh_hub "set -euo pipefail
@@ -124,7 +124,7 @@ backup_worker_tailscale_certs() {
 
 # enroll tailscale over stdin when the container is not already connected to the tailnet, then wait for its MagicDNS FQDN.
 # Note: sets global `tailscale_fqdn` for later HTTPS, pairing, and workstation SSH steps.
-connect_worker_tailscale() {
+connect_tailscale() {
   local tailscale_state=""
   local authkey_value=""
 
@@ -174,13 +174,13 @@ connect_worker_tailscale() {
 }
 
 # expose the loopback T3 server over Tailscale HTTPS on port 443.
-enable_worker_tailscale_serve() {
+enable_tailscale_serve() {
   ssh_hub "incus exec '${container_name}' -- /run/current-system/sw/bin/tailscale serve --bg --https=443 http://127.0.0.1:3773" >/dev/null
 }
 
 # warm up Tailscale MagicDNS, WireGuard, and on-demand HTTPS certificate provisioning before opening T3 Desktop.
 # Note: first-time Let's Encrypt cert issuance can exceed T3 Desktop's 10s pairing timeout.
-wait_for_worker_https() {
+wait_for_t3_https() {
   local https_ready=false
   local https_attempts=12
   local attempt=""

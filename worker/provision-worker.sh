@@ -361,7 +361,7 @@ fi
 # shellcheck source=worker/sync-worker-auth.sh
 source "${script_directory}/sync-worker-auth.sh"
 if [[ "$setup_codesync" == true ]]; then
-  check_worker_pcloud_config "$pcloud_config"
+  check_pcloud_config "$pcloud_config"
 fi
 
 if ! command -v python3 >/dev/null; then
@@ -404,7 +404,7 @@ print_provision_step() {
 # step 1/9: sync incus profiles on the hub.
 print_provision_step "Sync Incus profiles on ${hub_host}"
 if [[ "$sync_profiles" == true ]]; then
-  sync_worker_profiles
+  sync_profiles_on_hub
 else
   printf '  Skipped (--no-sync-profiles)\n' >&2
 fi
@@ -412,32 +412,32 @@ fi
 # step 2/9: create or start the worker container and apply resource limits
 # 3 SSH key pairs (RSA, Ed25519 and ML-DSA-44 + Ed25519) are generated (on worker) on first boot
 print_provision_step "Create or start ${container_name}"
-ensure_worker_container
+ensure_container
 
 # step 3/9: wait for container networking/systemd and authorize workstation SSH keys
 print_provision_step 'Wait for worker networking and set up SSH access'
-wait_for_worker_networking
+wait_for_networking
 # copy workstation public key from workstation => worker (so workstation can connect to it)
-authorize_worker_ssh_keys
+authorize_ssh_keys
 
 # step 4/9: restore cached certs (if enabled), enroll tailscale, and wait for its MagicDNS FQDN.
 print_provision_step 'Connect the worker to Tailscale'
 if [[ "$cache_tailscale_certs" == true ]]; then
-  restore_worker_tailscale_certs
+  restore_tailscale_certs
 fi
-connect_worker_tailscale
+connect_tailscale
 python3 -I "$script_directory/worker-devices.py" verify "$container_name" \
   --host "$hub_host" --ssh-config "$ssh_config" --dns "$tailscale_fqdn"
 
 # step 5/9: configure T3 server, project/worktrees directories, and expose T3 over tailscale HTTPS.
 print_provision_step 'Configure the T3 server and project directories'
-configure_worker_t3
-enable_worker_tailscale_serve
+configure_t3
+enable_tailscale_serve
 
 # step 6/9: sync workstation provider credentials into the worker.
 print_provision_step 'Sync provider credentials from the workstation'
 if [[ "$sync_harness_auth" == true ]]; then
-  sync_worker_auth
+  sync_provider_auth
 else
   printf '  Skipped (--no-harness-auth-sync)\n' >&2
 fi
@@ -446,16 +446,16 @@ fi
 print_provision_step 'Prepare the repository and register the T3 project'
 
 # step 7.a: copy the workstation git identity even without --repo
-sync_worker_git_identity
+sync_git_identity
 
 if [[ -n "$repo_url" ]]; then
   # step 7.b: register the github deploy key before cloning a private repository
   if [[ -n "$github_repository" ]]; then
-    register_worker_deploy_key
+    register_github_deploy_key
   fi
 
   # step 7.c: clone the repository or verify the existing origin before using the project directory
-  clone_or_verify_worker_repo clone
+  clone_or_verify_repo clone
 else
   printf '  Repository setup skipped (no --repo)\n' >&2
 fi
@@ -479,10 +479,10 @@ if [[ "$setup_ai_memory_token" == true ]]; then
 fi
 
 # step 7.e: register the project in T3 before creating the ai-memory marker
-register_worker_t3_project
+register_t3_project
 
 # step 7.f: create the ai-memory marker even when credential sync is disabled
-create_worker_memory_marker
+create_memory_marker
 
 # step 7.g: keep codesync setup independent of the coding agent and T3 session
 codesync_command="incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- /run/current-system/sw/bin/worker-codesync"
@@ -495,16 +495,16 @@ fi
 
 # step 8/9: warm up T3 HTTPS endpoint and back up /var/lib/tailscale/certs to the hub.
 print_provision_step "Wait for T3 HTTPS at https://${tailscale_fqdn}"
-wait_for_worker_https
+wait_for_t3_https
 if [[ "$cache_tailscale_certs" == true ]]; then
-  backup_worker_tailscale_certs
+  backup_tailscale_certs
 fi
 
 # step 9/9: configure workstation access to the worker.
 print_provision_step 'Create the T3 pairing link and configure workstation access'
 
 # step 9.a: create a one-time T3 pairing link on the worker (valid for 15 minutes)
-create_worker_t3_pairing_link
+create_t3_pairing_link
 
 worker_ssh_config_file=""
 if [[ "$write_ssh_config" == true ]]; then
@@ -515,16 +515,16 @@ if [[ "$write_ssh_config" == true ]]; then
   fi
 
   # check the public host key with ssh-keygen before saving it in ~/.ssh/known_hosts on the workstation
-  write_worker_known_hosts "$tailscale_fqdn" <<< "$worker_host_key"
+  write_known_hosts "$tailscale_fqdn" <<< "$worker_host_key"
 
   # step 9.c: write the SSH alias so the worker can be reached by name from the terminal and VS Code
-  worker_ssh_config_file="$(write_worker_ssh_config "$container_name" "$tailscale_fqdn")"
+  worker_ssh_config_file="$(write_ssh_alias "$container_name" "$tailscale_fqdn")"
 fi
 
 # step 9.d: try to add the remote project and worktrees directories to VS Code Workspace Trust
 worker_vscode_trust_db=""
 if [[ "$write_vscode_trust" == true ]]; then
-  if ! worker_vscode_trust_db="$(write_worker_vscode_trust "$container_name" "$project_dir" "$worktrees_dir")"; then
+  if ! worker_vscode_trust_db="$(add_vscode_trusted_folders "$container_name" "$project_dir" "$worktrees_dir")"; then
     printf 'warning: failed to update VS Code Workspace Trust for %s\n' "$container_name" >&2
     worker_vscode_trust_db=""
   fi

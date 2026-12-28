@@ -20,7 +20,7 @@ sync_profile() {
 }
 
 # sync the base worker profile and optional docker add-on profile onto the hub.
-sync_worker_profiles() {
+sync_profiles_on_hub() {
   sync_profile worker "${profiles_directory}/worker.json"
   if [[ "$enable_docker" == true ]]; then
     sync_profile worker-docker "${profiles_directory}/worker-docker.json"
@@ -28,7 +28,7 @@ sync_worker_profiles() {
 }
 
 # require a detached volume for launch, or the worker as its only user when resizing an attached volume
-ensure_worker_data_volume() {
+ensure_data_volume() {
   local attachment="${1:-}" volume_action
   volume_action="$(ssh_hub "incus query '/1.0/storage-pools/default/volumes/custom?recursion=1'" | jq -er \
     --arg name "$data_volume" --arg project "$project_name" --arg attachment "$attachment" '
@@ -51,7 +51,7 @@ ensure_worker_data_volume() {
 }
 
 # attach the disk at launch so T3 and codesync never start with a temporary home
-launch_worker_with_data() {
+launch_container_with_data() {
   local fingerprint
   # require a template with worker-data.service so the checkout is mounted before codesync starts
   if ! fingerprint="$(ssh_hub 'incus image list --format json' | jq -er --arg image "$image_alias" '
@@ -61,7 +61,7 @@ launch_worker_with_data() {
     exit 1
   fi
 
-  ensure_worker_data_volume
+  ensure_data_volume
   # custom disks are required and independent (dependent=false) by default
   jq -n --arg volume "$data_volume" '{
     config: { "user.toolbelt.data": $volume },
@@ -70,7 +70,7 @@ launch_worker_with_data() {
 }
 
 # create the container from the published template image or start an existing one, then apply quota overrides.
-ensure_worker_container() {
+ensure_container() {
   local instance status
   instance="$(ssh_hub "incus list '${container_name}' --format json" | jq -ec --arg name "$container_name" '
     map(select(.name == $name)) |
@@ -79,7 +79,7 @@ ensure_worker_container() {
     else error("expected a worker container named \($name)") end')"
 
   if [[ "$instance" == '{}' ]]; then
-    launch_worker_with_data
+    launch_container_with_data
   else
     # check the configured volume against the attached disk before starting the worker
     if jq -e '.config["user.toolbelt.data"] == null and .expanded_devices.data == null' <<< "$instance" >/dev/null; then
@@ -98,7 +98,7 @@ ensure_worker_container() {
     fi
 
     if [[ -n "$data_quota" ]]; then
-      ensure_worker_data_volume "/1.0/instances/${container_name}"
+      ensure_data_volume "/1.0/instances/${container_name}"
     fi
 
     status="$(jq -er .status <<< "$instance")"
@@ -122,7 +122,7 @@ ensure_worker_container() {
 }
 
 # wait for IPv4 networking and systemd inside the container before configuring SSH keys or enrolling tailscale.
-wait_for_worker_networking() {
+wait_for_networking() {
   ssh_hub "set -euo pipefail
     for _ in \$(seq 1 60); do
       ip4=\$(incus list '${container_name}' -c 4 --format csv | awk '{ print \$1 }')
@@ -158,7 +158,7 @@ wait_for_worker_networking() {
 }
 
 # authorize workstation SSH public key(s) for the worker account without duplicating entries.
-authorize_worker_ssh_keys() {
+authorize_ssh_keys() {
   # resolve workstation SSH public key(s) from the selected file, or fall back to ssh-add -L when using an SSH agent.
   local ssh_public_keys=""
   if [[ -n "$ssh_key_path" ]]; then

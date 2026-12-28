@@ -39,7 +39,7 @@ function provision({ instances = [], volumes = [], template = '1', dataQuota = '
     }
     ssh_hub() { (eval "$1") </dev/null; }
     ssh_hub_stdin() { (eval "$1"); }
-    ensure_worker_container
+    ensure_container
   `], { cwd: worker, encoding: 'utf8', env: { PATH: process.env.PATH, INSTANCES: JSON.stringify(instances),
     IMAGES: JSON.stringify([{ aliases: [{ name: 'worker-template-docker' }], fingerprint: 'image-id', properties: { 'toolbelt.data': template } }]),
     VOLUMES: JSON.stringify(volumes), DATA_QUOTA: dataQuota, FAIL: fail } });

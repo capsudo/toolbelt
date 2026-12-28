@@ -191,7 +191,7 @@ read_t3_settings_hash() {
 }
 
 # select the flake reference for a worker; returns worker-config#<target> when registered on default repo/ref, otherwise github:...
-resolve_worker_flake_ref() {
+resolve_flake_ref() {
   local container_name="$1"
   local flake_target="$2"
 
@@ -204,7 +204,7 @@ resolve_worker_flake_ref() {
 }
 
 # rebuild one running worker container and restart t3-server if managed T3 settings changed
-update_worker_container() {
+update_container() {
   local container_name="$1"
   local flake_target="$2"
   local before_hash=""
@@ -213,7 +213,7 @@ update_worker_container() {
 
   # 5a. record current managed T3 settings hash and resolve the flake reference
   before_hash="$(read_t3_settings_hash "$container_name")"
-  flake_ref="$(resolve_worker_flake_ref "$container_name" "$flake_target")"
+  flake_ref="$(resolve_flake_ref "$container_name" "$flake_target")"
 
   # 5b. run nixos-rebuild switch inside the container and clear any leftover pending-update marker
   printf 'updating worker %s (%s)...\n' "$container_name" "$flake_ref"
@@ -245,7 +245,7 @@ update_worker_container() {
 }
 
 # push /var/lib/toolbelt/pending-update into a stopped container so toolbelt-pending-update.service rebuilds it on next boot
-mark_stopped_worker_for_update() {
+mark_stopped_container_for_update() {
   local container_name="$1"
   local flake_target="$2"
   local flake_ref=""
@@ -302,10 +302,10 @@ if [[ "$update_config" == true ]]; then
   flagged_count=0
   while IFS=$'\t' read -r container_name container_status flake_target; do
     if [[ "$container_status" != "Running" ]]; then
-      mark_stopped_worker_for_update "$container_name" "$flake_target"
+      mark_stopped_container_for_update "$container_name" "$flake_target"
       flagged_count=$((flagged_count + 1))
     else
-      update_worker_container "$container_name" "$flake_target"
+      update_container "$container_name" "$flake_target"
       updated_count=$((updated_count + 1))
     fi
   done <<< "$workers_tsv"

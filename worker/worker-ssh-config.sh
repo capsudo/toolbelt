@@ -1,7 +1,7 @@
 # Workstation SSH helpers sourced by provision-worker.sh.
 
 # save the public host key read via the hub without replacing existing trust entries
-write_worker_known_hosts() {
+write_known_hosts() {
   local host_name="$1"
   local ssh_dir="${2:-${HOME}/.ssh}"
   local known_hosts="${ssh_dir}/known_hosts"
@@ -97,7 +97,7 @@ write_worker_known_hosts() {
 }
 
 # write ~/.ssh/config.d/<container>.conf so ssh and VS Code Remote-SSH can connect by worker name.
-write_worker_ssh_config() {
+write_ssh_alias() {
   local host_alias="$1"
   local host_name="$2"
   local ssh_dir="${3:-${HOME}/.ssh}"
