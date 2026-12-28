@@ -80,7 +80,12 @@ scripts/provision-worker.sh \
    - **7.e** If `/PROJECT/.ai-memory.toml` is missing, create it with workspace `default` and project `PROJECT`.
    - **7.f** Create `/PROJECT/codesync/`. Sync with `pcloud:codesync/PROJECT`<sup>[8]</sup>, verify both directions on first setup and start `worker-codesync.service`.
 8. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub<sup>[2]</sup>.
-9. Mint a one-time `T3` pairing link,  copy worker *host* public keys to workstation `known_hosts`, write `~/.ssh/config.d/PROJECT-worker.conf`<sup>[9]</sup>, add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust<sup>[10]</sup>, and print or open the links.
+9. Configure workstation access to the worker.
+   - **9.a** Create a one-time `T3` pairing link on the worker, valid for 15 minutes.
+   - **9.b** Read the public *host* keys from the worker via incus. On the workstation, check each key with `ssh-keygen` and save the keys in `~/.ssh/known_hosts`<sup>[9]</sup>.
+   - **9.c** Write the SSH alias `PROJECT-worker` to `~/.ssh/config.d/PROJECT-worker.conf` on the workstation<sup>[9]</sup>.
+   - **9.d** Try to add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust<sup>[10]</sup>.
+   - **9.e** Print connection details and pairing links. With `--open-ade`, try to open the pairing dialog in `T3` Desktop. With `--open-ide`, try to open `/PROJECT` in VS Code over SSH.
 
 [1] Skip profile sync with `--no-sync-profiles`.<br/>
 [2] Skip certificate restore (step 4) and backup (step 8) with `--no-cert-cache`.<br/>
@@ -90,8 +95,8 @@ scripts/provision-worker.sh \
 [6] With github deploy keys enabled, a matching `origin` is switched to SSH without recloning.<br/>
 [7] Skip the health check and token setup with `--no-ai-memory`.<br/>
 [8] With `--no-codesync`, only prepare folder in 7.f. Already configured codesync/ continues to sync.<br/>
-[9] Skip host key pinning and SSH alias setup with `--no-ssh-config`.<br/>
-[10] Skip VS Code Workspace Trust setup with `--no-vscode-trust`.
+[9] Skip steps 9.b and 9.c with `--no-ssh-config`.<br/>
+[10] Skip step 9.d with `--no-vscode-trust`.
 
 ### Attach a repository later
 

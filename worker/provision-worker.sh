@@ -488,22 +488,28 @@ if [[ "$cache_tailscale_certs" == true ]]; then
   backup_worker_tailscale_certs
 fi
 
-# step 9/9: mint T3 pairing link, update workstation SSH and VS Code trust, print summary, and open apps.
+# step 9/9: configure workstation access to the worker.
 print_provision_step 'Create the T3 pairing link and configure workstation access'
+
+# step 9.a: create a one-time T3 pairing link on the worker (valid for 15 minutes)
 create_worker_t3_pairing_link
 
 worker_ssh_config_file=""
 if [[ "$write_ssh_config" == true ]]; then
-  # read only public keys via Incus so the first connection to the worker does not need to trust a network scan.
+  # step 9.b: read only public keys via Incus so the first connection to the worker does not need to trust a network scan.
   if ! worker_host_keys="$(ssh_hub "incus exec '${container_name}' -- sh -c 'cat /etc/ssh/ssh_host_*_key.pub'")"; then
     printf 'failed to read public SSH host keys from %s via %s\n' "$container_name" "$hub_host" >&2
     exit 1
   fi
-  # copy worker public keys => workstation known hosts, so workstation can verify who it connects to
+
+  # check each public host key with ssh-keygen before saving it in ~/.ssh/known_hosts on the workstation
   write_worker_known_hosts "$tailscale_fqdn" <<< "$worker_host_keys"
+
+  # step 9.c: write the SSH alias so the worker can be reached by name from the terminal and VS Code
   worker_ssh_config_file="$(write_worker_ssh_config "$container_name" "$tailscale_fqdn")"
 fi
 
+# step 9.d: try to add the remote project and worktrees directories to VS Code Workspace Trust
 worker_vscode_trust_db=""
 if [[ "$write_vscode_trust" == true ]]; then
   if ! worker_vscode_trust_db="$(write_worker_vscode_trust "$container_name" "$project_dir" "$worktrees_dir")"; then
@@ -512,6 +518,7 @@ if [[ "$write_vscode_trust" == true ]]; then
   fi
 fi
 
+# step 9.e: print connection details, then try to open T3 Desktop (--open-ade) and VS Code (--open-ide) if requested
 printf 'container: %s\n' "$container_name"
 printf 'project_dir: %s\n' "$project_dir"
 printf 'worktrees_dir: %s\n' "$worktrees_dir"
