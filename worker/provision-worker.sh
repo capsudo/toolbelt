@@ -52,7 +52,8 @@ Options:
   --cpu <limit>                     override limits.cpu for this project container
   --memory <limit>                  override limits.memory (eg. 1792MiB)
   --disk <size>                     override root disk quota (eg. 25GiB)
-  --ssh-key <path>                  workstation SSH public key to authorize for worker
+  --workstation-ssh-user-key-path <path>
+                                    workstation SSH public key file to authorize on the worker
   --tailscale-authkey-file <path>   OAuth client secret or auth key file for tag:worker and tag:ai-memory-client (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
   --no-sync-profiles                skip updating incus profiles on the hub before launch
   --no-harness-auth-sync            skip pi, codex and Antigravity credential sync and provider refresh
@@ -121,8 +122,8 @@ while [[ $# -gt 0 ]]; do
       disk_size="$2"
       shift 2
       ;;
-    --ssh-key)
-      if [[ $# -lt 2 ]]; then printf 'missing value for --ssh-key\n' >&2; exit 1; fi
+    --workstation-ssh-user-key-path)
+      if [[ $# -lt 2 ]]; then printf 'missing value for --workstation-ssh-user-key-path\n' >&2; exit 1; fi
       ssh_key_path="$2"
       shift 2
       ;;

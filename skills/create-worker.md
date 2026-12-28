@@ -68,35 +68,36 @@ scripts/provision-worker.sh \
 1. Sync incus profiles (`profiles/worker.json`, plus `profiles/worker-docker.json` with `--docker`) to the hub<sup>[1]</sup>.
 2. Create or start `PROJECT-worker` from `worker-template` (or `worker-template-docker`); existing containers keep workspace and `T3` state.
   > worker *host* SSH key pairs are generated
-3. Wait for container networking and copy workstation SSH public key to worker (to authorize it) (`--ssh-key` to override).
-4. Restore any cached Tailscale HTTPS certificate from the hub<sup>[2]</sup>, enroll `tailscaled` with `tag:worker` and `tag:ai-memory-client`, and wait for the MagicDNS hostname. Verify the node ID, repair missing tags and record the ID with the incus UUID.
+3. Wait for container networking and copy the workstation SSH *user* public key<sup>[2]</sup> to the worker to authorize SSH login.
+4. Restore any cached Tailscale HTTPS certificate from the hub<sup>[3]</sup>, enroll `tailscaled` with `tag:worker` and `tag:ai-memory-client`, and wait for the MagicDNS hostname. Verify the node ID, repair missing tags and record the ID with the incus UUID.
 5. Create `/PROJECT` and `/PROJECT.worktrees`, configure `T3` worktrees, and expose `T3` over HTTPS via `tailscale serve`.
-6. Sync harness credentials (antigravity, pi, codex) from the workstation and refresh Antigravity providers<sup>[3]</sup>.
+6. Sync harness credentials (antigravity, pi, codex) from the workstation and refresh Antigravity providers<sup>[4]</sup>.
 7. Prepare the repository and register the `T3` project:
-   - **7.a** For github repos, generate or reuse an SSH key on the worker<sup>[4]</sup> and register it with write access from the workstation<sup>[5]</sup>.
-   - **7.b** With `--repo`, clone into `/PROJECT`, [attach a repository later](#attach-a-repository-later) or verify the existing origin<sup>[6]</sup>.
-   - **7.c** Check for HTTP 200 from `http://worker:49374/healthz` inside the worker, then create or reuse the ai-memory client token (API)<sup>[7]</sup> labeled `PROJECT-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
+   - **7.a** For github repos, generate or reuse an SSH key on the worker<sup>[5]</sup> and register it with write access from the workstation<sup>[6]</sup>.
+   - **7.b** With `--repo`, clone into `/PROJECT`, [attach a repository later](#attach-a-repository-later) or verify the existing origin<sup>[7]</sup>.
+   - **7.c** Check for HTTP 200 from `http://worker:49374/healthz` inside the worker, then create or reuse the ai-memory client token (API)<sup>[8]</sup> labeled `PROJECT-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
    - **7.d** Register `/PROJECT` in `T3`.
    - **7.e** If `/PROJECT/.ai-memory.toml` is missing, create it with workspace `default` and project `PROJECT`.
-   - **7.f** Create `/PROJECT/codesync/`. Sync with `pcloud:codesync/PROJECT`<sup>[8]</sup>, verify both directions on first setup and start `worker-codesync.service`.
-8. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub<sup>[2]</sup>.
+   - **7.f** Create `/PROJECT/codesync/`. Sync with `pcloud:codesync/PROJECT`<sup>[9]</sup>, verify both directions on first setup and start `worker-codesync.service`.
+8. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub<sup>[3]</sup>.
 9. Configure workstation access to the worker.
    - **9.a** Create a one-time `T3` pairing link on the worker, valid for 15 minutes.
-   - **9.b** Read the public *host* keys from the worker via incus. On the workstation, check each key with `ssh-keygen` and save the keys in `~/.ssh/known_hosts`<sup>[9]</sup>.
-   - **9.c** Write the SSH alias `PROJECT-worker` to `~/.ssh/config.d/PROJECT-worker.conf` on the workstation<sup>[9]</sup>.
-   - **9.d** Try to add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust<sup>[10]</sup>.
+   - **9.b** Read the public *host* keys from the worker via incus. On the workstation, check each key with `ssh-keygen` and save the keys in `~/.ssh/known_hosts`<sup>[10]</sup>.
+   - **9.c** Write the SSH alias `PROJECT-worker` to `~/.ssh/config.d/PROJECT-worker.conf` on the workstation<sup>[10]</sup>.
+   - **9.d** Try to add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust<sup>[11]</sup>.
    - **9.e** Print connection details and pairing links. With `--open-ade`, try to open the pairing dialog in `T3` Desktop. With `--open-ide`, try to open `/PROJECT` in VS Code over SSH.
 
 [1] Skip profile sync with `--no-sync-profiles`.<br/>
-[2] Skip certificate restore (step 4) and backup (step 8) with `--no-cert-cache`.<br/>
-[3] For codex, copy `${CODEX_HOME:-~/.codex}/auth.json` to `~/.codex/auth.json` on the worker. Skip step 6 with `--no-harness-auth-sync`.<br/>
-[4] An Ed25519 key pair is generated inside the worker; the private key stays in the worker and no github account token is copied.<br/>
-[5] The public key is registered via workstation `gh` under **Settings → Deploy keys** for git over SSH, not `gh` login. A matching github deploy key with write access is reused. For a [read-only deploy key](#failure-handling), provisioning stops at step 7.a unless replacement was approved. Skip 7.a with `--no-deploy-key`.<br/>
-[6] With github deploy keys enabled, a matching `origin` is switched to SSH without recloning.<br/>
-[7] Skip the health check and token setup with `--no-ai-memory`.<br/>
-[8] With `--no-codesync`, only prepare folder in 7.f. Already configured codesync/ continues to sync.<br/>
-[9] Skip steps 9.b and 9.c with `--no-ssh-config`.<br/>
-[10] Skip step 9.d with `--no-vscode-trust`.
+[2] Pass `--workstation-ssh-user-key-path <path>` to select a public key file. By default, try `~/.ssh/id_ed25519.pub` first, then `~/.ssh/id_rsa.pub`. If neither is readable, use all public keys available from the SSH agent.<br/>
+[3] Skip certificate restore (step 4) and backup (step 8) with `--no-cert-cache`.<br/>
+[4] For codex, copy `${CODEX_HOME:-~/.codex}/auth.json` to `~/.codex/auth.json` on the worker. Skip step 6 with `--no-harness-auth-sync`.<br/>
+[5] An Ed25519 key pair is generated inside the worker; the private key stays in the worker and no github account token is copied.<br/>
+[6] The public key is registered via workstation `gh` under **Settings → Deploy keys** for git over SSH, not `gh` login. A matching github deploy key with write access is reused. For a [read-only deploy key](#failure-handling), provisioning stops at step 7.a unless replacement was approved. Skip 7.a with `--no-deploy-key`.<br/>
+[7] With github deploy keys enabled, a matching `origin` is switched to SSH without recloning.<br/>
+[8] Skip the health check and token setup with `--no-ai-memory`.<br/>
+[9] With `--no-codesync`, only prepare folder in 7.f. Already configured codesync/ continues to sync.<br/>
+[10] Skip steps 9.b and 9.c with `--no-ssh-config`.<br/>
+[11] Skip step 9.d with `--no-vscode-trust`.
 
 ### Attach a repository later
 
