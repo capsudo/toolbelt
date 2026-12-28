@@ -13,7 +13,7 @@ Each connected machine is called *linked environment*.
 The agents running on each machine have their own configuration, each machine has its own providers, T3 Code Desktop does not control that.<br/>
 Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines can "import".
 
-![T3 processes and pi configuration on the workstation and worker](t3-server-diagram.svg)
+![T3 processes and configuration for pi, codex, and agy on the workstation and worker](t3-server-diagram.svg)
 
 *<sup>&#42;</sup> [worker](worker.md) imports `toolbelt.pi`/`toolbelt.agy`... in its [HM config](../worker/nix/hm.nix); workstations import them the [same way](harness.md#on-nix).*
 
