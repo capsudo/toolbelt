@@ -97,7 +97,7 @@ scripts/setup-worker.sh \
    - **9.b** Read the public *host* key from the worker via incus. On the workstation, check it with `ssh-keygen` and save it in `~/.ssh/known_hosts`<sup>[15]</sup>.
    - **9.c** Write the SSH alias `<project>-worker` to `~/.ssh/config.d/<project>-worker.conf` on the workstation<sup>[15]</sup>.
    - **9.d** Try to add `/<project>` and `/<project>.worktrees` to VS Code Workspace Trust<sup>[16]</sup>.
-   - **9.e** Print connection details and pairing links. With `--open-ade`, try to open the pairing dialog in `T3` Desktop. With `--open-ide`, try to open `/<project>` in VS Code over SSH.
+   - **9.e** Print connection details and pairing links. With `--open-ade`, try to open the pairing dialog in `T3` Desktop. With `--open-ide`, try to open `/<project>` in VS Code over SSH<sup>[17]</sup>.
 
 [1] Skip profile sync with `--no-sync-profiles`.<br/>
 [2] Without `--data-quota`, new volumes get 15 GiB and existing quotas stay unchanged.<br/>
@@ -114,7 +114,8 @@ scripts/setup-worker.sh \
 [13] Skip the health check and token setup with `--no-ai-memory`.<br/>
 [14] With `--no-codesync`, only prepare folder in 7.g. Already configured codesync/ continues to sync.<br/>
 [15] Skip steps 9.b and 9.c with `--no-ssh-config`.<br/>
-[16] Skip step 9.d with `--no-vscode-trust`.
+[16] Skip step 9.d with `--no-vscode-trust`.<br/>
+[17] With `--open-ide` or `--open-ade`, each launcher runs in a separate systemd user service so the app can keep running after the agent shell exits. If the service cannot be started, the launcher runs in the foreground.
 
 ### Attach a repository later
 
@@ -138,8 +139,8 @@ If `/<project>` contains only `.ai-memory.toml` and an optional `codesync/` dire
 
 ## 3. Connect and verify
 
-- Open the printed `T3` HTTPS pairing link in `T3` Desktop (or pass `--open-ade`).
-- Open `/<project>` in VS Code via the printed `code --folder-uri` command (or pass `--open-ide`; restart VS Code if already running).
+- Check that `/<project>` opened in VS Code. If not, restart VS Code and run the printed `code --folder-uri` command in a workstation terminal.
+- Check for the pairing dialog in `T3` Desktop. If missing, paste the printed HTTPS pairing link into `T3` Desktop.
 - Connect with `ssh worker@<project>-worker` to add any extra project-scoped credentials.
 
 > [!NOTE]

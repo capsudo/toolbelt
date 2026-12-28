@@ -550,21 +550,40 @@ printf 'https: https://%s\n' "$tailscale_fqdn"
 printf 'pairing: %s\n' "$pairing_url"
 printf 'desktop: %s\n' "$desktop_pair_url"
 
-# unset ELECTRON_RUN_AS_NODE so launching Electron desktop apps from an Electron shell/agent does not boot Electron in Node mode.
-if [[ "$open_ade" == true ]]; then
-  if command -v xdg-open >/dev/null 2>&1; then
-    env -u ELECTRON_RUN_AS_NODE xdg-open "$desktop_pair_url" >/dev/null 2>&1 &
-  elif command -v open >/dev/null 2>&1; then
-    env -u ELECTRON_RUN_AS_NODE open "$desktop_pair_url"
-  else
-    printf 'no desktop opener found (xdg-open or open); paste the pairing URL into T3 Desktop manually\n' >&2
+# start each launcher outside the agent shell so its children are not killed when setup exits
+launch_desktop_app() {
+  # unset ELECTRON_RUN_AS_NODE so launching Electron desktop apps from an Electron shell/agent does not boot Electron in Node mode.
+  local -a launcher=(env -u ELECTRON_RUN_AS_NODE "$@")
+
+  # keep the service running after the launcher exits if the app is still in its cgroup
+  # Note: use a short description instead of logging the command with the pairing URL
+  if command -v systemd-run >/dev/null 2>&1 &&
+    systemd-run --user --quiet --collect --service-type=exec \
+      --property=ExitType=cgroup --description="setup-worker: $1" \
+      --property=StandardOutput=null --property=StandardError=null \
+      --setenv=PATH -- "${launcher[@]}" 2>/dev/null; then
+    return 0
+  # without a user manager, wait for the launcher to finish before the agent cleans up the shell
+  elif ! "${launcher[@]}" </dev/null >/dev/null 2>&1; then
+    printf 'warning: %s failed; use the connection details above to open manually\n' "$1" >&2
   fi
-fi
+}
 
 if [[ "$open_ide" == true ]]; then
   if command -v code >/dev/null 2>&1; then
-    env -u ELECTRON_RUN_AS_NODE code --folder-uri "$vscode_folder_uri" >/dev/null 2>&1 &
+    launch_desktop_app code --folder-uri "$vscode_folder_uri"
   else
     printf 'no VS Code CLI found (code); open manually with: code --folder-uri %s\n' "$vscode_folder_uri" >&2
+  fi
+fi
+
+# xdg-open can wait for the desktop app to close, so start VS Code first
+if [[ "$open_ade" == true ]]; then
+  if command -v xdg-open >/dev/null 2>&1; then
+    launch_desktop_app xdg-open "$desktop_pair_url"
+  elif command -v open >/dev/null 2>&1; then
+    launch_desktop_app open "$desktop_pair_url"
+  else
+    printf 'no desktop opener found (xdg-open or open); paste the pairing URL into T3 Desktop manually\n' >&2
   fi
 fi

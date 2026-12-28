@@ -175,7 +175,7 @@ test('add_vscode_trusted_folders warns without creating missing state.vscdb and 
   assert.notEqual(runTrustHelper('demo-worker', '/demo/../etc', '/demo.worktrees', missingDb).status, 0);
 });
 
-test('setup-worker.sh updates VS Code trust, prints vscode command, and supports --open-ade and --open-ide', t => {
+function createWorkstation(t, { withHostKey = false } = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-vscode-provision-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
 
@@ -186,9 +186,12 @@ test('setup-worker.sh updates VS Code trust, prints vscode command, and supports
   mkdirSync(binDir, { recursive: true });
   writeFileSync(join(homeDir, '.ssh', 'id_ed25519.pub'), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKey test@workstation\n');
   const knownHosts = join(homeDir, '.ssh', 'known_hosts');
-  const hostKeyPath = join(temp, 'worker-host');
-  execFileSync('ssh-keygen', ['-q', '-t', 'mldsa44-ed25519', '-N', '', '-f', hostKeyPath]);
-  const hostKey = readFileSync(`${hostKeyPath}.pub`, 'utf8').split(' ').slice(0, 2).join(' ');
+  let hostKey = '';
+  if (withHostKey) {
+    const hostKeyPath = join(temp, 'worker-host');
+    execFileSync('ssh-keygen', ['-q', '-t', 'mldsa44-ed25519', '-N', '', '-f', hostKeyPath]);
+    hostKey = readFileSync(`${hostKeyPath}.pub`, 'utf8').split(' ').slice(0, 2).join(' ');
+  }
   const knownHostEntry = `demo-worker.tailnet.ts.net ${hostKey}`;
 
   const stateDb = join(homeDir, '.config', 'Code', 'User', 'globalStorage', 'state.vscdb');
@@ -209,14 +212,6 @@ ${workerInventory} else if (remoteCmd.includes('tailscale status --json')) {
 }
 `);
   writeExecutable(join(binDir, 'curl'), `#!${process.execPath}\nprocess.stdout.write('{"label":"demo-worker"}\\n');\n`);
-  writeExecutable(join(binDir, 'xdg-open'), `#!/bin/sh
-printf 'xdg-open|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify(launchLog)}
-`);
-  writeExecutable(join(binDir, 'code'), `#!/bin/sh
-grep -Fxq ${JSON.stringify(knownHostEntry)} ${JSON.stringify(knownHosts)} || exit 1
-printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify(launchLog)}
-`);
-
   const env = {
     ...process.env,
     HOME: homeDir,
@@ -236,6 +231,74 @@ printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify
     '--no-codesync',
     ...extraArgs,
   ], { encoding: 'utf8', env });
+  return { binDir, knownHostEntry, knownHosts, launchLog, provision, stateDb };
+}
+
+test('setup-worker.sh starts both launchers as independent user services before exiting', t => {
+  const { binDir, launchLog, provision } = createWorkstation(t);
+  writeFileSync(launchLog, '');
+  writeExecutable(join(binDir, 'systemd-run'), `#!${process.execPath}
+require('node:fs').appendFileSync(${JSON.stringify(launchLog)}, JSON.stringify(process.argv.slice(2)) + '\\n');
+`);
+  for (const command of ['code', 'xdg-open']) {
+    writeExecutable(join(binDir, command), '#!/bin/sh\nexit 1\n');
+  }
+
+  const result = provision('--no-ssh-config', '--open-ade', '--open-ide');
+  assert.equal(result.status, 0, result.stderr);
+  const services = readFileSync(launchLog, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
+  assert.equal(services.length, 2);
+  for (const args of services) {
+    assert.ok(args.includes('--user'));
+    assert.ok(args.includes('--service-type=exec'));
+    assert.ok(args.includes('--property=ExitType=cgroup'));
+    assert.ok(!args.some(arg => ['--scope', '--wait', '--no-block'].includes(arg)));
+    assert.doesNotMatch(args.find(arg => arg.startsWith('--description=')), /demo-pair/);
+  }
+  const desktopUrl = result.stdout.match(/^desktop: (.+)$/m)[1];
+  const commands = services.map(args => args.slice(args.indexOf('--') + 1));
+  assert.deepEqual(commands.find(args => args.includes('xdg-open')), [
+    'env', '-u', 'ELECTRON_RUN_AS_NODE', 'xdg-open', desktopUrl,
+  ]);
+  assert.deepEqual(commands.find(args => args.includes('code')), [
+    'env', '-u', 'ELECTRON_RUN_AS_NODE', 'code', '--folder-uri', 'vscode-remote://ssh-remote+demo-worker/demo',
+  ]);
+});
+
+test('setup-worker.sh waits for direct launchers and warns on failure without a user manager', t => {
+  const { binDir, launchLog, provision } = createWorkstation(t);
+  writeExecutable(join(binDir, 'systemd-run'), '#!/bin/sh\nexit 1\n');
+  for (const command of ['code', 'xdg-open']) {
+    writeExecutable(join(binDir, command), `#!/bin/sh
+sleep 0.1
+printf '%s|%s\\n' '${command}' "\${ELECTRON_RUN_AS_NODE:-unset}" >> ${JSON.stringify(launchLog)}
+exit 1
+`);
+  }
+
+  const result = provision('--no-ssh-config', '--open-ade', '--open-ide');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /warning: .*xdg-open/);
+  assert.match(result.stderr, /warning: .*code/);
+  assert.doesNotMatch(result.stderr, /demo-pair/);
+  assert.deepEqual(readFileSync(launchLog, 'utf8').trim().split('\n').sort(), ['code|unset', 'xdg-open|unset']);
+});
+
+test('setup-worker.sh updates VS Code trust, prints vscode command, and supports --open-ade and --open-ide', t => {
+  const { binDir, knownHostEntry, knownHosts, launchLog, provision, stateDb } = createWorkstation(t, { withHostKey: true });
+  writeExecutable(join(binDir, 'systemd-run'), `#!/bin/sh
+while [ "$#" -gt 0 ] && [ "$1" != -- ]; do shift; done
+shift
+"$@" >/dev/null 2>&1 &
+`);
+  writeExecutable(join(binDir, 'xdg-open'), `#!/bin/sh
+printf 'xdg-open|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify(launchLog)}
+`);
+  writeExecutable(join(binDir, 'code'), `#!/bin/sh
+grep -Fxq ${JSON.stringify(knownHostEntry)} ${JSON.stringify(knownHosts)} || exit 1
+printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify(launchLog)}
+`);
+
   const result = provision('--open-ade', '--open-ide');
 
   assert.equal(result.status, 0, result.stderr);

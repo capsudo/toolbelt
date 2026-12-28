@@ -250,8 +250,8 @@ test('setup-worker.sh and build-template.sh require --host, validate arguments, 
   assert.match(provisionScript, /worker-t3\.sh/);
   assert.match(provisionScript, /worker-vscode-trust\.sh/);
   assert.match(provisionScript, /add_vscode_trusted_folders/);
-  assert.match(provisionScript, /env -u ELECTRON_RUN_AS_NODE code --folder-uri "\$vscode_folder_uri"/);
-  assert.match(provisionScript, /env -u ELECTRON_RUN_AS_NODE xdg-open "\$desktop_pair_url"/);
+  assert.match(provisionScript, /launch_desktop_app code --folder-uri "\$vscode_folder_uri"/);
+  assert.match(provisionScript, /launch_desktop_app xdg-open "\$desktop_pair_url"/);
   assert.doesNotMatch(provisionScript, /xdg-open "\$pairing_url"/);
   assert.match(provisionScript, /worker-ssh-config\.sh/);
   assert.match(provisionScript, /write_ssh_alias/);
