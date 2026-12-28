@@ -162,6 +162,23 @@ test('applyT3Settings merges managed launchers and preserves unmanaged saved set
   assert.equal(second.theme, 'dark');
 });
 
+test('worker and template quotas require positive sizes with supported units', () => {
+  const template = join(workerRoot, 'build-template.sh');
+  const args = ['--host', 'hub-host', '--print-plan'];
+  for (const [script, flag] of [[template, '--root-quota'], [provisionScriptPath, '--root-quota'], [provisionScriptPath, '--data-quota']]) {
+    const plan = [script, ...args];
+    if (script === provisionScriptPath) {
+      plan.push('demo');
+    }
+    for (const value of [[], [''], ['0GiB'], ['-1MiB'], ['15'], ['5GB;true']]) {
+      assert.throws(() => execFileSync('bash', [...plan, flag, ...value], { stdio: 'pipe' }), /missing value|invalid --/);
+    }
+  }
+  const build = execFileSync('bash', [template, ...args, '--root-quota', '24GiB'], { encoding: 'utf8' });
+  assert.match(build, /^root_quota=24GiB$/m);
+  assert.doesNotMatch(build, /data_quota/);
+});
+
 test('provision-worker.sh and build-template.sh require --host, validate arguments, and pass auth keys safely', () => {
   const cleanEnv = { ...process.env };
   delete cleanEnv.HUB_HOST;
@@ -176,7 +193,8 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
     '--docker',
     '--cpu', '1',
     '--memory', '1024MiB',
-    '--disk', '20GiB',
+    '--root-quota', '20GiB',
+    '--data-quota', '32GiB',
     '--print-plan',
   ], { encoding: 'utf8', env: cleanEnv });
 
@@ -186,7 +204,8 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(dockerPlan, /^profiles=worker,worker-docker$/m);
   assert.match(dockerPlan, /^cpu=1$/m);
   assert.match(dockerPlan, /^memory=1024MiB$/m);
-  assert.match(dockerPlan, /^disk=20GiB$/m);
+  assert.match(dockerPlan, /^root_quota=20GiB$/m);
+  assert.match(dockerPlan, /^data_quota=32GiB$/m);
   assert.match(dockerPlan, /^sync_harness_auth=true$/m);
   assert.match(dockerPlan, /^setup_ai_memory_token=true$/m);
   assert.match(dockerPlan, /^setup_codesync=true$/m);
@@ -206,6 +225,8 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
     '--no-harness-auth-sync', '--no-ai-memory', '--no-codesync',
     '--print-plan',
   ], { encoding: 'utf8', env: cleanEnv });
+  assert.match(noAuthPlan, /^root_quota=profile$/m);
+  assert.match(noAuthPlan, /^data_quota=15GiB \(new volumes only\)$/m);
   assert.match(noAuthPlan, /^sync_harness_auth=false$/m);
   assert.match(noAuthPlan, /^setup_ai_memory_token=false$/m);
   assert.match(noAuthPlan, /^setup_codesync=false$/m);
@@ -252,7 +273,7 @@ test('provision-worker.sh and build-template.sh require --host, validate argumen
   assert.match(t3Helper, /PRETTY_HOSTNAME=\$\{container_name\}/);
   assert.match(t3Helper, /\/etc\/machine-info/);
   assert.match(t3Helper, /systemctl --user restart t3-server\.service/);
-  assert.match(t3Helper, /\/home\/worker\/\.t3\/userdata\/environment-id/);
+  assert.doesNotMatch(t3Helper, /statev2\.sqlite/);
   assert.match(t3Helper, /t3 project add/);
   assert.match(t3Helper, /--title '\$\{project_name\}'/);
   assert.match(t3Helper, /'\$\{project_dir\}'/);

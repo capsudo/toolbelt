@@ -11,13 +11,14 @@ const read = path => readFileSync(join(root, path), 'utf8');
 
 test('delete-worker requires confirmation and distinguishes deletion from external cleanup', () => {
   const skill = read('skills/delete-worker.md');
+  assert.ok(skill.includes('<project>-data'));
   assert.match(skill, /^name: delete-worker$/m);
   assert.match(skill, /^metadata:\n  setup: workstation$/m);
   assert.match(skill, /scripts\/delete-worker\.sh .*--print-plan/);
-  assert.match(skill, /--confirm PROJECT-worker/);
+  assert.match(skill, /--confirm <project>-worker/);
   assert.match(skill, /uncommitted/);
   assert.match(skill, /--no-ai-memory/);
-  for (const item of ['--no-deploy-key', 'public key', 'gh', 'Machines', 'known_hosts', 'T3 Desktop', 'tailscale-certs', 'pcloud:codesync/PROJECT']) {
+  for (const item of ['--no-deploy-key', 'public key', 'gh', 'Machines', 'known_hosts', 'T3 Desktop', 'tailscale-certs', 'pcloud:codesync/<project>']) {
     assert.ok(skill.includes(item), item);
   }
   assert.ok(read('instructions/workstation/delete-worker.md').includes('~/.agents/skills/delete-worker/SKILL.md'));
@@ -60,6 +61,7 @@ test('installed skill previews offline and rejects missing or mismatched confirm
   assert.equal(plan.stderr, '');
   assert.match(plan.stdout, /^host=hub$/m);
   assert.match(plan.stdout, /^container=demo-worker$/m);
+  assert.match(plan.stdout, /^keep_if_attached=default\/demo-data$/m);
   assert.match(plan.stdout, /^revoke_deploy_key=true$/m);
   assert.match(run('demo', '--print-plan', '--no-deploy-key').stdout, /^revoke_deploy_key=false$/m);
   for (const args of [[], ['demo'], ['demo', '--confirm', 'other-worker'], ['demo', 'other'],

@@ -12,7 +12,7 @@ Each project runs in its own persistent unprivileged nixos [incus](https://githu
 
 How it works:
 
-![The workstation provisions project incus containers on the hub over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
+![Each worker on the hub has a root disk and a separate persistent incus volume for its home, T3 history, repository and worktrees. The workstation connects over SSH and Tailscale HTTPS.](sandbox-target-flow.svg)
 
 Security:
 

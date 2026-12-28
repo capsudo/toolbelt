@@ -3,14 +3,14 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage: delete-worker.sh PROJECT [options] (--print-plan | --confirm PROJECT-worker)
+Usage: delete-worker.sh <project> [options] (--print-plan | --confirm <project>-worker)
 
-Permanently delete one incus worker, including its checkout, worktrees and T3 state.
+Delete one incus worker and its root disk. Keep its independent <project>-data volume.
 
   --host <ssh-host>          hub SSH host alias (or set HUB_HOST)
   --ssh-config <path>        SSH config passed via ssh -F (or set SSH_CONFIG)
   --print-plan               preview the target without connecting
-  --confirm PROJECT-worker   authorize deletion of this exact container
+  --confirm <project>-worker authorize deletion of this exact container
   --no-deploy-key            skip github deploy key lookup and revocation
   --no-tailscale             only after verifying no tailscale machine needs removal
   --no-ai-memory             only after verifying no client token needs revocation
@@ -77,6 +77,7 @@ fi
 container_name="${project_name}-worker"
 if [[ "$print_plan" == true ]]; then
   printf 'host=%s\ncontainer=%s\nrevoke_ai_memory=%s\nrevoke_deploy_key=%s\n' "$hub_host" "$container_name" "$revoke_token" "$check_deploy_key"
+  printf 'keep_if_attached=default/%s-data\n' "$project_name"
   printf 'remove_tailscale=%s\n' "$remove_tailscale"
   exit 0
 fi

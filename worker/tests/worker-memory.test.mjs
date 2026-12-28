@@ -187,8 +187,15 @@ case "$1" in
     shift
     export HOME="$HOME/demo-worker"
     exec "$@" ;;
+  stop)
+    [[ $* == 'stop demo-worker' ]]
+    touch "$HOME/stopped" ;;
   delete)
-    [[ $* == 'delete --force demo-worker' ]]
+    if [[ $* == 'delete demo-worker' ]]; then
+      test -f "$HOME/stopped"
+    else
+      [[ $* == 'delete --force demo-worker' ]]
+    fi
     test ! -f "$HOME/.local/share/toolbelt/ai-memory/demo-worker.json"
     touch "$HOME/deleted" ;;
   *) exit 1 ;;
@@ -198,7 +205,7 @@ esac
   const remove = (...options) => promisify(execFile)('bash', [script, 'demo', '--host', 'hub', '--confirm', 'demo-worker', '--no-tailscale', ...options], {
     cwd: home, env: { HOME: home, PATH: `${home}:${process.env.PATH}`, SSH_CONFIG: sshConfig },
   });
-  return { instance, inventory, remove, posts, server, record, config, deleted: () => existsSync(join(home, 'deleted')) };
+  return { home, instance, inventory, remove, posts, server, record, config, deleted: () => existsSync(join(home, 'deleted')) };
 }
 
 test('delete-worker revokes the recorded token before deleting the exact worker', async t => {
@@ -247,4 +254,51 @@ test('delete-worker requires an explicit exception for workers created without a
   await remove('--no-ai-memory');
   assert.equal(deleted(), true);
   assert.deepEqual(posts, []);
+});
+
+test('delete removes only the revoked worker token from a persistent home so recreation can issue another', async t => {
+  const { home, instance, inventory, remove, deleted } = await deletionFixture(t);
+  instance.config['user.toolbelt.data'] = 'demo-data';
+  instance.expanded_devices = { data: { type: 'disk', pool: 'default', source: 'demo-data', path: '/home' } };
+  instance.status = 'Running';
+  writeFileSync(inventory, JSON.stringify([instance]));
+  const tokenPath = join(home, 'demo-worker/.local/share/ai-memory/auth-token');
+  assert.ok(existsSync(tokenPath));
+  await remove();
+  assert.ok(deleted());
+  assert.equal(existsSync(tokenPath), false);
+});
+
+test('reject dependent disks, stopped token cleanup and mismatched persistent tokens before revocation', async t => {
+  const { home, instance, inventory, remove, posts, deleted } = await deletionFixture(t);
+  instance.config['user.toolbelt.data'] = 'demo-data';
+  const disk = { type: 'disk', pool: 'default', source: 'demo-data', path: '/home', dependent: 'true' };
+  instance.expanded_devices = { data: disk };
+  instance.status = 'Running';
+  writeFileSync(inventory, JSON.stringify([instance]));
+  await assert.rejects(remove(), /independent/);
+  disk.dependent = 'false';
+  instance.status = 'Stopped';
+  writeFileSync(inventory, JSON.stringify([instance]));
+  await assert.rejects(remove(), /start .*worker/);
+  instance.status = 'Running';
+  writeFileSync(inventory, JSON.stringify([instance]));
+  writeFileSync(join(home, 'demo-worker/.local/share/ai-memory/auth-token'), 'not managed');
+  await assert.rejects(remove(), /does not match/);
+  assert.deepEqual(posts, [credentials]);
+  assert.equal(deleted(), false);
+});
+
+test('changing the disk to dependent during revocation prevents container deletion', async t => {
+  const { instance, inventory, remove, server, deleted } = await deletionFixture(t);
+  instance.config['user.toolbelt.data'] = 'demo-data';
+  instance.expanded_devices = { data: { type: 'disk', pool: 'default', source: 'demo-data', path: '/home' } };
+  instance.status = 'Running';
+  writeFileSync(inventory, JSON.stringify([instance]));
+  server.once('request', () => {
+    instance.expanded_devices.data.dependent = 'true';
+    writeFileSync(inventory, JSON.stringify([instance]));
+  });
+  await assert.rejects(remove(), /independent|changed/);
+  assert.equal(deleted(), false);
 });

@@ -1,5 +1,5 @@
 # remote T3 server configuration, project registration, and pairing helpers sourced by provision-worker.sh.
-# expects container_name, project_name, project_dir, worktrees_dir, exists, tailscale_fqdn, and ssh_hub to be defined by the caller.
+# expects container_name, project_name, project_dir, worktrees_dir, tailscale_fqdn, and ssh_hub to be defined by the caller.
 
 # wait for the loopback T3 Code server inside the container to respond on port 3773.
 wait_for_t3_server() {
@@ -74,16 +74,8 @@ configure_worker_t3() {
     printf yes
   '")"
 
-  # reset any baked-in T3 identity on brand-new containers (and restart t3-server when identity, label, or worktrees config changed).
-  if [[ "$exists" == "no" ]]; then
-    ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker --env XDG_RUNTIME_DIR=/run/user/1000 --env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '${container_name}' -- sh -eu -c '
-      export PATH=/run/wrappers/bin:/run/current-system/sw/bin:\$PATH
-      systemctl --user stop t3-server.service
-      rm -rf /home/worker/.t3/userdata/environment-id /home/worker/.t3/userdata/anonymous-id /home/worker/.t3/userdata/secrets /home/worker/.t3/userdata/server-runtime.json /home/worker/.t3/userdata/statev2.sqlite*
-      systemctl --user start t3-server.service
-    '"
-    wait_for_t3_server
-  elif [[ "$label_changed" == "yes" || "$worktrees_changed" == "yes" ]]; then
+  # a replacement container starts with the existing T3 identity and database on the data volume
+  if [[ "$label_changed" == "yes" || "$worktrees_changed" == "yes" ]]; then
     ssh_hub "incus exec --user 1000 --group 100 --env HOME=/home/worker --env XDG_RUNTIME_DIR=/run/user/1000 --env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '${container_name}' -- \
       /run/current-system/sw/bin/systemctl --user restart t3-server.service"
     wait_for_t3_server

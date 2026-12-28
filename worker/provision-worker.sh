@@ -21,7 +21,8 @@ enable_docker=false
 image_alias=""
 cpu_limit=""
 memory_limit=""
-disk_size=""
+root_quota=""
+data_quota=""
 ssh_key_path=""
 authkey_file=""
 default_authkey_file="${HOME}/.config/toolbelt/worker-tailscale-authkey"
@@ -51,7 +52,8 @@ Options:
   --image <alias>                   override local incus template image alias
   --cpu <limit>                     override limits.cpu for this project container
   --memory <limit>                  override limits.memory (eg. 1792MiB)
-  --disk <size>                     override root disk quota (eg. 25GiB)
+  --root-quota <size>               override the root disk quota (eg. 25GiB)
+  --data-quota <size>               set the data volume quota (default: 15GiB if new, unchanged otherwise)
   --workstation-ssh-user-key-path <path>
                                     workstation SSH public key file to authorize on the worker
   --tailscale-authkey-file <path>   OAuth client secret or auth key file for tag:worker and tag:ai-memory-client (default: ~/.config/toolbelt/worker-tailscale-authkey, or set TAILSCALE_AUTHKEY)
@@ -117,9 +119,17 @@ while [[ $# -gt 0 ]]; do
       memory_limit="$2"
       shift 2
       ;;
-    --disk)
-      if [[ $# -lt 2 ]]; then printf 'missing value for --disk\n' >&2; exit 1; fi
-      disk_size="$2"
+    --root-quota|--data-quota)
+      if [[ $# -lt 2 ]]; then printf 'missing value for %s\n' "$1" >&2; exit 1; fi
+      if [[ ! "$2" =~ ^[1-9][0-9]*(MiB|GiB|MB|GB)$ ]]; then
+        printf 'invalid %s value (eg. 15GiB, 25GiB): %s\n' "$1" "$2" >&2
+        exit 1
+      fi
+      if [[ "$1" == --root-quota ]]; then
+        root_quota="$2"
+      else
+        data_quota="$2"
+      fi
       shift 2
       ;;
     --workstation-ssh-user-key-path)
@@ -251,6 +261,7 @@ case "$project_name" in
 esac
 
 container_name="${project_name}-worker"
+data_volume="${project_name}-data"
 project_dir="/${project_name}"
 worktrees_dir="/${project_name}.worktrees"
 vscode_folder_uri="vscode-remote://ssh-remote+${container_name}${project_dir}"
@@ -262,11 +273,6 @@ fi
 
 if [[ -n "$memory_limit" && ! "$memory_limit" =~ ^[0-9]+(MiB|GiB|MB|GB)$ ]]; then
   printf 'invalid --memory value (eg. 1536MiB, 2GiB): %s\n' "$memory_limit" >&2
-  exit 1
-fi
-
-if [[ -n "$disk_size" && ! "$disk_size" =~ ^[0-9]+(MiB|GiB|MB|GB)$ ]]; then
-  printf 'invalid --disk value (eg. 15GiB, 25GiB): %s\n' "$disk_size" >&2
   exit 1
 fi
 
@@ -305,11 +311,15 @@ if [[ -n "$authkey_file" && ! -r "$authkey_file" ]]; then
   exit 1
 fi
 
+# shellcheck source=worker/worker-incus.sh
+source "${script_directory}/worker-incus.sh"
+
 if [[ "$print_plan" == true ]]; then
-  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\ndisk=%s\nsync_harness_auth=%s\nsetup_ai_memory_token=%s\nsetup_codesync=%s\ncache_tailscale_certs=%s\nwrite_ssh_config=%s\nwrite_vscode_trust=%s\nopen_ade=%s\nopen_ide=%s\nrepo=%s\ngithub_deploy_key=%s\n' \
+  printf 'project=%s\ncontainer=%s\nproject_dir=%s\nworktrees_dir=%s\nhost=%s\nssh_config=%s\nimage=%s\nprofiles=%s\ncpu=%s\nmemory=%s\nroot_quota=%s\nsync_harness_auth=%s\nsetup_ai_memory_token=%s\nsetup_codesync=%s\ncache_tailscale_certs=%s\nwrite_ssh_config=%s\nwrite_vscode_trust=%s\nopen_ade=%s\nopen_ide=%s\nrepo=%s\ngithub_deploy_key=%s\n' \
     "$project_name" "$container_name" "$project_dir" "$worktrees_dir" "$hub_host" "${ssh_config:-default}" "$image_alias" "$profile_list" \
-    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${disk_size:-profile}" "$sync_harness_auth" "$setup_ai_memory_token" "$setup_codesync" \
+    "${cpu_limit:-profile}" "${memory_limit:-profile}" "${root_quota:-profile}" "$sync_harness_auth" "$setup_ai_memory_token" "$setup_codesync" \
     "$cache_tailscale_certs" "$write_ssh_config" "$write_vscode_trust" "$open_ade" "$open_ide" "${repo_url:-none}" "${github_repository:-none}"
+  printf 'data_volume=default/%s\ndata_quota=%s\n' "$data_volume" "${data_quota:-$default_data_quota (new volumes only)}"
   printf 'replace_read_only_key=%s\n' "${replace_read_only_key:-none}"
   exit 0
 fi
@@ -375,8 +385,6 @@ ssh_hub_stdin() {
   ssh "${ssh_base_args[@]}" "$hub_host" "$@"
 }
 
-# shellcheck source=worker/worker-incus.sh
-source "${script_directory}/worker-incus.sh"
 # shellcheck source=worker/worker-tailscale.sh
 source "${script_directory}/worker-tailscale.sh"
 # shellcheck source=worker/worker-t3.sh
@@ -521,6 +529,7 @@ fi
 
 # step 9.e: print connection details, then try to open T3 Desktop (--open-ade) and VS Code (--open-ide) if requested
 printf 'container: %s\n' "$container_name"
+printf 'data_volume: %s\n' "${data_volume:-none (root disk)}"
 printf 'project_dir: %s\n' "$project_dir"
 printf 'worktrees_dir: %s\n' "$worktrees_dir"
 if [[ -n "$repo_url" ]]; then

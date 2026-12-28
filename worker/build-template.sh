@@ -11,7 +11,7 @@ ssh_config="${SSH_CONFIG:-}"
 base_image="images:nixos/unstable"
 enable_docker=false
 build_memory="1792MiB"
-build_disk="20GiB"
+build_root_quota="20GiB"
 print_plan=false
 
 usage() {
@@ -24,7 +24,7 @@ Options:
   --base-image <image>   stock incus nixos image (default: images:nixos/unstable)
   --docker               build the docker-enabled template (worker-template-docker)
   --memory <limit>       temporary RAM soft limit during nixos-rebuild (default: 1792MiB)
-  --disk <size>          temporary disk limit during build (default: 20GiB)
+  --root-quota <size>    temporary root disk quota during build (default: 20GiB)
   --print-plan           validate arguments and print planned values without connecting
   -h, --help             show this help message
 USAGE
@@ -56,9 +56,13 @@ while [[ $# -gt 0 ]]; do
       build_memory="$2"
       shift 2
       ;;
-    --disk)
-      if [[ $# -lt 2 ]]; then printf 'missing value for --disk\n' >&2; exit 1; fi
-      build_disk="$2"
+    --root-quota)
+      if [[ $# -lt 2 ]]; then printf 'missing value for --root-quota\n' >&2; exit 1; fi
+      if [[ ! "$2" =~ ^[1-9][0-9]*(MiB|GiB|MB|GB)$ ]]; then
+        printf 'invalid --root-quota value (eg. 20GiB): %s\n' "$2" >&2
+        exit 1
+      fi
+      build_root_quota="$2"
       shift 2
       ;;
     --print-plan)
@@ -117,8 +121,8 @@ else
 fi
 
 if [[ "$print_plan" == true ]]; then
-  printf 'host=%s\nssh_config=%s\nbase_image=%s\nflake_target=%s\nimage_alias=%s\nbuilder=%s\nmemory=%s\ndisk=%s\n' \
-    "$hub_host" "${ssh_config:-default}" "$base_image" "$flake_target" "$image_alias" "$builder_name" "$build_memory" "$build_disk"
+  printf 'host=%s\nssh_config=%s\nbase_image=%s\nflake_target=%s\nimage_alias=%s\nbuilder=%s\nmemory=%s\nroot_quota=%s\n' \
+    "$hub_host" "${ssh_config:-default}" "$base_image" "$flake_target" "$image_alias" "$builder_name" "$build_memory" "$build_root_quota"
   exit 0
 fi
 
@@ -174,7 +178,7 @@ ssh_hub "set -euo pipefail
   incus delete -f '${builder_name}' 2>/dev/null || true
   incus launch '${base_image}' '${builder_name}' ${profile_args[*]}
   incus config set '${builder_name}' limits.memory='${build_memory}' limits.memory.enforce=soft
-  incus config device override '${builder_name}' root size='${build_disk}'
+  incus config device override '${builder_name}' root size='${build_root_quota}'
   for _ in \$(seq 1 60); do
     ip4=\$(incus list '${builder_name}' -c 4 --format csv | awk '{ print \$1 }')
     if [[ -n \"\$ip4\" ]]; then break; fi
@@ -202,7 +206,7 @@ ssh_hub "set -euo pipefail
   '
   incus stop '${builder_name}'
   incus image delete '${image_alias}' 2>/dev/null || true
-  incus publish '${builder_name}' --alias '${image_alias}' description='Toolbelt NixOS ${flake_target} template'
+  incus publish '${builder_name}' --alias '${image_alias}' toolbelt.data=1 description='Toolbelt NixOS ${flake_target} template'
   incus delete '${builder_name}'
   incus image list '${image_alias}'
 "

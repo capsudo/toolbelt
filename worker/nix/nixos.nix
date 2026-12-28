@@ -95,6 +95,24 @@ in
     "d /var/lib/toolbelt 0755 root root -"
   ];
 
+  # skip the bind mounts during template builds because the data volume is not attached
+  systemd.services.worker-data =
+    let
+      consumers = [ "user@1000.service" "worker-codesync.service" "sshd.service" "toolbelt-pending-update.service" ];
+    in
+    {
+      description = "Mount the worker checkout and worktrees";
+      unitConfig.ConditionPathIsMountPoint = "/home";
+      requiredBy = consumers;
+      before = consumers;
+      path = [ pkgs.coreutils pkgs.util-linux ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = builtins.readFile ./worker-data.sh;
+    };
+
   # apply a deferred worker update on boot when update-workers.sh flagged this container while it was stopped
   systemd.services.toolbelt-pending-update = {
     description = "Apply pending toolbelt worker update";

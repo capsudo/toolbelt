@@ -61,10 +61,29 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 3. workstation pairs/connects to this T3 server (over Tailscale HTTPS).
 4. container's T3 server controls coding agents working on `/<project>`.
 
-![The workstation provisions project incus containers on the hub over SSH and connects to each T3 server over Tailscale HTTPS](sandbox-target-flow.svg)
+![Each worker on the hub has a root disk and a separate persistent incus volume for its home, T3 history, repository and worktrees. The workstation connects over SSH and Tailscale HTTPS.](sandbox-target-flow.svg)
 
 [1] so shared `/nix/store` files are deduplicated across containers on `btrfs`.<br/>
 [2] cloned from that image.<br/>
+
+### Storage
+
+| Volume | Type | Description | Quota |
+| --- | --- | --- | --- |
+| root | root disk | nixOS and packages | 15 GB<sup>[1]</sup> |
+| data | [custom incus volume](https://linuxcontainers.org/incus/docs/main/howto/storage_volumes/) | repo, T3 history, attachments, settings and credentials | 15 GB<sup>[2]</sup> |
+
+| Volume directory | Worker path  | Worker bind mount | Contents |
+| --- | --- | --- | --- |
+| `worker/` | `/home/worker` | — | T3 history, attachments, settings and credentials |
+| `checkout/` | `/home/checkout` | `/<project>` | Repo checkout (uncommitted changes and `codesync/`) |
+| `worktrees/` | `/home/worktrees` | `/<project>.worktrees` | Git worktrees |
+
+> data volume is mounted at `/home` because T3 data is stored there.
+> repo (checkout and worktrees) is [bind-mounted](../worker/nix/worker-data.sh) at `/<project>` and `/<project>.worktrees` so it's cleaner in VSC.
+
+[1] Pass `--root-quota 20GiB` to change the root disk quota.<br/>
+[2] Pass `--data-quota 30GiB` to change the data volume quota. Omit it to keep an existing quota.
 
 ### SSH connection
 
@@ -101,7 +120,7 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 1. if a newer version exists, `update-workers.sh` is refreshed on hub (from toolbelt repo). `--skip-self-update` to skip.
 2. `worker` and `worker-docker` profiles are updated<sup>[3]</sup>
 3. inside each running worker<sup>[4]</sup>, `nixos-rebuild switch` is run and `t3-server` is restarted if managed `T3` settings<sup>[5]</sup> changed.
-4. After config updates, missing tailscale tags are repaired and T3 HTTPS is checked for running workers. For stopped workers, tag repair requires a saved `<incus-uuid>:<tailscale-node-id>` pair<sup>[6]</sup>. Check it on the hub with `incus config get PROJECT-worker user.toolbelt.tailscale`.
+4. After config updates, missing tailscale tags are repaired and T3 HTTPS is checked for running workers. For stopped workers, tag repair requires a saved `<incus-uuid>:<tailscale-node-id>` pair<sup>[6]</sup>. Check it on the hub with `incus config get <project>-worker user.toolbelt.tailscale`.
 
 ![Worker updates are triggered through the hub over SSH while workers and the hub pull files from github](worker-update-flow.svg)
 
@@ -117,15 +136,17 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 
 Request “delete this worker” from a T3 thread on the worker, or use the [delete-worker skill](../skills/delete-worker.md) directly on the workstation. Follow the [forwarded request](../instructions/worker/forward-worker-requests.md) to the workstation thread for confirmation and results.
 
-Back up any changes and T3 history to keep before confirming the hub and container name. The local T3 thread is deleted with the worker.
+Check [worker storage](#storage) and back up any data to keep before confirming deletion.
 
-The worker must be running to inspect its managed github deploy key. The matching key is revoked via workstation `gh` before the ai-memory client token is revoked and the container is deleted. Pass `--no-deploy-key` to skip github cleanup.
+> root disk volume is deleted but `<project>-data` volume is kept, including any credentials still on it.
 
-The tailscale node ID is verified before revocation. After container deletion, the cached certificates and verified tailscale device are removed. Check any reported pending cleanup before reusing the name. The ai-memory project and `pcloud:codesync/PROJECT` are kept.
+The worker must be running to inspect its managed github deploy key or remove the revoked ai-memory token from `<project>-data`. The matching key is revoked via workstation `gh` before the ai-memory client token is revoked and the container is deleted. Pass `--no-deploy-key` to skip github cleanup.
+
+The tailscale node ID is verified before revocation. After container deletion, the cached certificates and verified tailscale device are removed. Check any reported pending cleanup before reusing the name. The ai-memory project and `pcloud:codesync/<project>` are kept.
 
 ## codesync/
 
-Two-way sync between `/PROJECT/codesync/` (gitignored) and `pcloud:codesync/PROJECT` via [rclone bisync](../worker/nix/worker-codesync.sh).
+Two-way sync between `/<project>/codesync/` (gitignored) and `pcloud:codesync/<project>` via [rclone bisync](../worker/nix/worker-codesync.sh).
 
 During [provisioning](../skills/create-worker.md), pCloud credentials are copied from workstation to the worker. 
 

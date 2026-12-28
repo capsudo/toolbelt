@@ -22,6 +22,10 @@ function printPlan(script, args) {
 
 test('create-worker skill instructs workstation incus provisioning without codespaces or machine names', () => {
   const skill = readFileSync(join(repoRoot, 'skills/create-worker.md'), 'utf8');
+  assert.ok(skill.includes('<project>-worker'));
+  assert.ok(skill.includes('<project>-data'));
+  assert.ok(skill.includes('--root-quota'));
+  assert.ok(skill.includes('--data-quota'));
   assert.match(skill, /^name: create-worker$/m);
   assert.match(skill, /worker\/build-template\.sh/);
   assert.match(skill, /scripts\/provision-worker\.sh/);
@@ -29,12 +33,12 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.match(skill, /known_hosts/);
   assert.match(skill, /does not apply or verify tailnet ACLs/);
   assert.match(skill, /--repo/);
-  assert.ok(skill.includes('/PROJECT/.ai-memory.toml'));
-  assert.match(skill, /workspace `default`.*project `PROJECT`/);
+  assert.ok(skill.includes('/<project>/.ai-memory.toml'));
+  assert.match(skill, /workspace `default`.*project `<project>`/);
   assert.match(skill, /ai-memory client token \(API\).*account `cap`/);
   assert.ok(skill.includes('~/.local/share/ai-memory/auth-token'));
   assert.ok(artifacts['create-worker'].some(item => item.dest === 'scripts/worker-memory.py'));
-  assert.ok(skill.includes('scripts/provision-worker.sh PROJECT --repo OWNER/REPO --host <hub-host>'));
+  assert.ok(skill.includes('scripts/provision-worker.sh <project> --repo OWNER/REPO --host <hub-host>'));
   assert.match(skill, /private key stays in the worker/);
   assert.match(skill, /--no-deploy-key/);
   assert.match(skill, /admin access.*before.*hub/i);
@@ -43,7 +47,7 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.match(skill, /^   - \*\*7\.c\*\* .*http:\/\/worker:49374\/healthz.*ai-memory client token/m);
   assert.doesNotMatch(skill, /^4\. .*healthz/m);
   assert.ok(skill.includes('tag:ai-memory-server'));
-  assert.ok(skill.includes('pcloud:codesync/PROJECT'));
+  assert.ok(skill.includes('pcloud:codesync/<project>'));
   assert.ok(skill.includes('worker-pcloud.conf'));
   assert.match(skill, /never .*--resync/i);
   assert.doesNotMatch(skill, /gh codespace|netcup/i);
@@ -133,6 +137,7 @@ test('built create-worker skill runs through a Home Manager skill symlink', t =>
   const script = join(installed, 'scripts/provision-worker.sh');
   const plan = printPlan(script, ['nax-settings']);
   assert.match(plan, /^container=nax-settings-worker$/m);
+  assert.match(plan, /^data_volume=default\/nax-settings-data$/m);
   assert.match(plan, /^host=hub-host$/m);
   assert.match(plan, /^image=worker-template$/m);
   assert.match(plan, /^profiles=worker$/m);

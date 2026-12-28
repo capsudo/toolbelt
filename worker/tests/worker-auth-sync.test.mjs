@@ -1,4 +1,4 @@
-import { stubDeviceVerification } from './device-fixture.mjs';
+import { stubDeviceVerification, workerInventory } from './device-fixture.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -79,11 +79,7 @@ const stdin = usesDevNull ? '' : fs.readFileSync(0, 'utf8');
 const remoteCmd = args[args.length - 1] || '';
 fs.appendFileSync(${JSON.stringify(logFile)}, JSON.stringify({ args, remoteCmd, stdin }) + '\\n');
 
-if (remoteCmd.includes("incus info '")) {
-  process.stdout.write((process.env.MOCK_CONTAINER_EXISTS ?? 'yes') + '\\n');
-} else if (remoteCmd.includes("incus list '") && remoteCmd.includes('-c s --format csv')) {
-  process.stdout.write('RUNNING\\n');
-} else if (remoteCmd.includes('tailscale status --json')) {
+${workerInventory} else if (remoteCmd.includes('tailscale status --json')) {
   process.stdout.write(JSON.stringify({ BackendState: 'Running', Self: { DNSName: 'demo-worker.tailnet.ts.net.' } }) + '\\n');
 } else if (remoteCmd.includes('t3 auth pairing create')) {
   process.stdout.write(JSON.stringify({ pairUrl: 'https://demo-worker.tailnet.ts.net/pair?token=demo-pair' }) + '\\n');
@@ -459,33 +455,19 @@ test('provision-worker.sh warms up the Tailscale HTTPS endpoint before pairing a
   assert.equal(unreachable.calls.some(c => c.remoteCmd.includes('t3 auth pairing create')), false);
 });
 
-test('provision-worker.sh resets baked T3 identity only on newly created containers', t => {
-  const extractShBody = remoteCmd => {
-    const match = remoteCmd.match(/-- sh -eu -c '([\s\S]*)'$/);
-    assert.ok(match, `expected sh -eu -c payload in: ${remoteCmd}`);
-    return match[1];
-  };
-
-  const fresh = runProvisionWithMocks(t, {
-    extraArgs: skipCredentials,
-    mockContainerExists: 'no',
-    mockLabelChanged: 'yes',
-  });
-  assert.equal(fresh.status, 0, fresh.stderr);
-  const resetCall = fresh.calls.find(c => c.remoteCmd.includes('/home/worker/.t3/userdata/environment-id'));
-  assert.ok(resetCall, 'expected fresh container to reset baked T3 identity');
-  assert.match(resetCall.remoteCmd, /systemctl --user stop t3-server\.service/);
-  assert.match(resetCall.remoteCmd, /systemctl --user start t3-server\.service/);
-  assert.equal(spawnSync('sh', ['-n'], { input: extractShBody(resetCall.remoteCmd), encoding: 'utf8' }).status, 0);
-  assert.equal(fresh.calls.some(c => c.remoteCmd.includes('systemctl --user restart t3-server.service')), false);
-
-  const existing = runProvisionWithMocks(t, {
-    extraArgs: skipCredentials,
-    mockContainerExists: 'yes',
-    mockLabelChanged: 'no',
-  });
-  assert.equal(existing.status, 0, existing.stderr);
-  assert.equal(existing.calls.some(c => c.remoteCmd.includes('/home/worker/.t3/userdata/environment-id')), false);
+test('provisioning never erases T3 identity or history, even on a replacement container', t => {
+  for (const mockContainerExists of ['yes', 'no']) {
+    const result = runProvisionWithMocks(t, { extraArgs: skipCredentials, mockContainerExists, mockLabelChanged: 'yes' });
+    assert.equal(result.status, 0, result.stderr);
+    if (mockContainerExists === 'no') {
+      const verified = result.calls.findIndex(c => c.remoteCmd.includes('test /home/checkout -ef /demo'));
+      const authorize = result.calls.findIndex(c => c.remoteCmd.includes('authorized_keys'));
+      assert.ok(verified >= 0 && verified < authorize);
+      assert.match(result.calls[verified].remoteCmd, /test \/home\/worktrees -ef \/demo\.worktrees/);
+    }
+    assert.equal(result.calls.some(c => /environment-id|statev2\.sqlite/.test(c.remoteCmd)), false);
+    assert.ok(result.calls.some(c => c.remoteCmd.includes('systemctl --user restart t3-server.service')));
+  }
 });
 
 test('provision-worker.sh creates /<project> and /<project>.worktrees, sets T3 worktreesDirectory, and restarts when changed', t => {

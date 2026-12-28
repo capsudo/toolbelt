@@ -1,4 +1,4 @@
-import { stubDeviceVerification } from './device-fixture.mjs';
+import { stubDeviceVerification, workerInventory } from './device-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -38,11 +38,7 @@ const stdin = usesDevNull ? '' : fs.readFileSync(0, 'utf8');
 const remoteCmd = args[args.length - 1] || '';
 fs.appendFileSync(${JSON.stringify(logFile)}, JSON.stringify({ args, remoteCmd, stdin }) + '\\n');
 
-if (remoteCmd.includes("incus info '")) {
-  process.stdout.write('yes\\n');
-} else if (remoteCmd.includes("incus list '") && remoteCmd.includes('-c s --format csv')) {
-  process.stdout.write('RUNNING\\n');
-} else if (remoteCmd.includes('tailscale status --json')) {
+${workerInventory} else if (remoteCmd.includes('tailscale status --json')) {
   process.stdout.write(JSON.stringify({ BackendState: 'Running', Self: { DNSName: 'toolbelt-worker.tailnet.ts.net.' } }) + '\\n');
 } else if (remoteCmd.includes('t3 auth pairing create')) {
   process.stdout.write(JSON.stringify({ pairUrl: 'https://toolbelt-worker.tailnet.ts.net/pair?token=demo-pair' }) + '\\n');

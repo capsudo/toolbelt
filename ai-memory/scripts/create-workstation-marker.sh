@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if (( $# > 2 )); then
-    printf 'usage: toolbelt-memory-init [DIRECTORY [PROJECT]]\n' >&2
+    printf 'usage: toolbelt-memory-init [<directory> [<project>]]\n' >&2
     exit 1
 fi
 

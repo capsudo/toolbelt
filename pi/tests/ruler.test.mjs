@@ -151,7 +151,7 @@ test('worker instructions forward hub operations to a confirmed workstation thre
 
 test('a request to delete this worker identifies the target locally and leaves confirmation on the workstation', () => {
   const instructions = readFileSync(join(repoRoot, 'instructions/worker/forward-worker-requests.md'), 'utf8');
-  assert.match(instructions, /delete this worker.*uname -n.*PROJECT-worker/s);
+  assert.match(instructions, /delete this worker.*uname -n.*<project>-worker/s);
   assert.match(instructions, /delete-worker.*explicit operator confirmation on the workstation/s);
   assert.match(instructions, /workstation thread.*T3 server/s);
 });

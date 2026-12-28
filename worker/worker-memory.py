@@ -158,20 +158,36 @@ def ensure(admin, container, record):
 def revoke_worker_token(admin, record):
     if not record.exists():
         sys.exit('no hub credential record; check the worker token in ai-memory manually')
-    admin.revoke(json.loads(record.read_text())['id'])
+    saved = json.loads(record.read_text())
+    admin.revoke(saved['id'])
     record.unlink()
+    return saved['sha256']
 
 
 # incus list also returns partial name matches, so check the exact name before revoking anything
-def worker_uuid(container):
+def worker_instance(container, expected_uuid=None):
     result = subprocess.run(['incus', 'list', container, '--format', 'json'], check=True, capture_output=True, timeout=30)
     matches = [row for row in json.loads(result.stdout) if row['name'] == container]
     if len(matches) != 1 or matches[0]['type'] != 'container' or 'worker' not in matches[0]['profiles']:
         sys.exit(f'expected one container named {container} with the worker profile')
-    instance_id = matches[0]['config'].get('volatile.uuid')
+    instance = matches[0]
+    instance_id = instance['config'].get('volatile.uuid')
     if not instance_id:
         sys.exit(f'cannot verify the incus UUID for {container}')
-    return instance_id
+    if expected_uuid and instance_id != expected_uuid:
+        sys.exit(f'incus UUID changed; refusing to delete {container}')
+
+    # recheck the disk after revocation and shutdown; changing dependent would delete the volume with the container
+    volume = instance['config'].get('user.toolbelt.data')
+    disk = instance.get('expanded_devices', {}).get('data')
+    if volume or disk:
+        project = container.rsplit('-', 1)[0]
+        if (volume != f'{project}-data' or not disk
+                or disk.get('type') != 'disk' or disk.get('source') != volume or disk.get('pool') != 'default'
+                or disk.get('path') != '/home' or disk.get('dependent', 'false') != 'false'
+                or disk.get('required', 'true') != 'true'):
+            sys.exit('expected an independent worker data volume; check the data disk before deletion')
+    return instance
 
 
 # derive the public key from the private key inside the worker, not from a possibly stale .pub file
@@ -196,8 +212,7 @@ def inspect_deploy_key(container, instance_id):
         result = worker(container, DEPLOY_KEY)
     except subprocess.SubprocessError:
         sys.exit('cannot inspect the deploy key; check that the worker is running and has a single managed key')
-    if worker_uuid(container) != instance_id:
-        sys.exit(f'incus UUID changed while inspecting {container}')
+    worker_instance(container, instance_id)
     if result == b'none':
         print(instance_id, 'none')
     else:
@@ -210,25 +225,48 @@ def inspect_deploy_key(container, instance_id):
 
 # check the credential record before github cleanup and again before deletion
 def verify_deletion_target(container, record, revoke_token, expected_uuid):
-    instance_id = worker_uuid(container)
-    if expected_uuid and instance_id != expected_uuid:
-        sys.exit(f'incus UUID changed; refusing to delete {container}')
+    instance = worker_instance(container, expected_uuid)
     if revoke_token and not record.exists():
         sys.exit('no hub credential record; check the worker token in ai-memory manually')
     if not revoke_token and (record.exists() or record.is_symlink()):
         sys.exit('hub credential record exists; refusing to skip revocation')
-    return instance_id
+    if revoke_token and instance['config'].get('user.toolbelt.data'):
+        if instance['status'] != 'Running':
+            sys.exit(f'start {container} to verify and remove its ai-memory token from the data volume')
+        digest = worker(container, PROBE)
+        if digest not in (b'missing', json.loads(record.read_text())['sha256'].encode()):
+            sys.exit('worker token does not match the hub record; check before deletion')
+    return instance
 
 
 # keep the credential lock until deletion finishes so provisioning cannot issue another token in between
-def delete_worker(container, instance_id, record, revoke_token):
+def delete_worker(container, instance, record, revoke_token):
+    instance_id = instance['config']['volatile.uuid']
+    volume = instance['config'].get('user.toolbelt.data')
     if revoke_token:
-        revoke_worker_token(Admin(), record)
+        digest = revoke_worker_token(Admin(), record)
         print(f'Revoked ai-memory client token for {container}', flush=True)
 
-    if worker_uuid(container) != instance_id:
-        sys.exit(f'incus UUID changed; refusing to delete {container}')
-    subprocess.run(['incus', 'delete', '--force', container], check=True)
+    worker_instance(container, instance_id)
+    if volume:
+        # a revoked token left in the saved home would block token issuance on recreation
+        if revoke_token:
+            worker(container, PROBE + '''
+if [ -f "$file" ]; then
+    read -r expected
+    test "${digest%% *}" = "$expected"
+    rm -- "$file"
+fi
+''', (digest + '\n').encode())
+
+        # let T3 and codesync shut down before detaching the volume
+        if instance['status'] != 'Stopped':
+            subprocess.run(['incus', 'stop', container], check=True)
+        worker_instance(container, instance_id)
+        subprocess.run(['incus', 'delete', container], check=True)
+        print(f'Kept default/{volume}')
+    else:
+        subprocess.run(['incus', 'delete', '--force', container], check=True)
     print(f'Deleted {container}')
     cache = Path.home() / '.local/share/toolbelt/tailscale-certs' / container
     if cache.exists():
@@ -243,7 +281,7 @@ def main():
     if args and (len(args) != 1 or action not in ('delete', 'delete-without-token')):
         sys.exit('unexpected worker arguments')
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,48}-worker', container):
-        sys.exit('expected a PROJECT-worker container name')
+        sys.exit('expected a container name of the form <project>-worker')
     os.umask(0o077)
     STATE.mkdir(parents=True, exist_ok=True)
     with (STATE / f'{container}.lock').open('a') as lock:
@@ -256,11 +294,11 @@ def main():
             print(f'Revoked ai-memory client token for {container}')
         elif action in ('inspect', 'inspect-without-token', 'delete', 'delete-without-token'):
             revoke_token = not action.endswith('-without-token')
-            instance_id = verify_deletion_target(container, record, revoke_token, args[0] if args else None)
+            instance = verify_deletion_target(container, record, revoke_token, args[0] if args else None)
             if action.startswith('inspect'):
-                inspect_deploy_key(container, instance_id)
+                inspect_deploy_key(container, instance['config']['volatile.uuid'])
             else:
-                delete_worker(container, instance_id, record, revoke_token)
+                delete_worker(container, instance, record, revoke_token)
         else:
             sys.exit('unknown worker action')
 

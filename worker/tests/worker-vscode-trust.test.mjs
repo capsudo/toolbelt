@@ -1,4 +1,4 @@
-import { stubDeviceVerification } from './device-fixture.mjs';
+import { stubDeviceVerification, workerInventory } from './device-fixture.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -198,11 +198,7 @@ test('provision-worker.sh updates VS Code trust, prints vscode command, and supp
   writeExecutable(join(binDir, 'ssh'), `#!${process.execPath}
 const args = process.argv.slice(2);
 const remoteCmd = args[args.length - 1] || '';
-if (remoteCmd.includes("incus info '")) {
-  process.stdout.write('yes\\n');
-} else if (remoteCmd.includes("incus list '") && remoteCmd.includes('-c s --format csv')) {
-  process.stdout.write('RUNNING\\n');
-} else if (remoteCmd.includes('tailscale status --json')) {
+${workerInventory} else if (remoteCmd.includes('tailscale status --json')) {
   process.stdout.write(JSON.stringify({ BackendState: 'Running', Self: { DNSName: 'demo-worker.tailnet.ts.net.' } }) + '\\n');
 } else if (remoteCmd.includes('/etc/machine-info') || remoteCmd.includes('worktreesDirectory')) {
   process.stdout.write('no\\n');

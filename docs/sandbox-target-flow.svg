@@ -1,16 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 496" width="730" height="496" role="img" aria-labelledby="title description">
-  <title id="title">Target setup: provisioning and Desktop access</title>
-  <desc id="description">A workstation script connects to the hub over SSH and creates or reuses each unprivileged Incus project container. T3 Desktop connects separately to each running T3 server over Tailscale HTTPS. Each container runs systemd, tailscaled, T3 server, pi, and its workspace (Git and worktrees).</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 826 706" width="826" height="706" role="img" aria-labelledby="title description">
+  <title id="title">Worker provisioning, T3 access and persistent incus volumes</title>
+  <desc id="description">The workstation connects to the hub over SSH and to each T3 server over Tailscale HTTPS. Each worker has an incus root volume mounted at / for NixOS and packages. It is deleted with the container. The independent foo-data and bar-data volumes are mounted at /home in their respective containers. Each holds the worker home, T3 history, repository and worktrees.</desc>
   <style>
-    text { fill: #243444; font: 15px system-ui, sans-serif; text-anchor: middle; }
+    text { fill: #243444; font-family: system-ui, sans-serif; font-size: 15px; text-anchor: middle; }
     .heading { font-size: 13px; font-weight: 650; text-anchor: start; }
     .caption { font-size: 12px; }
+    .name, .detail { font-size: 13px; text-anchor: start; }
+    .label { font-weight: 650; }
+    .mount { font-size: 12px; font-style: italic; }
     rect { stroke-width: 1.3; }
     .boundary { fill: #f5f7fa; stroke: #8290a1; }
     .sandbox { fill: #f0f7fb; stroke: #427c9b; stroke-dasharray: 6 3; }
     .t3 { fill: #e2effd; stroke: #366a9b; }
     .agent { fill: #f0e9fb; stroke: #76549c; }
-    .git { fill: #fff3da; stroke: #91651f; stroke-dasharray: 4 3; }
+    .root { fill: #fce9e0; stroke: #ad6242; }
+    .volume { fill: #fff3da; stroke: #91651f; }
     .tool { fill: #e5f4ed; stroke: #387656; }
     .control, .files { fill: none; stroke-width: 1.6; }
     .control { stroke: #466074; }
@@ -20,11 +24,13 @@
     .junction { fill: #466074; }
     @media (prefers-color-scheme: dark) {
       text { fill: #ebf2f8; }
+      #drive-harddisk { fill: #ebf2f8; }
       .boundary { fill: #1b2530; stroke: #8096aa; }
       .sandbox { fill: #182b36; stroke: #6ea3bf; }
       .t3 { fill: #243e5c; stroke: #80acd9; }
       .agent { fill: #3a2a4d; stroke: #bca2dc; }
-      .git { fill: #42341e; stroke: #d7af62; }
+      .root { fill: #482e26; stroke: #e19c7d; }
+      .volume { fill: #42341e; stroke: #d7af62; }
       .tool { fill: #203d33; stroke: #7cac94; }
       .control { stroke: #afc5d7; }
       .files { stroke: #d7af62; }
@@ -33,6 +39,10 @@
     }
   </style>
   <defs>
+    <g id="drive-harddisk" fill="#474747">
+      <path d="m8 3a4 4 0 0 1 4 4c0 2.21-1.813 4.312-4 4h-4v-4a4 4 0 0 1 4-4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
+      <path d="m3.197 0a2.217 2.217 0 0 0 -2.197 2.201v11.599c0 1.199.995 2.2 2.197 2.2h9.607a2.215 2.215 0 0 0 2.196-2.201v-11.599c0-1.199-.994-2.2-2.196-2.2zm0 2h9.607c.124 0 .196.07.196.201v11.599c0 .13-.072.201-.196.201h-9.607c-.124-.001-.197-.071-.197-.202v-11.599c0-.13.073-.201.197-.201z"/>
+    </g>
     <marker id="control-tip" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="8" refY="4" orient="auto">
       <path class="control-tip" d="M0 0L8 4 0 8Z"/>
     </marker>
@@ -41,48 +51,69 @@
     </marker>
   </defs>
 
-  <rect class="boundary" x="12" y="12" width="170" height="472" rx="6"/>
+  <rect class="boundary" x="12" y="12" width="170" height="682" rx="6"/>
   <text class="heading" x="28" y="35">Workstation</text>
-  <rect class="boundary" x="300" y="12" width="418" height="472" rx="6"/>
+  <rect class="boundary" x="300" y="12" width="514" height="682" rx="6"/>
   <text class="heading" x="316" y="35">Hub</text>
-  <rect class="sandbox" x="316" y="306" width="386" height="164" rx="6"/>
-  <text class="heading" x="332" y="329">bar-worker (project bar incus container)</text>
 
-  <path class="control" d="M539 96V306" marker-end="url(#control-tip)"/>
-
-  <rect class="sandbox" x="316" y="120" width="386" height="164" rx="6"/>
-  <text class="heading" x="332" y="143">foo-worker (project foo incus container)</text>
-
-  <path class="control" d="M166 76H419" marker-end="url(#control-tip)"/>
+  <path class="control" d="M166 76H457" marker-end="url(#control-tip)"/>
   <text class="caption" x="234" y="67">SSH</text>
-  <path class="control" d="M479 96V120" marker-end="url(#control-tip)"/>
-  <path class="control" d="M166 279H286V186H334" marker-end="url(#control-tip)"/>
-  <path class="control" d="M286 279V372H334" marker-end="url(#control-tip)"/>
-  <circle class="junction" cx="286" cy="279" r="3"/>
-  <text class="caption" x="234" y="270">Tailscale HTTPS</text>
-  <path class="control" d="M472 186H546" marker-end="url(#control-tip)"/>
-  <path class="files" d="M403 206V232" marker-end="url(#files-tip)"/>
-  <path class="files" d="M615 206V232" marker-end="url(#files-tip)"/>
-  <path class="control" d="M472 372H546" marker-end="url(#control-tip)"/>
-  <path class="files" d="M403 392V418" marker-end="url(#files-tip)"/>
-  <path class="files" d="M615 392V418" marker-end="url(#files-tip)"/>
+  <path class="control" d="M637 76H796V439H778" marker-end="url(#control-tip)"/>
+  <path class="control" d="M796 143H778" marker-end="url(#control-tip)"/>
+  <circle class="junction" cx="796" cy="143" r="3"/>
+  <circle class="junction" cx="286" cy="400" r="3"/>
+  <text class="caption" x="234" y="391">Tailscale HTTPS</text>
 
   <rect class="tool" x="28" y="56" width="138" height="40" rx="4"/>
   <text x="97" y="81">Provision script</text>
-  <rect class="t3" x="28" y="259" width="138" height="40" rx="4"/>
-  <text x="97" y="284">T3 Desktop</text>
-  <rect class="tool" x="419" y="56" width="180" height="40" rx="4"/>
-  <text x="509" y="81">Incus</text>
-  <rect class="t3" x="334" y="166" width="138" height="40" rx="4"/>
-  <text x="403" y="191">T3 server</text>
-  <rect class="agent" x="546" y="166" width="138" height="40" rx="4"/>
-  <text x="615" y="191">pi</text>
-  <rect class="git" x="334" y="232" width="350" height="40" rx="4"/>
-  <text x="509" y="257">Workspace (Git and worktrees)</text>
-  <rect class="t3" x="334" y="352" width="138" height="40" rx="4"/>
-  <text x="403" y="377">T3 server</text>
-  <rect class="agent" x="546" y="352" width="138" height="40" rx="4"/>
-  <text x="615" y="377">pi</text>
-  <rect class="git" x="334" y="418" width="350" height="40" rx="4"/>
-  <text x="509" y="443">Workspace (Git and worktrees)</text>
+  <rect class="t3" x="28" y="380" width="138" height="40" rx="4"/>
+  <text x="97" y="405">T3 Desktop</text>
+  <rect class="tool" x="457" y="56" width="180" height="40" rx="4"/>
+  <text x="547" y="81">Incus</text>
+
+  <g transform="translate(328 120)">
+    <rect class="sandbox" x="-12" width="462" height="166" rx="6"/>
+    <text class="heading" x="16" y="23">foo-worker · incus container</text>
+    <rect class="root" x="6" y="35" width="426" height="64" rx="6"/>
+    <use href="#drive-harddisk" transform="translate(23 49) scale(2.25)"/>
+    <text class="name" x="76" y="60"><tspan class="label">root disk</tspan> · incus volume <tspan class="mount">mounted at /</tspan></text>
+    <text class="detail" x="76" y="82">NixOS and packages · Deleted with container</text>
+
+    <path class="control" d="M182 132H256" marker-end="url(#control-tip)"/>
+    <rect class="t3" x="44" y="112" width="138" height="40" rx="4"/>
+    <text x="113" y="137">T3 server</text>
+    <rect class="agent" x="256" y="112" width="138" height="40" rx="4"/>
+    <text x="325" y="137">pi</text>
+
+    <path class="files" d="M113 152V198" marker-end="url(#files-tip)"/>
+    <path class="files" d="M325 152V198" marker-end="url(#files-tip)"/>
+    <rect class="volume" x="6" y="198" width="426" height="64" rx="6"/>
+    <use href="#drive-harddisk" transform="translate(23 212) scale(2.25)"/>
+    <text class="name" x="76" y="223"><tspan class="label">foo-data</tspan> · persistent incus volume <tspan class="mount">mounted at /home</tspan></text>
+    <text class="detail" x="76" y="245">Home · T3 history · Repository · Worktrees</text>
+  </g>
+
+  <g transform="translate(328 416)">
+    <rect class="sandbox" x="-12" width="462" height="166" rx="6"/>
+    <text class="heading" x="16" y="23">bar-worker · incus container</text>
+    <rect class="root" x="6" y="35" width="426" height="64" rx="6"/>
+    <use href="#drive-harddisk" transform="translate(23 49) scale(2.25)"/>
+    <text class="name" x="76" y="60"><tspan class="label">root disk</tspan> · incus volume <tspan class="mount">mounted at /</tspan></text>
+    <text class="detail" x="76" y="82">NixOS and packages · Deleted with container</text>
+
+    <path class="control" d="M182 132H256" marker-end="url(#control-tip)"/>
+    <rect class="t3" x="44" y="112" width="138" height="40" rx="4"/>
+    <text x="113" y="137">T3 server</text>
+    <rect class="agent" x="256" y="112" width="138" height="40" rx="4"/>
+    <text x="325" y="137">pi</text>
+
+    <path class="files" d="M113 152V198" marker-end="url(#files-tip)"/>
+    <path class="files" d="M325 152V198" marker-end="url(#files-tip)"/>
+    <rect class="volume" x="6" y="198" width="426" height="64" rx="6"/>
+    <use href="#drive-harddisk" transform="translate(23 212) scale(2.25)"/>
+    <text class="name" x="76" y="223"><tspan class="label">bar-data</tspan> · persistent incus volume <tspan class="mount">mounted at /home</tspan></text>
+    <text class="detail" x="76" y="245">Home · T3 history · Repository · Worktrees</text>
+  </g>
+  <path class="control" d="M166 400H286V252H372" marker-end="url(#control-tip)"/>
+  <path class="control" d="M286 400V548H372" marker-end="url(#control-tip)"/>
 </svg>
