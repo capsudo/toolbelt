@@ -445,19 +445,22 @@ fi
 # step 7/9: register deploy key, clone or verify repository, and register the T3 project.
 print_provision_step 'Prepare the repository and register the T3 project'
 
+# step 7.a: copy the workstation git identity even without --repo
+sync_worker_git_identity
+
 if [[ -n "$repo_url" ]]; then
-  # step 7.a: register the github deploy key before cloning a private repository
+  # step 7.b: register the github deploy key before cloning a private repository
   if [[ -n "$github_repository" ]]; then
     register_worker_deploy_key
   fi
 
-  # step 7.b: clone the repository or verify the existing origin before using the project directory
+  # step 7.c: clone the repository or verify the existing origin before using the project directory
   clone_or_verify_worker_repo clone
 else
   printf '  Repository setup skipped (no --repo)\n' >&2
 fi
 
-# step 7.c: create or reuse a separate ai-memory API token for this worker
+# step 7.d: create or reuse a separate ai-memory API token for this worker
 if [[ "$setup_ai_memory_token" == true ]]; then
   # allow time for tag changes to reach the worker before issuing a client token
   ssh_hub "incus exec '${container_name}' -- sh -eu -c '
@@ -475,13 +478,13 @@ if [[ "$setup_ai_memory_token" == true ]]; then
   ssh_hub_stdin "python3 -I - ensure '${container_name}'" < "${script_directory}/worker-memory.py"
 fi
 
-# step 7.d: register the project in T3 before creating the ai-memory marker
+# step 7.e: register the project in T3 before creating the ai-memory marker
 register_worker_t3_project
 
-# step 7.e: create the ai-memory marker even when credential sync is disabled
+# step 7.f: create the ai-memory marker even when credential sync is disabled
 create_worker_memory_marker
 
-# step 7.f: keep codesync setup independent of the coding agent and T3 session
+# step 7.g: keep codesync setup independent of the coding agent and T3 session
 codesync_command="incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- /run/current-system/sw/bin/worker-codesync"
 if [[ "$setup_codesync" == true ]]; then
   ssh_hub_stdin "$codesync_command setup '${project_dir}'" < "$pcloud_config"

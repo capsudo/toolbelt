@@ -44,7 +44,7 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.match(skill, /admin access.*before.*hub/i);
   assert.match(skill, /explicit approval.*--replace-read-only-key <id>/i);
   assert.match(skill, /^4\. .*enroll .*`tag:worker` and `tag:ai-memory-client`/m);
-  assert.match(skill, /^   - \*\*7\.c\*\* .*http:\/\/worker:49374\/healthz.*ai-memory client token/m);
+  assert.match(skill, /^   - \*\*7\.d\*\* .*http:\/\/worker:49374\/healthz.*ai-memory client token/m);
   assert.doesNotMatch(skill, /^4\. .*healthz/m);
   assert.ok(skill.includes('tag:ai-memory-server'));
   assert.ok(skill.includes('pcloud:codesync/<project>'));
@@ -73,11 +73,11 @@ test('skip flags are in numbered notes below prerequisites and provisioning step
   checkNote(steps, '4. Restore', '--no-cert-cache');
   checkNote(steps, '6. Sync', '--no-harness-auth-sync');
   assert.match(steps, /^6\. Sync .*codex/m);
-  checkNote(steps, '**7.a**', '--no-deploy-key');
-  checkNote(steps, '**7.a**', '[read-only deploy key](#failure-handling)');
-  checkNote(steps, '**7.b**', 'without recloning');
-  checkNote(steps, '**7.c**', '--no-ai-memory');
-  checkNote(steps, '**7.f**', '--no-codesync');
+  checkNote(steps, '**7.b**', '--no-deploy-key');
+  checkNote(steps, '**7.b**', '[read-only deploy key](#failure-handling)');
+  checkNote(steps, '**7.c**', 'without recloning');
+  checkNote(steps, '**7.d**', '--no-ai-memory');
+  checkNote(steps, '**7.g**', '--no-codesync');
   checkNote(steps, '8. Wait', '--no-cert-cache');
   checkNote(steps, '**9.b**', '--no-ssh-config');
   checkNote(steps, '**9.c**', '--no-ssh-config');
@@ -94,7 +94,8 @@ test('create-worker step numbers match the progress messages in provision-worker
   assert.deepEqual(numbers, messages.map((_, index) => index + 1));
 
   assert.match(steps, /Register .* in `T3`\.[\s\S]*\.ai-memory\.toml/);
-  const substeps = ['7.a', '7.b', '7.c', '7.d', '7.e', '7.f'];
+  assert.match(steps, /^   - \*\*7\.a\*\* .*`user\.name`.*`user\.email`.*`~\/\.gitconfig`/m);
+  const substeps = ['7.a', '7.b', '7.c', '7.d', '7.e', '7.f', '7.g'];
   assert.deepEqual([...steps.matchAll(/^   - \*\*(7\.[a-z])\*\*/gm)].map(match => match[1]), substeps);
   assert.deepEqual([...script.matchAll(/^ *# step (7\.[a-z]):/gm)].map(match => match[1]), substeps);
 });

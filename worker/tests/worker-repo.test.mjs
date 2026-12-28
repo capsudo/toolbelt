@@ -29,6 +29,12 @@ function runProvisionWithRepoMocks(t, options = {}) {
 
   writeFileSync(join(homeDir, '.ssh', 'id_ed25519.pub'), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockKey test@workstation\n');
 
+  if (options.gitConfig) {
+    mkdirSync(join(homeDir, '.config/git'), { recursive: true });
+    writeFileSync(join(homeDir, '.config/git/config'), options.gitConfig);
+    writeFileSync(join(homeDir, '.gitconfig'), '[color]\n  ui = auto\n');
+  }
+
   stubDeviceVerification(binDir);
   writeExecutable(join(binDir, 'ssh'), `#!${process.execPath}
 const fs = require('node:fs');
@@ -79,6 +85,8 @@ process.stdout.write('{"label":"toolbelt-worker"}\\n');
   const env = {
     ...process.env,
     HOME: homeDir,
+    XDG_CONFIG_HOME: join(homeDir, '.config'),
+    GIT_CONFIG_NOSYSTEM: '1',
     PATH: `${binDir}:${process.env.PATH || ''}`,
     ...(options.mockRepoFail ? { MOCK_REPO_FAIL: '1' } : {}),
   };
@@ -220,6 +228,43 @@ test('provision-worker.sh clones --repo over stdin before registering T3 project
   assert.equal(failed.calls.some(c => c.stdin.includes('.ai-memory.toml')), false);
   assert.equal(failed.calls.some(c => c.remoteCmd.includes('t3 project add')), false);
   assert.equal(failed.calls.some(c => c.remoteCmd.includes('t3 auth pairing create')), false);
+});
+
+test('provisioning copies only the workstation git identity even without --repo or auth sync', t => {
+  const name = "Sam O'Neil $(whoami)";
+  const email = 'sam+git@example.invalid';
+  const result = runProvisionWithRepoMocks(t, {
+    gitConfig: `[user]\n  name = ${name}\n  email = ${email}\n[credential]\n  helper = workstation-only\n`,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const call = result.calls.find(c => c.remoteCmd.includes('user.name'));
+  assert.ok(call, 'expected git identity setup');
+  assert.match(call.remoteCmd, /--user 1000 --group 100 --env HOME=\/home\/worker 'demo-worker'/);
+  assert.equal(call.stdin, `${name}\n${email}\n`);
+  assert.ok(!call.remoteCmd.includes(name) && !call.remoteCmd.includes(email));
+
+  const home = mkdtempSync(join(tmpdir(), 'toolbelt-worker-git-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, '.config'), GIT_CONFIG_NOSYSTEM: '1' };
+  const managedConfig = join(home, '.config/git/config');
+  mkdirSync(dirname(managedConfig), { recursive: true });
+  const settings = '[core]\n  excludesFile = ~/.config/git/ignore\n';
+  writeFileSync(managedConfig, settings);
+  const script = call.remoteCmd.match(/-- sh -eu -c '([\s\S]*)'$/)[1];
+  for (let run = 0; run < 2; run++) {
+    execFileSync('sh', ['-eu', '-c', script], { cwd: home, env, input: call.stdin });
+  }
+  assert.equal(readFileSync(managedConfig, 'utf8'), settings);
+  const git = (...args) => execFileSync('git', args, { cwd: home, env, encoding: 'utf8' }).trim();
+  assert.equal(git('config', '--get-all', 'user.name'), name);
+  assert.equal(git('config', '--get-all', 'user.email'), email);
+});
+
+test('provisioning warns and skips an incomplete workstation git identity', t => {
+  const result = runProvisionWithRepoMocks(t, { gitConfig: '[user]\n  name = Sam\n' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /warning: .*user\.email/);
+  assert.ok(!result.calls.some(c => c.remoteCmd.includes('user.name')));
 });
 
 test('worker marker uses the explicit project name without --repo or auth sync and preserves a custom scope', t => {

@@ -64,6 +64,29 @@ derive_project_name_from_repo() {
     | sed -E -e 's/[^a-z0-9-]+/-/g' -e 's/^-+//' -e 's/-+$//'
 }
 
+# copy only the workstation commit identity, not credentials or other git settings
+sync_worker_git_identity() {
+  local key value
+  local -a identity=()
+  for key in user.name user.email; do
+    # read both global config files and their includes outside the current checkout
+    if ! value="$(git -C / config --get "$key")" || [[ ! "$value" =~ [^[:space:]] || "$value" =~ [[:cntrl:]] ]]; then
+      printf 'warning: missing or invalid workstation git %s; skipping git identity sync\n' "$key" >&2
+      return 0
+    fi
+    identity+=("$value")
+  done
+
+  # use ~/.gitconfig explicitly because git --global may write to the Home Manager file at ~/.config/git/config
+  printf '%s\n' "${identity[@]}" | ssh_hub_stdin "incus exec --user 1000 --group 100 --env HOME=/home/worker '${container_name}' -- sh -eu -c '
+    export PATH=/etc/profiles/per-user/worker/bin:/run/current-system/sw/bin:\$PATH
+    IFS= read -r name
+    IFS= read -r email
+    git config --file \"\$HOME/.gitconfig\" user.name \"\$name\"
+    git config --file \"\$HOME/.gitconfig\" user.email \"\$email\"
+  '"
+}
+
 # clone --repo into /<project> on first run, or verify the existing checkout origin on reuse.
 # Note: the repository URL is piped over stdin so remote shell layers never interpret URL characters.
 # Note: prepare-key checks the workspace before returning a public key; clone runs after registration.

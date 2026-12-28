@@ -84,12 +84,13 @@ scripts/provision-worker.sh \
 5. Make the `worker` user the owner of `/<project>` and `/<project>.worktrees` so it can write to both directories. Configure `T3` to create worktrees in `/<project>.worktrees` and expose `T3` over HTTPS via `tailscale serve`.
 6. Sync harness credentials (antigravity, pi, codex) from the workstation and refresh Antigravity providers<sup>[9]</sup>.
 7. Prepare the repository and register the `T3` project:
-   - **7.a** For github repos, generate or reuse an SSH key on the worker<sup>[10]</sup> and register it with write access from the workstation<sup>[11]</sup>.
-   - **7.b** With `--repo`, clone into `/<project>`, [attach a repository later](#attach-a-repository-later) or verify the existing origin<sup>[12]</sup>.
-   - **7.c** Check for HTTP 200 from `http://worker:49374/healthz` inside the worker, then create or reuse the ai-memory client token (API)<sup>[13]</sup> labeled `<project>-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
-   - **7.d** Register `/<project>` in `T3`.
-   - **7.e** If `/<project>/.ai-memory.toml` is missing, create it with workspace `default` and project `<project>`.
-   - **7.f** Create `/<project>/codesync/`. Sync with `pcloud:codesync/<project>`<sup>[14]</sup>, verify both directions on first setup and start `worker-codesync.service`.
+   - **7.a** Copy `user.name` and `user.email` from the workstation to `~/.gitconfig` on the worker. If either value is missing or invalid, warn and skip both.
+   - **7.b** For github repos, generate or reuse an SSH key on the worker<sup>[10]</sup> and register it with write access from the workstation<sup>[11]</sup>.
+   - **7.c** With `--repo`, clone into `/<project>`, [attach a repository later](#attach-a-repository-later) or verify the existing origin<sup>[12]</sup>.
+   - **7.d** Check for HTTP 200 from `http://worker:49374/healthz` inside the worker, then create or reuse the ai-memory client token (API)<sup>[13]</sup> labeled `<project>-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
+   - **7.e** Register `/<project>` in `T3`.
+   - **7.f** If `/<project>/.ai-memory.toml` is missing, create it with workspace `default` and project `<project>`.
+   - **7.g** Create `/<project>/codesync/`. Sync with `pcloud:codesync/<project>`<sup>[14]</sup>, verify both directions on first setup and start `worker-codesync.service`.
 8. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/<project>-worker` on the hub<sup>[8]</sup>.
 9. Configure workstation access to the worker.
    - **9.a** Create a one-time `T3` pairing link on the worker, valid for 15 minutes.
@@ -108,10 +109,10 @@ scripts/provision-worker.sh \
 [8] Skip certificate restore (step 4) and backup (step 8) with `--no-cert-cache`.<br/>
 [9] For codex, copy `${CODEX_HOME:-~/.codex}/auth.json` to `~/.codex/auth.json` on the worker. Skip step 6 with `--no-harness-auth-sync`.<br/>
 [10] An Ed25519 key pair is generated inside the worker; the private key stays in the worker and no github account token is copied.<br/>
-[11] The public key is registered via workstation `gh` under **Settings → Deploy keys** for git over SSH, not `gh` login. A matching github deploy key with write access is reused. For a [read-only deploy key](#failure-handling), provisioning stops at step 7.a unless replacement was approved. Skip 7.a with `--no-deploy-key`.<br/>
+[11] The public key is registered via workstation `gh` under **Settings → Deploy keys** for git over SSH, not `gh` login. A matching github deploy key with write access is reused. For a [read-only deploy key](#failure-handling), provisioning stops at step 7.b unless replacement was approved. Skip 7.b with `--no-deploy-key`.<br/>
 [12] With github deploy keys enabled, a matching `origin` is switched to SSH without recloning.<br/>
 [13] Skip the health check and token setup with `--no-ai-memory`.<br/>
-[14] With `--no-codesync`, only prepare folder in 7.f. Already configured codesync/ continues to sync.<br/>
+[14] With `--no-codesync`, only prepare folder in 7.g. Already configured codesync/ continues to sync.<br/>
 [15] Skip steps 9.b and 9.c with `--no-ssh-config`.<br/>
 [16] Skip step 9.d with `--no-vscode-trust`.
 
