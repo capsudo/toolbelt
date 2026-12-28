@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const workerRoot = fileURLToPath(new URL('..', import.meta.url));
 const helperPath = join(workerRoot, 'worker-tailscale.sh');
-const provisionScriptPath = join(workerRoot, 'provision-worker.sh');
+const provisionScriptPath = join(workerRoot, 'setup-worker.sh');
 
 function writeExecutable(filePath, content) {
   mkdirSync(dirname(filePath), { recursive: true });
@@ -202,7 +202,7 @@ test('worker-tailscale.sh ignores incomplete cert pairs and warns without failin
   assert.match(failing.stderr, /warning: failed to cache Tailscale HTTPS certs for demo-worker on mock-hub/);
 });
 
-test('provision-worker.sh integrates cert cache ordering, --no-cert-cache, and skips backup when HTTPS fails', t => {
+test('setup-worker.sh integrates cert cache ordering, --no-cert-cache, and skips backup when HTTPS fails', t => {
   const cleanEnv = { ...process.env };
   delete cleanEnv.HUB_HOST;
 

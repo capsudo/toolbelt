@@ -8,7 +8,7 @@ Each project runs in its own persistent unprivileged nixos [incus](https://githu
 1. tool = [incus](https://github.com/lxc/incus) unprivileged system containers (see [profiles](../worker/profiles/worker.json) and [nixos flake](../worker/nix/flake.nix)).
 2. configuration = [C. Multiple T3 servers + agents (one per sandbox), workspaces in sandboxes](#c-multiple-t3-servers--agents-one-per-sandbox-workspaces-in-sandboxes)
 3. desktop connection = direct pairing over tailscale HTTPS.
-4. project provisioning = [provision-worker.sh](../worker/provision-worker.sh) on workstation over SSH, guided by the [create-worker skill](../skills/create-worker.md).
+4. sandbox setup = [setup-worker.sh](../worker/setup-worker.sh) on workstation over SSH, guided by the [setup-worker skill](../skills/setup-worker.md).
 
 How it works:
 
@@ -58,7 +58,7 @@ Security:
 [3] The agent is included in the image, profile, or kit, or installed separately inside the sandbox.<br/>
 [4] requires **VS Code Dev Containers** or the **Dev Container CLI**. Docker Engine does not read it by itself.<br/>
 [5] **Docker kit** = Docker image packaged with a [YAML descriptor](https://docs.docker.com/ai/sandboxes/customize/) that tells `sbx` how to run or extend a sandbox.<br/>
-[6] new VM can be [branched from a running VM](https://smolmachines.com/docs/introduction/concepts/forks-and-snapshots) instead of provisioning each copy from scratch.<br/>
+[6] new VM can be [branched from a running VM](https://smolmachines.com/docs/introduction/concepts/forks-and-snapshots) instead of setting up each copy from scratch.<br/>
 [7] devvm [installs supported agents](https://devvm.dev/docs/using/coding-agents/) and shares their settings and skills across VMs. agent setup can be imported from host with `devvm agent import` and changes (like new skill) can be "saved" with `devvm agent save` so setup can be used in other VMs.
 
 ### 2. Configuration
@@ -109,7 +109,7 @@ Agent sends command to execute in sandbox but it runs itself
 
 [1] The free tier allows up to three hosts.
 
-### 4. Project provisioning
+### 4. Sandbox setup
 
 | Option | Trigger | Behavior | Limitation |
 | --- | --- | --- | --- |

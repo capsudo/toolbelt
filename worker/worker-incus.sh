@@ -1,4 +1,4 @@
-# hub-side incus container lifecycle and SSH key helpers sourced by provision-worker.sh.
+# hub-side incus container lifecycle and SSH key helpers sourced by setup-worker.sh.
 # expects container_name, hub_host, image_alias, profile_args, profiles_directory, enable_docker, cpu_limit, memory_limit, root_quota, data_quota, ssh_key_path, ssh_hub, and ssh_hub_stdin to be defined by the caller.
 
 default_data_quota=15GiB

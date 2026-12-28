@@ -96,7 +96,7 @@ process.stdout.write('{"label":"toolbelt-worker"}\\n');
   const result = spawnSync(
     'bash',
     [
-      join(workerRoot, 'provision-worker.sh'),
+      join(workerRoot, 'setup-worker.sh'),
       ...projectArgs,
       '--host', 'mock-hub',
       '--no-sync-profiles',
@@ -122,7 +122,7 @@ process.stdout.write('{"label":"toolbelt-worker"}\\n');
 test('worker-repo.sh normalizes --repo slugs and URLs, derives project names, and rejects invalid values', () => {
   const cleanEnv = { ...process.env };
   delete cleanEnv.HUB_HOST;
-  const script = join(workerRoot, 'provision-worker.sh');
+  const script = join(workerRoot, 'setup-worker.sh');
   const plan = (...args) => execFileSync('bash', [script, '--host', 'hub-host', ...args, '--print-plan'], { encoding: 'utf8', env: cleanEnv });
 
   // github slug derives project name and expands to a clone URL.
@@ -184,7 +184,7 @@ test('worker-repo.sh normalizes --repo slugs and URLs, derives project names, an
   }
 });
 
-test('provision-worker.sh clones --repo over stdin before registering T3 project and stops on clone failure', t => {
+test('setup-worker.sh clones --repo over stdin before registering T3 project and stops on clone failure', t => {
   const withRepo = runProvisionWithRepoMocks(t, {
     projectArg: null,
     extraArgs: ['--repo', 'capsudo/toolbelt', '--no-deploy-key'],

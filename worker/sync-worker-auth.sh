@@ -1,4 +1,4 @@
-# Provider auth sync and headless Antigravity refresh helpers sourced by provision-worker.sh.
+# Provider auth sync and headless Antigravity refresh helpers sourced by setup-worker.sh.
 # Expects script_directory, container_name, and ssh_hub_stdin to be defined by the caller.
 
 # T3 Code isolates each Antigravity provider instance under ~/.t3/userdata/providers/antigravity/<sha256(instanceId)>.

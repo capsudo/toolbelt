@@ -12,12 +12,12 @@ On both workstations and workers, [create-marker.sh](../ai-memory/scripts/create
 
 This script is used both on workers and workstations via skills:
 
-- On workers, [create-worker skill](../skills/create-worker.md) uses it<sup>[1]</sup>.
+- On workers, [setup-worker skill](../skills/setup-worker.md) uses it<sup>[1]</sup>.
 - On workstations, [create-ai-memory-marker skill](../skills/create-ai-memory-marker.md) can be used after a new project is setup (eg. after "New project" in T3 Desktop). It also uses it<sup>[2]</sup> and maps `<project-name>-setup` projects<sup>[3]</sup> to `<project-name>`.
 
 > Both skills are installed through [toolbelt.skills](skills.md#local-project-setup).
 
-[1] skill uses [provision-worker.sh](../worker/provision-worker.sh) > [worker-repo.sh](../worker/worker-repo.sh) > [create-marker.sh](../ai-memory/scripts/create-marker.sh).<br/>
+[1] skill uses [setup-worker.sh](../worker/setup-worker.sh) > [worker-repo.sh](../worker/worker-repo.sh) > [create-marker.sh](../ai-memory/scripts/create-marker.sh).<br/>
 [2] skill uses [create-workstation-marker.sh](../ai-memory/scripts/create-workstation-marker.sh) > [create-marker.sh](../ai-memory/scripts/create-marker.sh).<br/>
 [3] such as toolbelt-setup or vps-setup.
 

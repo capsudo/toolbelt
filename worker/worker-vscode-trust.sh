@@ -1,4 +1,4 @@
-# Workstation VS Code Workspace Trust helper sourced by provision-worker.sh.
+# Workstation VS Code Workspace Trust helper sourced by setup-worker.sh.
 
 # add remote SSH folder paths as trusted in VS Code globalStorage/state.vscdb.
 # Note: VS Code loads state.vscdb into memory at startup, so changes take effect immediately when closed or after a restart.

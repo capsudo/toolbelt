@@ -38,7 +38,7 @@ test('write_ssh_alias creates config.d entry and ~/.ssh/config Include when abse
   assert.equal(statSync(entryPath).mode & 0o777, 0o600);
   assert.equal(
     readFileSync(entryPath, 'utf8'),
-    '# Managed by toolbelt provision-worker.sh\nHost toolbelt-worker\n  HostName toolbelt-worker.example.ts.net\n  User worker\n  HostKeyAlgorithms ssh-mldsa44-ed25519\n  StrictHostKeyChecking yes\n'
+    '# Managed by toolbelt setup-worker.sh\nHost toolbelt-worker\n  HostName toolbelt-worker.example.ts.net\n  User worker\n  HostKeyAlgorithms ssh-mldsa44-ed25519\n  StrictHostKeyChecking yes\n'
   );
   assert.equal(readFileSync(join(sshDir, 'config'), 'utf8'), 'Include config.d/*.conf\n');
 });
@@ -212,12 +212,12 @@ test('write_known_hosts does not write missing or invalid keys', t => {
   }
 });
 
-test('provision-worker.sh exposes --no-ssh-config in --print-plan', () => {
+test('setup-worker.sh exposes --no-ssh-config in --print-plan', () => {
   const cleanEnv = { ...process.env };
   delete cleanEnv.HUB_HOST;
 
   const defaultPlan = execFileSync('bash', [
-    join(workerRoot, 'provision-worker.sh'),
+    join(workerRoot, 'setup-worker.sh'),
     'demo',
     '--host', 'hub-host',
     '--print-plan',
@@ -225,7 +225,7 @@ test('provision-worker.sh exposes --no-ssh-config in --print-plan', () => {
   assert.match(defaultPlan, /^write_ssh_config=true$/m);
 
   const disabledPlan = execFileSync('bash', [
-    join(workerRoot, 'provision-worker.sh'),
+    join(workerRoot, 'setup-worker.sh'),
     'demo',
     '--host', 'hub-host',
     '--no-ssh-config',

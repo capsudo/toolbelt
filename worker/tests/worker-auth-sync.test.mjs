@@ -171,7 +171,7 @@ process.exit(1);
   const result = spawnSync(
     'bash',
     [
-      join(workerRoot, 'provision-worker.sh'),
+      join(workerRoot, 'setup-worker.sh'),
       'demo',
       '--host', 'mock-hub',
       '--no-sync-profiles',
@@ -190,7 +190,7 @@ process.exit(1);
   return { ...result, calls };
 }
 
-test('provision-worker.sh copies Antigravity token by priority order, copies Pi auth over stdin, and triggers refresh', t => {
+test('setup-worker.sh copies Antigravity token by priority order, copies Pi auth over stdin, and triggers refresh', t => {
   // Priority 1: T3CODE_HOME isolated ACP token beats CLI file and GNOME Keyring.
   const customT3Home = mkdtempSync(join(tmpdir(), 'toolbelt-t3home-'));
   t.after(() => rmSync(customT3Home, { recursive: true, force: true }));
@@ -295,7 +295,7 @@ test('sync codex auth from CODEX_HOME over stdin as the worker user', t => {
   }
 });
 
-test('provision-worker.sh warns and continues when local auth is missing, refresh fails, or all credential steps are skipped', t => {
+test('setup-worker.sh warns and continues when local auth is missing, refresh fails, or all credential steps are skipped', t => {
   // Missing local auth warns and skips refresh without failing provisioning.
   const missing = runProvisionWithMocks(t, { hideHostSecretTool: true });
   assert.equal(missing.status, 0, missing.stderr);
@@ -359,7 +359,7 @@ for (const flag of skipCredentials) {
   });
 }
 
-test('provision-worker.sh registers the worker T3 project idempotently and fails on unexpected errors', t => {
+test('setup-worker.sh registers the worker T3 project idempotently and fails on unexpected errors', t => {
   const created = runProvisionWithMocks(t, { extraArgs: skipCredentials });
   assert.equal(created.status, 0, created.stderr);
   const addCall = created.calls.find(c => c.remoteCmd.includes('t3 project add'));
@@ -387,7 +387,7 @@ test('provision-worker.sh registers the worker T3 project idempotently and fails
   assert.equal(failed.calls.some(c => c.stdin.includes('.ai-memory.toml')), false);
 });
 
-test('provision-worker.sh sets PRETTY_HOSTNAME in /etc/machine-info and restarts t3-server only when it changes', t => {
+test('setup-worker.sh sets PRETTY_HOSTNAME in /etc/machine-info and restarts t3-server only when it changes', t => {
   const extractShBody = remoteCmd => {
     const match = remoteCmd.match(/-- sh -eu -c '([\s\S]*)'$/);
     assert.ok(match, `expected sh -eu -c payload in: ${remoteCmd}`);
@@ -419,7 +419,7 @@ test('provision-worker.sh sets PRETTY_HOSTNAME in /etc/machine-info and restarts
   assert.equal(unchanged.calls.some(c => c.remoteCmd.includes('systemctl --user restart t3-server.service')), false);
 });
 
-test('provision-worker.sh warms up the Tailscale HTTPS endpoint before pairing and fails if it stays unreachable', t => {
+test('setup-worker.sh warms up the Tailscale HTTPS endpoint before pairing and fails if it stays unreachable', t => {
   const retried = runProvisionWithMocks(t, {
     extraArgs: skipCredentials,
     mockCurlFailCount: 2,
@@ -470,7 +470,7 @@ test('provisioning never erases T3 identity or history, even on a replacement co
   }
 });
 
-test('provision-worker.sh creates /<project> and /<project>.worktrees, sets T3 worktreesDirectory, and restarts when changed', t => {
+test('setup-worker.sh creates /<project> and /<project>.worktrees, sets T3 worktreesDirectory, and restarts when changed', t => {
   const extractShBody = remoteCmd => {
     const match = remoteCmd.match(/-- sh -eu -c '([\s\S]*)'$/);
     assert.ok(match, `expected sh -eu -c payload in: ${remoteCmd}`);

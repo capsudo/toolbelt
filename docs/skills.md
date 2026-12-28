@@ -6,7 +6,7 @@
 | --- | --- |
 | [write-readme](../skills/write-readme.md) | workstations and workers |
 | [create-ai-memory-marker](../skills/create-ai-memory-marker.md) | workstations only |
-| [create-worker](../skills/create-worker.md) | workstations only |
+| [setup-worker](../skills/setup-worker.md) | workstations only |
 | [update-workers](../skills/update-workers.md) | workstations only |
 | [delete-worker](../skills/delete-worker.md) | workstations only |
 

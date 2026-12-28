@@ -1,12 +1,12 @@
 ---
-name: create-worker
+name: setup-worker
 description: Use on a workstation when creating, starting, or repairing an isolated incus project worker on the hub.
 compatibility: OpenSSH 10.6+, SSH access to the hub (incus-admin user), bash, python 3.9+, curl and jq on the workstation; signed-in gh for github deploy keys.
 metadata:
   setup: workstation
 ---
 
-# Create worker
+# Set up worker
 
 Each project runs in an unprivileged nixos incus container (`<project>-worker`) on hub.<br/>
 Home dir (T3 data), repo (checkout and worktrees) are stored on an independent `<project>-data` volume.
@@ -50,14 +50,14 @@ For first-time setup, ask the operator to complete these steps in a workstation 
 
 > The pCloud token is copied into each worker and can grant access beyond the project folder. Never paste credentials into chat, logs or incus profiles.
 
-When migrating a project, stop the previous sync before provisioning.
+When migrating a project, stop the previous sync before worker setup.
 
-## 2. Run provisioning script
+## 2. Run `setup-worker.sh`
 
 Resolve the script path from this skill directory:
 
 ```sh
-scripts/provision-worker.sh \
+scripts/setup-worker.sh \
   --repo OWNER/REPO \
   --host <hub-host> \
   --open-ade \
@@ -109,7 +109,7 @@ scripts/provision-worker.sh \
 [8] Skip certificate restore (step 4) and backup (step 8) with `--no-cert-cache`.<br/>
 [9] For codex, copy `${CODEX_HOME:-~/.codex}/auth.json` to `~/.codex/auth.json` on the worker. Skip step 6 with `--no-harness-auth-sync`.<br/>
 [10] An Ed25519 key pair is generated inside the worker; the private key stays in the worker and no github account token is copied.<br/>
-[11] The public key is registered via workstation `gh` under **Settings → Deploy keys** for git over SSH, not `gh` login. A matching github deploy key with write access is reused. For a [read-only deploy key](#failure-handling), provisioning stops at step 7.b unless replacement was approved. Skip 7.b with `--no-deploy-key`.<br/>
+[11] The public key is registered via workstation `gh` under **Settings → Deploy keys** for git over SSH, not `gh` login. A matching github deploy key with write access is reused. For a [read-only deploy key](#failure-handling), worker setup stops at step 7.b unless replacement was approved. Skip 7.b with `--no-deploy-key`.<br/>
 [12] With github deploy keys enabled, a matching `origin` is switched to SSH without recloning.<br/>
 [13] Skip the health check and token setup with `--no-ai-memory`.<br/>
 [14] With `--no-codesync`, only prepare folder in 7.g. Already configured codesync/ continues to sync.<br/>
@@ -118,11 +118,11 @@ scripts/provision-worker.sh \
 
 ### Attach a repository later
 
-For a worker created without `--repo`, rerun `scripts/provision-worker.sh <project> --repo OWNER/REPO --host <hub-host>` with the original `<project>` name.
+For a worker created without `--repo`, rerun `scripts/setup-worker.sh <project> --repo OWNER/REPO --host <hub-host>` with the original `<project>` name.
 
 If `/<project>` contains only `.ai-memory.toml` and an optional `codesync/` directory, git is initialized in place and the remote default branch is checked out. No manual clone is needed.
 
-> Provisioning stops for unrelated files, a marker conflict or a remote default branch that tracks `codesync`.
+> Worker setup stops for unrelated files, a marker conflict or a remote default branch that tracks `codesync`.
 
 ### Failure handling
 
@@ -134,7 +134,7 @@ If `/<project>` contains only `.ai-memory.toml` and an optional `codesync/` dire
 | Sync&nbsp;failure | Check `journalctl -u worker-codesync.service` and `~/.local/state/worker-codesync/` on the worker. Keep both versions of conflicts and the `RCLONE_TEST` access marker. Never force `--resync` on retry. |
 | Data&nbsp;volume | Check `incus storage volume show default <project>-data` on hub. Stop if attached elsewhere or if `user.toolbelt.project` differs from `<project>`. |
 | Missing&nbsp;template&nbsp;image | Rebuild `worker-template` (or `worker-template-docker`) as described in `docs/hub.md`. |
-| `known_hosts`&nbsp;conflict | Provisioning stops without overwriting; after intentional recreation, verify worker identity before removing the stale entry and rerunning. |
+| `known_hosts`&nbsp;conflict | Worker setup stops without overwriting; after intentional recreation, verify worker identity before removing the stale entry and rerunning. |
 
 ## 3. Connect and verify
 
@@ -143,4 +143,4 @@ If `/<project>` contains only `.ai-memory.toml` and an optional `codesync/` dire
 - Connect with `ssh worker@<project>-worker` to add any extra project-scoped credentials.
 
 > [!NOTE]
-> `provision-worker.sh` does not apply or verify tailnet ACLs. Check both tags against `docs/hub.md`: workers should only reach `tag:ai-memory-server` on TCP 49374 over tailscale.
+> `setup-worker.sh` does not apply or verify tailnet ACLs. Check both tags against `docs/hub.md`: workers should only reach `tag:ai-memory-server` on TCP 49374 over tailscale.

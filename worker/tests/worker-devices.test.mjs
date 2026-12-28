@@ -217,7 +217,7 @@ test('a replacement during updates is never registered or retagged', t => {
 test('missing management credentials stop creation before SSH', t => {
   const { run, secret } = fixture(t);
   rmSync(secret);
-  const result = run([join(worker, 'provision-worker.sh'), 'demo', '--no-codesync', '--no-ai-memory', '--no-harness-auth-sync']);
+  const result = run([join(worker, 'setup-worker.sh'), 'demo', '--no-codesync', '--no-ai-memory', '--no-harness-auth-sync']);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /worker-tailscale-management.json/);
   assert.equal(result.log, '');

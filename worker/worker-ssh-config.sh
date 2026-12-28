@@ -1,4 +1,4 @@
-# Workstation SSH helpers sourced by provision-worker.sh.
+# Workstation SSH helpers sourced by setup-worker.sh.
 
 # save the public host key read via the hub without replacing existing trust entries
 write_known_hosts() {
@@ -133,7 +133,7 @@ write_ssh_alias() {
   temp_entry="$(mktemp "${config_dir}/.${host_alias}.conf.XXXXXX")"
   chmod 0600 "$temp_entry"
   cat > "$temp_entry" <<ENTRY
-# Managed by toolbelt provision-worker.sh
+# Managed by toolbelt setup-worker.sh
 Host ${host_alias}
   HostName ${host_name}
   User worker

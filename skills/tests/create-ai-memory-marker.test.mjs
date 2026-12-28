@@ -38,7 +38,7 @@ test('workstation skill verifies the current T3 project before invoking the stan
 
 test('worker kit includes the shared marker writer', () => {
   const artifacts = JSON.parse(readFileSync(join(repo, 'skills/artifacts.json')));
-  assert.ok(artifacts['create-worker'].some(item => item.src === 'ai-memory/scripts/create-marker.sh'
+  assert.ok(artifacts['setup-worker'].some(item => item.src === 'ai-memory/scripts/create-marker.sh'
     && item.dest === item.src));
 });
 

@@ -29,7 +29,7 @@ let
   };
   contains = needle: text: builtins.replaceStrings [ needle ] [ "" ] text != text;
   artifacts = builtins.fromJSON (builtins.readFile ../artifacts.json);
-  createWorkerFiles = map (item: item.dest) artifacts.create-worker;
+  setupWorkerFiles = map (item: item.dest) artifacts.setup-worker;
   pkgsFor = setup: {
     coreutils = "/fixture/coreutils";
     git = "/fixture/git";
@@ -42,9 +42,9 @@ let
     runCommand = name: _: script:
       assert contains "build-skills.sh" script;
       assert builtins.all (path:
-        if setup == "workstation" then contains "\"$out/skills/create-worker/${path}\"" script
+        if setup == "workstation" then contains "\"$out/skills/setup-worker/${path}\"" script
         else !(contains (baseNameOf path) script)
-      ) createWorkerFiles;
+      ) setupWorkerFiles;
       "/nix/store/mock-${name}:${script}";
   };
   instantiate = setup: config: import ../module.nix {
@@ -79,7 +79,7 @@ assert contains "SkillsProcessor.js" activation.data;
 assert contains "write-readme.md" activation.data;
 assert builtins.all (name:
   contains "/${name}.md" workstationActivation && !(contains "/${name}.md" activation.data)
-) [ "create-worker" "update-workers" "delete-worker" "create-ai-memory-marker" ];
+) [ "setup-worker" "update-workers" "delete-worker" "create-ai-memory-marker" ];
 assert contains "/data/pi/skills" activation.data;
 assert !(contains "ln -sfnT" activation.data);
 true

@@ -1,6 +1,6 @@
 ## Forward worker requests to the workstation
 
-For explicit requests to create, update or delete (retire) a worker, use `create-worker`, `update-workers` or `delete-worker` on the workstation. Never SSH to the hub or run these operations from this worker.
+For explicit requests to set up (create, start or repair), update or delete (retire) a worker, use `setup-worker`, `update-workers` or `delete-worker` on the workstation. Never SSH to the hub or run these operations from this worker.
 
 1. Find the workstation with `t3_environment_links`. Ask which one to use if unclear. If it's unlinked, use `t3_environment_link`. Proceed only when it's reachable.
 2. For “delete this worker”, run `uname -n` here. Check that `<project>-worker` matches the project directory `/<project>` or `/<project>.worktrees/…`. Ask if unclear. Forward both `<project>` and `<project>-worker`, not “this worker”.

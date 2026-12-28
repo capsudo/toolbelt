@@ -33,7 +33,7 @@ test('the skills module discovers update-workers via frontmatter metadata.setup 
   assert.match(module, /builtins\.readDir \.\/\./);
   assert.match(module, /readSkillSetup/);
   const artifacts = JSON.parse(readFileSync(join(repoRoot, 'skills/artifacts.json'), 'utf8'));
-  for (const name of ['create-worker', 'update-workers', 'delete-worker']) {
+  for (const name of ['setup-worker', 'update-workers', 'delete-worker']) {
     assert.ok(artifacts[name]?.some(item => item.dest === 'scripts/worker-devices.py'), name);
     const content = readFileSync(join(repoRoot, `skills/${name}.md`), 'utf8');
     assert.ok(content.includes('worker-tailscale-management.json'), name);

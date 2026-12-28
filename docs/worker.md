@@ -44,7 +44,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 | --- | --- |
 | [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) | Merges managed `toolbelt` `T3` model and provider settings into saved `T3` settings<sup>[1]</sup>. |
 | [build-template.sh](../worker/build-template.sh) | Builds and publishes the local `worker-template` (and optional `worker-template-docker`) nixos image on the hub. |
-| [provision-worker.sh](../worker/provision-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker` and `tag:ai-memory-client`, enables HTTPS, and prints a `T3` pairing link. |
+| [setup-worker.sh](../worker/setup-worker.sh) | Creates or reuses `<project>-worker` over SSH, enrolls `tailscaled` with `tag:worker` and `tag:ai-memory-client`, enables HTTPS, and prints a `T3` pairing link. |
 | [delete-worker.sh](../worker/delete-worker.sh) | Revokes the managed github deploy key and ai-memory client token before deleting one confirmed worker over SSH. |
 | [worker-devices.py](../worker/worker-devices.py) | Workstation helper for worker identity, tags, updates and tailscale device removal. |
 | [update-workers.sh](../worker/update-workers.sh) | Updates all running workers. Installed on hub (`~/.local/bin/update-workers.sh`)<sup>[2]</sup>. |
@@ -56,7 +56,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 ## How it works
 
 0. A local nixos template image (`worker-template`) is built on the hub with `nixos-rebuild switch` and saved via `incus publish`<sup>[1]</sup>.
-1. workstation creates incus `<project>-worker` container on the hub over SSH via [provisionning script](../worker/provision-worker.sh)<sup>[Z]</sup>.
+1. workstation creates incus `<project>-worker` container on the hub over SSH via [setup-worker.sh](../worker/setup-worker.sh)<sup>[Z]</sup>.
 2. Each container has source code in `/<project>` and git worktrees in `/<project>.worktrees` inside the container.
 3. workstation pairs/connects to this T3 server (over Tailscale HTTPS).
 4. container's T3 server controls coding agents working on `/<project>`.
@@ -94,15 +94,15 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 2. The public *user* key is copied from the workstation to the worker to authorize SSH login<sup>[2]</sup>.
 3. The public *host* key is copied from the worker to `~/.ssh/known_hosts` on the workstation<sup>[3]</sup> to verify the worker identity on future connections.
 
-[1] step 2 of [provisioning script](../worker/provision-worker.sh).<br/>
-[2] step 3 of [provisioning script](../worker/provision-worker.sh).<br/>
-[3] step 9.b of [provisioning script](../worker/provision-worker.sh).
+[1] step 2 of [setup-worker.sh](../worker/setup-worker.sh).<br/>
+[2] step 3 of [setup-worker.sh](../worker/setup-worker.sh).<br/>
+[3] step 9.b of [setup-worker.sh](../worker/setup-worker.sh).
 
-## Create a new worker
+## Set up a worker
 
 Hub one-time setup (tailscale configuration, template builds) is covered in [hub.md](hub.md)
 
-To create a new worker for a project use [create-worker skill](../skills/create-worker.md) **from a workstation**<sup>[1]</sup>, preferably on thread "workers management" of project "toolbelt-setup".<sup>[2]</sup>
+To create, start or repair a worker, use the [setup-worker skill](../skills/setup-worker.md) **from a workstation**<sup>[1]</sup>, preferably on thread "workers management" of project "toolbelt-setup".<sup>[2]</sup>
 
 > skill needs to be run from workstation because it pairs the worker with the ADE that runs there and also sets up things for IDE connection (IDE host entry, trusted projects, known hosts, etc.).
 
@@ -130,7 +130,7 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 [3] CPU, RAM, and disk limits take effect immediately; security and syscall settings take effect after restarting the container.<br/>
 [4] Stopped workers are flagged via `/var/lib/toolbelt/pending-update` for a rebuild on next start. `toolbelt-pending-update.service` also checks tags, HTTPS serve config and local T3 readiness.<br/>
 [5] Managed `T3` settings (`~/.config/toolbelt/t3-settings.json`) are merged into `~/.t3/userdata/settings.json` by [apply-t3-settings.mjs](../worker/nix/apply-t3-settings.mjs) on `t3-server.service` startup (`ExecStartPre` in [hm.nix](../worker/nix/hm.nix)), preserving unmanaged fields.<br/>
-[6] The pair is saved in the [incus instance config](https://linuxcontainers.org/incus/docs/main/reference/instance_options/#instance-miscellaneous:user.*) on the hub during worker creation or update.
+[6] The pair is saved in the [incus instance config](https://linuxcontainers.org/incus/docs/main/reference/instance_options/#instance-miscellaneous:user.*) on the hub during worker setup or update.
 
 ## Delete a worker
 
@@ -148,7 +148,7 @@ The tailscale node ID is verified before revocation. After container deletion, t
 
 Two-way sync between `/<project>/codesync/` (gitignored) and `pcloud:codesync/<project>` via [rclone bisync](../worker/nix/worker-codesync.sh).
 
-During [provisioning](../skills/create-worker.md), pCloud credentials are copied from workstation to the worker. 
+During [worker setup](../skills/setup-worker.md), pCloud credentials are copied from workstation to worker.
 
 **First sync:** Both folders are backed up on worker. For conflicts, the newer copy is kept.<br/>
 **Later syncs:** Both copies are kept on conflict. [systemd service](../worker/nix/nixos.nix) runs at boot and 60 seconds after each successful sync. It stops on failure.

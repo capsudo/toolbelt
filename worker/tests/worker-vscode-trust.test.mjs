@@ -175,7 +175,7 @@ test('add_vscode_trusted_folders warns without creating missing state.vscdb and 
   assert.notEqual(runTrustHelper('demo-worker', '/demo/../etc', '/demo.worktrees', missingDb).status, 0);
 });
 
-test('provision-worker.sh updates VS Code trust, prints vscode command, and supports --open-ade and --open-ide', t => {
+test('setup-worker.sh updates VS Code trust, prints vscode command, and supports --open-ade and --open-ide', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-vscode-provision-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
 
@@ -227,7 +227,7 @@ printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify
   delete env.HUB_HOST;
 
   const provision = (...extraArgs) => spawnSync('bash', [
-    join(workerRoot, 'provision-worker.sh'),
+    join(workerRoot, 'setup-worker.sh'),
     'demo',
     '--host', 'mock-hub',
     '--no-sync-profiles',
@@ -247,7 +247,7 @@ printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify
   const trustModel = readTrustModel(stateDb);
   assert.deepEqual(trustModel.uriTrustInfo.map(e => e.uri.path), ['/demo', '/demo.worktrees']);
 
-  // background launchers run asynchronously after provision-worker.sh exits; wait briefly for both entries.
+  // background launchers run asynchronously after setup-worker.sh exits; wait briefly for both entries.
   const deadline = Date.now() + 3000;
   let lines = [];
   while (Date.now() < deadline) {
@@ -278,10 +278,10 @@ printf 'code|%s|%s\n' "\${ELECTRON_RUN_AS_NODE:-unset}" "$*" >> ${JSON.stringify
   assert.equal(readFileSync(knownHosts, 'utf8'), conflictingEntry);
 });
 
-test('provision-worker.sh --print-plan reflects renamed --open-ade, --open-ide, --no-vscode-trust, and rejects reserved root names', () => {
+test('setup-worker.sh --print-plan reflects renamed --open-ade, --open-ide, --no-vscode-trust, and rejects reserved root names', () => {
   const cleanEnv = { ...process.env };
   delete cleanEnv.HUB_HOST;
-  const script = join(workerRoot, 'provision-worker.sh');
+  const script = join(workerRoot, 'setup-worker.sh');
 
   const plan = execFileSync('bash', [
     script,

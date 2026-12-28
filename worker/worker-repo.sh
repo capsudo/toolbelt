@@ -1,4 +1,4 @@
-# Repository URL/slug resolution, project slug derivation, and remote clone/verification helpers sourced by provision-worker.sh.
+# Repository URL/slug resolution, project slug derivation, and remote clone/verification helpers sourced by setup-worker.sh.
 # Expects container_name, project_dir, repo_url, and ssh_hub_stdin to be defined when clone_or_verify_repo is called.
 
 resolve_repo_url() {

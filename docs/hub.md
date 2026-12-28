@@ -5,7 +5,7 @@
 This doc covers one-time hub/tailscale prerequisites and template image builds.
 
 [worker.md](worker.md) covers worker overview and worker updates.
-[create-worker skill](../skills/create-worker.md) covers routine project worker creation, startup, and repair.
+Use the [setup-worker skill](../skills/setup-worker.md) to create, start or repair project workers.
 
 > Do not commit, push, modify live hub containers, or rotate tailscale keys without explicit approval. Never store tailscale auth keys, OAuth secrets, or project credentials inside incus profile files, nix flakes, or published template images.
 
@@ -50,7 +50,7 @@ Each worker gets a separate client token (API) for the ai-memory account `cap`.<
 - github CLI<sup>[3]</sup>
 - rclone<sup>[4]</sup>
 
-[1] Only `ssh-mldsa44-ed25519` is accepted for the worker host key. OpenSSH 10.6+ is needed for validation in step 9.b of [create-worker](../skills/create-worker.md) and for SSH access.<br/>
+[1] Only `ssh-mldsa44-ed25519` is accepted for the worker host key. OpenSSH 10.6+ is needed for validation in step 9.b of [setup-worker](../skills/setup-worker.md) and for SSH access.<br/>
 [2] connected to the tailnet with `tag:workstation`.<br/>
 [3] so worker can clone, pull and push to its repository over SSH (without copying personal github credentials to it).<br/>
 [4] cf. [pCloud credentials](#pcloud-credentials).
@@ -74,7 +74,7 @@ The management credential is not, it's kept on the workstation because it's used
 ### pCloud credentials
 
 On worker `/<project>/codesync/` is synced with `pcloud:codesync/<project>` using a `rclone` config file `worker-pcloud.conf`.
-This file is copied from workstation (`~/.config/toolbelt/worker-pcloud.conf`) on worker creation (cf. skill create-worker).
+This file is copied from workstation (`~/.config/toolbelt/worker-pcloud.conf`) during [worker setup](../skills/setup-worker.md).
 
 To create it on a workstation:
 
@@ -102,7 +102,7 @@ programs.toolbelt-hub = {
 };
 ```
 
-> when HUB_HOST is set, skills like create-worker can be used without `--host`.
+> when HUB_HOST is set, skills like `setup-worker` can be used without `--host`.
 
 ## Build the template image
 
@@ -126,13 +126,13 @@ ssh <hub-host> 'install -d -m 755 ~/.local/bin && cat > ~/.local/bin/update-work
 
 A newer version of `update-workers.sh` is downloaded automatically from github on each run (pass `--skip-self-update` to skip).
 
-## Provision a project worker
+## Set up a project worker
 
-Use the [create-worker skill](../skills/create-worker.md) (`worker/provision-worker.sh`) from a workstation to create, start, or repair a `<project>-worker` container.
+Use the [setup-worker skill](../skills/setup-worker.md) (`worker/setup-worker.sh`) from a workstation to create, start, or repair a `<project>-worker` container.
 
 ## Tailscale certificate cache
 
-During provisioning, `/var/lib/tailscale/certs/` (the Let's Encrypt TLS certificate, private key, and ACME account key<sup>[1]</sup>) is cached on the hub under `~/.local/share/toolbelt/tailscale-certs/<project>-worker` (mode `0700` directory, `0600` files).<br/>
+During worker setup, `/var/lib/tailscale/certs/` (the Let's Encrypt TLS certificate, private key, and ACME account key<sup>[1]</sup>) is cached on the hub under `~/.local/share/toolbelt/tailscale-certs/<project>-worker` (mode `0700` directory, `0600` files).<br/>
 This allows to reuse the Let's Encrypt certificates when a container is deleted and later recreated with the same name<sup>[2]</sup> because Let's Encrypt limits to 5 certificates per week (on free plan).
 
 > Pass `--no-cert-cache` to bypass caching. On permanent deletion with [delete-worker](../skills/delete-worker.md), the cached directory is removed after the container.

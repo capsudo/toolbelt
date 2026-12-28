@@ -40,7 +40,7 @@ print_plan=false
 
 usage() {
   cat <<'USAGE'
-Usage: provision-worker.sh [<project>] [options]
+Usage: setup-worker.sh [<project>] [options]
 
 Options:
   --host <ssh-host>                 hub SSH host alias (or set HUB_HOST)

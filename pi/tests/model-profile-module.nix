@@ -153,8 +153,8 @@ assert syntaxRules.config.home.file.".config/toolbelt/rules/brace-spacing.md".so
 assert !(syntaxRules.config.home.file ? ".config/toolbelt/rules/rule-template.md");
 assert !(includes "syntax-rules.md" workstationInputs) && !(includes "syntax-rules.md" workerInputs);
 assert includes "ask-before-heavy-commands.md" workstationInputs;
-assert includes "create-worker.md" workstationInputs;
-assert !(includes "create-worker.md" workerInputs);
+assert includes "setup-worker.md" workstationInputs;
+assert !(includes "setup-worker.md" workerInputs);
 assert includes "sandbox-workspace.md" workerInputs;
 assert !(includes "sandbox-workspace.md" workstationInputs);
 assert !(includes "ask-before-heavy-commands.md" workerInputs);

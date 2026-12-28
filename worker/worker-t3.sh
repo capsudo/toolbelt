@@ -1,4 +1,4 @@
-# remote T3 server configuration, project registration, and pairing helpers sourced by provision-worker.sh.
+# remote T3 server configuration, project registration, and pairing helpers sourced by setup-worker.sh.
 # expects container_name, project_name, project_dir, worktrees_dir, tailscale_fqdn, and ssh_hub to be defined by the caller.
 
 # wait for the loopback T3 Code server inside the container to respond on port 3773.

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { applyT3Settings, defaultSettings } from '../nix/apply-t3-settings.mjs';
 
 const workerRoot = fileURLToPath(new URL('..', import.meta.url));
-const provisionScriptPath = join(workerRoot, 'provision-worker.sh');
+const provisionScriptPath = join(workerRoot, 'setup-worker.sh');
 const read = relativePath => readFileSync(join(workerRoot, relativePath), 'utf8');
 
 test('worker incus profile enforces isolated UID/GID, quotas, TUN, and bridge isolation without host mounts', () => {
@@ -179,7 +179,7 @@ test('worker and template quotas require positive sizes with supported units', (
   assert.doesNotMatch(build, /data_quota/);
 });
 
-test('provision-worker.sh and build-template.sh require --host, validate arguments, and pass auth keys safely', () => {
+test('setup-worker.sh and build-template.sh require --host, validate arguments, and pass auth keys safely', () => {
   const cleanEnv = { ...process.env };
   delete cleanEnv.HUB_HOST;
 

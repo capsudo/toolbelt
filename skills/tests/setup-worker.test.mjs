@@ -20,15 +20,15 @@ function printPlan(script, args) {
   });
 }
 
-test('create-worker skill instructs workstation incus provisioning without codespaces or machine names', () => {
-  const skill = readFileSync(join(repoRoot, 'skills/create-worker.md'), 'utf8');
+test('setup-worker skill instructs workstation incus provisioning without codespaces or machine names', () => {
+  const skill = readFileSync(join(repoRoot, 'skills/setup-worker.md'), 'utf8');
   assert.ok(skill.includes('<project>-worker'));
   assert.ok(skill.includes('<project>-data'));
   assert.ok(skill.includes('--root-quota'));
   assert.ok(skill.includes('--data-quota'));
-  assert.match(skill, /^name: create-worker$/m);
+  assert.match(skill, /^name: setup-worker$/m);
   assert.match(skill, /worker\/build-template\.sh/);
-  assert.match(skill, /scripts\/provision-worker\.sh/);
+  assert.match(skill, /scripts\/setup-worker\.sh/);
   assert.match(skill, /docs\/hub\.md/);
   assert.match(skill, /known_hosts/);
   assert.match(skill, /does not apply or verify tailnet ACLs/);
@@ -37,8 +37,8 @@ test('create-worker skill instructs workstation incus provisioning without codes
   assert.match(skill, /workspace `default`.*project `<project>`/);
   assert.match(skill, /ai-memory client token \(API\).*account `cap`/);
   assert.ok(skill.includes('~/.local/share/ai-memory/auth-token'));
-  assert.ok(artifacts['create-worker'].some(item => item.dest === 'scripts/worker-memory.py'));
-  assert.ok(skill.includes('scripts/provision-worker.sh <project> --repo OWNER/REPO --host <hub-host>'));
+  assert.ok(artifacts['setup-worker'].some(item => item.dest === 'scripts/worker-memory.py'));
+  assert.ok(skill.includes('scripts/setup-worker.sh <project> --repo OWNER/REPO --host <hub-host>'));
   assert.match(skill, /private key stays in the worker/);
   assert.match(skill, /--no-deploy-key/);
   assert.match(skill, /admin access.*before.*hub/i);
@@ -54,7 +54,7 @@ test('create-worker skill instructs workstation incus provisioning without codes
 });
 
 test('skip flags are in numbered notes below prerequisites and provisioning steps', () => {
-  const skill = readFileSync(join(repoRoot, 'skills/create-worker.md'), 'utf8');
+  const skill = readFileSync(join(repoRoot, 'skills/setup-worker.md'), 'utf8');
   const prerequisites = skill.split('## 1.')[1].split('### pCloud')[0];
   const steps = skill.split('### Steps performed')[1].split('### Attach')[0];
 
@@ -85,9 +85,9 @@ test('skip flags are in numbered notes below prerequisites and provisioning step
   assert.equal(steps.match(/--no-cert-cache/g)?.length, 1);
 });
 
-test('create-worker step numbers match the progress messages in provision-worker.sh', () => {
-  const skill = readFileSync(join(repoRoot, 'skills/create-worker.md'), 'utf8');
-  const script = readFileSync(join(workerRoot, 'provision-worker.sh'), 'utf8');
+test('setup-worker step numbers match the progress messages in setup-worker.sh', () => {
+  const skill = readFileSync(join(repoRoot, 'skills/setup-worker.md'), 'utf8');
+  const script = readFileSync(join(workerRoot, 'setup-worker.sh'), 'utf8');
   const steps = skill.split('### Steps performed')[1].split('###')[0];
   const numbers = [...steps.matchAll(/^(\d+)\. /gm)].map(match => Number(match[1]));
   const messages = script.match(/^print_provision_step /gm);
@@ -100,42 +100,42 @@ test('create-worker step numbers match the progress messages in provision-worker
   assert.deepEqual([...script.matchAll(/^ *# step (7\.[a-z]):/gm)].map(match => match[1]), substeps);
 });
 
-test('the skills module installs create-worker artifacts from skills/artifacts.json when selected', () => {
-  const skill = readFileSync(join(repoRoot, 'skills/create-worker.md'), 'utf8');
+test('the skills module installs setup-worker artifacts from skills/artifacts.json when selected', () => {
+  const skill = readFileSync(join(repoRoot, 'skills/setup-worker.md'), 'utf8');
   assert.match(skill, /^metadata:\n  setup: workstation$/m);
 
-  const createWorkerArtifacts = artifacts['create-worker'];
-  assert.ok(Array.isArray(createWorkerArtifacts) && createWorkerArtifacts.length > 0);
-  for (const item of createWorkerArtifacts) {
+  const setupWorkerArtifacts = artifacts['setup-worker'];
+  assert.ok(Array.isArray(setupWorkerArtifacts) && setupWorkerArtifacts.length > 0);
+  for (const item of setupWorkerArtifacts) {
     assert.ok(existsSync(join(repoRoot, item.src)), `missing artifact source: ${item.src}`);
   }
-  const entryScript = createWorkerArtifacts.find(item => item.dest === 'scripts/provision-worker.sh');
+  const entryScript = setupWorkerArtifacts.find(item => item.dest === 'scripts/setup-worker.sh');
   assert.equal(entryScript?.mode, '755');
 
   const module = readFileSync(join(repoRoot, 'skills/module.nix'), 'utf8');
   assert.match(module, /builtins\.fromJSON \(builtins\.readFile \.\/artifacts\.json\)/);
   assert.match(module, /lib\.concatMapStrings installSkillArtifacts skillNames/);
-  assert.doesNotMatch(module, /create-worker/);
+  assert.doesNotMatch(module, /setup-worker/);
 });
 
-test('built create-worker skill runs through a Home Manager skill symlink', t => {
+test('built setup-worker skill runs through a Home Manager skill symlink', t => {
   const temp = mkdtempSync(join(tmpdir(), 'toolbelt-skill-link-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
-  const built = join(temp, 'built', 'create-worker');
+  const built = join(temp, 'built', 'setup-worker');
   mkdirSync(built, { recursive: true });
-  copyFileSync(join(repoRoot, 'skills/create-worker.md'), join(built, 'SKILL.md'));
-  for (const item of artifacts['create-worker']) {
+  copyFileSync(join(repoRoot, 'skills/setup-worker.md'), join(built, 'SKILL.md'));
+  for (const item of artifacts['setup-worker']) {
     const dest = join(built, item.dest);
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(join(repoRoot, item.src), dest);
     chmodSync(dest, Number.parseInt(item.mode ?? '644', 8));
   }
 
-  const installed = join(temp, 'create-worker');
+  const installed = join(temp, 'setup-worker');
   symlinkSync(built, installed);
-  assert.match(readFileSync(join(installed, 'SKILL.md'), 'utf8'), /^name: create-worker$/m);
+  assert.match(readFileSync(join(installed, 'SKILL.md'), 'utf8'), /^name: setup-worker$/m);
 
-  const script = join(installed, 'scripts/provision-worker.sh');
+  const script = join(installed, 'scripts/setup-worker.sh');
   const plan = printPlan(script, ['nax-settings']);
   assert.match(plan, /^container=nax-settings-worker$/m);
   assert.match(plan, /^data_volume=default\/nax-settings-data$/m);
@@ -153,8 +153,8 @@ test('built create-worker skill runs through a Home Manager skill symlink', t =>
   assert.match(repoPlan, /^github_deploy_key=capsudo\/nax-settings$/m);
 });
 
-test('provision-worker.sh runs directly from the repository', () => {
-  const plan = printPlan(join(workerRoot, 'provision-worker.sh'), ['nax-settings']);
+test('setup-worker.sh runs directly from the repository', () => {
+  const plan = printPlan(join(workerRoot, 'setup-worker.sh'), ['nax-settings']);
   assert.match(plan, /^container=nax-settings-worker$/m);
   assert.match(plan, /^host=hub-host$/m);
   assert.match(plan, /^image=worker-template$/m);

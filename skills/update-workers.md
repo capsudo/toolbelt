@@ -11,7 +11,7 @@ metadata:
 Updates incus project workers (`<project>-worker`) and shared worker incus profiles on the hub by triggering `~/.local/bin/update-workers.sh` over SSH. The hub and workers pull the latest pushed files directly from github—no local `toolbelt` checkout is required on the workstation.
 
 > Hub setup, one-time installation of `update-workers.sh`, and template rebuilds (`worker/build-template.sh`) are described in `docs/hub.md`.<br/>
-> Worker creation is handled by the `create-worker` skill.
+> Use `setup-worker` to create, start or repair a worker.
 
 ## 1. Confirm inputs and prerequisites
 

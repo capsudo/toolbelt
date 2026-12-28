@@ -1,4 +1,4 @@
-# hub-side tailscale enrollment, HTTPS serve, warmup, and certificate cache helpers sourced by provision-worker.sh.
+# hub-side tailscale enrollment, HTTPS serve, warmup, and certificate cache helpers sourced by setup-worker.sh.
 # expects container_name, hub_host, authkey_file, default_authkey_file, ssh_hub, and ssh_hub_stdin to be defined by the caller.
 
 # restore cached /var/lib/tailscale/certs from the hub into a container that has no cert pair yet, then restart tailscaled.

@@ -127,7 +127,7 @@ test('the skills module defaults to the workstation setup and discovers skills b
 });
 
 test('workstation instructions reference the shared skill paths', () => {
-  for (const skill of ['create-worker', 'update-workers', 'delete-worker']) {
+  for (const skill of ['setup-worker', 'update-workers', 'delete-worker']) {
     const source = readFileSync(join(repoRoot, `instructions/workstation/${skill}.md`), 'utf8');
     assert.ok(source.includes(`~/.agents/skills/${skill}/SKILL.md`), skill);
   }
@@ -136,7 +136,7 @@ test('workstation instructions reference the shared skill paths', () => {
 test('worker instructions forward hub operations to a confirmed workstation thread', () => {
   const instructions = readFileSync(join(repoRoot, 'instructions/worker/forward-worker-requests.md'), 'utf8');
 
-  for (const skill of ['create-worker', 'update-workers', 'delete-worker']) {
+  for (const skill of ['setup-worker', 'update-workers', 'delete-worker']) {
     assert.ok(instructions.includes(`\`${skill}\``), skill);
     const source = readFileSync(join(repoRoot, `skills/${skill}.md`), 'utf8');
     assert.match(source, /^  setup: workstation$/m);

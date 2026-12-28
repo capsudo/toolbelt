@@ -22,7 +22,7 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # default hub alias for shell commands (eg. create-worker, build-template.sh)
+    # default hub alias for shell commands (eg. setup-worker, build-template.sh)
     home.sessionVariables.HUB_HOST = cfg.sshAlias;
 
     # also expose HUB_HOST to graphical apps (eg. T3 Code) started by the user service manager
