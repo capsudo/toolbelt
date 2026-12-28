@@ -66,6 +66,21 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 [1] so shared `/nix/store` files are deduplicated across containers on `btrfs`.<br/>
 [2] cloned from that image.<br/>
 
+### SSH connection
+
+- worker **host** SSH key pair: identifies the SSH server (worker).
+- workstation **user** SSH key pair: identifies the user connecting to the worker.
+
+1. *host* key pairs<sup>[0]</sup> are created<sup>[1]</sup> on worker on first boot.
+2. *user* public key is copied<sup>[2]</sup> from workstation => worker so workstation can connect to it.
+3. *host* public keys are copied<sup>[3]</sup> from worker => workstation and added to its known hosts<sup>[4]</sup> so workstation can verify it connects to the correct server.
+
+[0] 3 pairs are generated for compatibility with different SSH clients: RSA, Ed25519, ML-DSA-44 + Ed25519.<br/>
+[1] step 2 of [provisioning script](../worker/provision-worker.sh).<br/>
+[2] step 3 of [provisioning script](../worker/provision-worker.sh).<br/>
+[3] step 9 of [provisioning script](../worker/provision-worker.sh).<br/>
+[4] it `known_hosts` file.
+
 ## Create a new worker
 
 Hub one-time setup (tailscale configuration, template builds) is covered in [hub.md](hub.md)

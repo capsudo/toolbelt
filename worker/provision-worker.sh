@@ -400,13 +400,15 @@ else
   printf '  Skipped (--no-sync-profiles)\n' >&2
 fi
 
-# step 2/9: create or start the worker container and apply resource limits.
+# step 2/9: create or start the worker container and apply resource limits
+# 3 SSH key pairs (RSA, Ed25519 and ML-DSA-44 + Ed25519) are generated (on worker) on first boot
 print_provision_step "Create or start ${container_name}"
 ensure_worker_container
 
-# step 3/9: wait for container networking/systemd and authorize workstation SSH keys.
+# step 3/9: wait for container networking/systemd and authorize workstation SSH keys
 print_provision_step 'Wait for worker networking and set up SSH access'
 wait_for_worker_networking
+# copy workstation public key from workstation => worker (so workstation can connect to it)
 authorize_worker_ssh_keys
 
 # step 4/9: restore cached certs (if enabled), enroll tailscale, and wait for its MagicDNS FQDN.
@@ -497,6 +499,7 @@ if [[ "$write_ssh_config" == true ]]; then
     printf 'failed to read public SSH host keys from %s via %s\n' "$container_name" "$hub_host" >&2
     exit 1
   fi
+  # copy worker public keys => workstation known hosts, so workstation can verify who it connects to
   write_worker_known_hosts "$tailscale_fqdn" <<< "$worker_host_keys"
   worker_ssh_config_file="$(write_worker_ssh_config "$container_name" "$tailscale_fqdn")"
 fi

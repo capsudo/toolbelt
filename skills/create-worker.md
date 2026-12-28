@@ -67,7 +67,8 @@ scripts/provision-worker.sh \
 
 1. Sync incus profiles (`profiles/worker.json`, plus `profiles/worker-docker.json` with `--docker`) to the hub<sup>[1]</sup>.
 2. Create or start `PROJECT-worker` from `worker-template` (or `worker-template-docker`); existing containers keep workspace and `T3` state.
-3. Wait for container networking and authorize the workstation SSH public key (`--ssh-key` to override).
+  > worker *host* SSH key pairs are generated
+3. Wait for container networking and copy workstation SSH public key to worker (to authorize it) (`--ssh-key` to override).
 4. Restore any cached Tailscale HTTPS certificate from the hub<sup>[2]</sup>, enroll `tailscaled` with `tag:worker` and `tag:ai-memory-client`, and wait for the MagicDNS hostname. Verify the node ID, repair missing tags and record the ID with the incus UUID.
 5. Create `/PROJECT` and `/PROJECT.worktrees`, configure `T3` worktrees, and expose `T3` over HTTPS via `tailscale serve`.
 6. Sync harness credentials (antigravity, pi, codex) from the workstation and refresh Antigravity providers<sup>[3]</sup>.
@@ -79,7 +80,7 @@ scripts/provision-worker.sh \
    - **7.e** If `/PROJECT/.ai-memory.toml` is missing, create it with workspace `default` and project `PROJECT`.
    - **7.f** Create `/PROJECT/codesync/`. Sync with `pcloud:codesync/PROJECT`<sup>[8]</sup>, verify both directions on first setup and start `worker-codesync.service`.
 8. Wait for the `T3` HTTPS endpoint to respond and back up `/var/lib/tailscale/certs` to `~/.local/share/toolbelt/tailscale-certs/PROJECT-worker` on the hub<sup>[2]</sup>.
-9. Mint a one-time `T3` pairing link, pin host keys in `~/.ssh/known_hosts`, write `~/.ssh/config.d/PROJECT-worker.conf`<sup>[9]</sup>, add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust<sup>[10]</sup>, and print or open the links.
+9. Mint a one-time `T3` pairing link,  copy worker *host* public keys to workstation `known_hosts`, write `~/.ssh/config.d/PROJECT-worker.conf`<sup>[9]</sup>, add `/PROJECT` and `/PROJECT.worktrees` to VS Code Workspace Trust<sup>[10]</sup>, and print or open the links.
 
 [1] Skip profile sync with `--no-sync-profiles`.<br/>
 [2] Skip certificate restore (step 4) and backup (step 8) with `--no-cert-cache`.<br/>
