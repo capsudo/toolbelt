@@ -91,7 +91,7 @@ The *scope* determines where the data applies: one project (**project**), all pr
 
 ## Knowledge capture
 
-![Manual recording can save project knowledge, global knowledge or preferences. Session review requires admin approval for project knowledge. Detected preferences are saved automatically.](memory-learning.svg)
+![Manual recording can save project knowledge, global knowledge or preferences. Session review requires admin approval for project knowledge. Detected preferences are saved automatically.](../diagrams/memory-learning.svg)
 
 | Recording&nbsp;mechanism | Source | Process | Possible&nbsp;output | Destination |
 | --- | --- | --- | --- | --- |

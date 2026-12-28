@@ -12,7 +12,7 @@ Each project runs in its own persistent unprivileged nixos [incus](https://githu
 
 How it works:
 
-![The workstation reaches the hub over SSH and each worker T3 server over Tailscale HTTPS. Each worker can run pi, codex, or agy and has a root disk and a separate persistent volume for its home, T3 history, repository and worktrees.](sandbox-target-flow.svg)
+![The workstation reaches the hub over SSH and each worker T3 server over Tailscale HTTPS. Each worker can run pi, codex, or agy and has a root disk and a separate persistent volume for its home, T3 history, repository and worktrees.](../diagrams/sandbox-target-flow.svg)
 
 Security:
 
@@ -67,7 +67,7 @@ Security:
 
 #### A. Single T3 server and single agent on host (worker), workspaces on host + sandboxes
 
-![T3 and the agent on the host, with builds and tests in each project sandbox sharing its workspace](sandbox-worker-shared.svg)
+![T3 and the agent on the host, with builds and tests in each project sandbox sharing its workspace](../diagrams/sandbox-worker-shared.svg)
 
 > Workspaces are mounted both on host and sandbox<sup>[2]</sup>.
 
@@ -78,7 +78,7 @@ Agent sends command to execute in sandbox but it runs itself
 
 #### B. Single T3 server on host, multiple agents (one per sandbox), workspaces on host + sandboxes
 
-![T3 and the workspaces on the host, with an agent in each project sandbox](sandbox-worker-launcher.svg)
+![T3 and the workspaces on the host, with an agent in each project sandbox](../diagrams/sandbox-worker-launcher.svg)
 
 > Workspaces are mounted both on host and sandbox<sup>[2]</sup>.
 
@@ -87,7 +87,7 @@ Agent sends command to execute in sandbox but it runs itself
 
 #### C. Multiple T3 servers + agents (one per sandbox), workspaces in sandboxes
 
-![Two project sandboxes, each with its own Desktop connection, T3 server, agent, and workspace](sandbox-project-servers.svg)
+![Two project sandboxes, each with its own Desktop connection, T3 server, agent, and workspace](../diagrams/sandbox-project-servers.svg)
 
 > Workspaces are created inside the sandbox, so no shared mount is needed.
 

@@ -61,7 +61,7 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 3. workstation pairs/connects to this T3 server (over Tailscale HTTPS).
 4. container's T3 server controls coding agents working on `/<project>`.
 
-![The workstation reaches the hub over SSH and each worker T3 server over Tailscale HTTPS. Each worker can run pi, codex, or agy and has a root disk and a separate persistent volume for its home, T3 history, repository and worktrees.](sandbox-target-flow.svg)
+![The workstation reaches the hub over SSH and each worker T3 server over Tailscale HTTPS. Each worker can run pi, codex, or agy and has a root disk and a separate persistent volume for its home, T3 history, repository and worktrees.](../diagrams/sandbox-target-flow.svg)
 
 [1] so shared `/nix/store` files are deduplicated across containers on `btrfs`.<br/>
 [2] cloned from that image.<br/>
@@ -122,7 +122,7 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 3. inside each running worker<sup>[4]</sup>, `nixos-rebuild switch` is run and `t3-server` is restarted if managed `T3` settings<sup>[5]</sup> changed.
 4. After config updates, missing tailscale tags are repaired and T3 HTTPS is checked for running workers. For stopped workers, tag repair requires a saved `<incus-uuid>:<tailscale-node-id>` pair<sup>[6]</sup>. Check it on the hub with `incus config get <project>-worker user.toolbelt.tailscale`.
 
-![Worker updates are triggered through the hub over SSH while workers and the hub pull files from github](worker-update-flow.svg)
+![Worker updates are triggered through the hub over SSH while workers and the hub pull files from github](../diagrams/worker-update-flow.svg)
 
 [0] This is an example command, running it directly this way skips tailscale tag repair and T3 HTTPS checks. [worker-devices.py](../worker/worker-devices.py update) update should be used instead.<br/>
 [1] Pass `--no-profiles` / `--no-config` to run only one part.<br/>
