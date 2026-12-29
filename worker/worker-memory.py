@@ -259,6 +259,31 @@ if [ -f "$file" ]; then
 fi
 ''', (digest + '\n').encode())
 
+        # revoke active T3 pairing sessions stored on the retained data volume
+        if instance['status'] == 'Running':
+            t3_result = subprocess.run([
+                'incus', 'exec', '-T', '--user', '1000', '--group', '100', '--env', 'HOME=/home/worker',
+                container, '--', 'sh', '-eu', '-c', WORKER_SHELL + '''
+t3_bin="${TOOLBELT_WORKER_T3_BIN:-/etc/profiles/per-user/worker/bin/t3}"
+if [ ! -x "$t3_bin" ] || [ ! -d "$HOME/.t3/userdata" ]; then
+    exit 0
+fi
+sessions=$("$t3_bin" auth session list --base-dir "$HOME/.t3" --json)
+printf '%s\n' "$sessions" | jq -r '.[] | select(.sessionId != null) | .sessionId' | while IFS= read -r sid; do
+    if [ -n "$sid" ]; then
+        "$t3_bin" auth session revoke --base-dir "$HOME/.t3" "$sid" >/dev/null
+        printf '%s\n' "$sid"
+    fi
+done
+''',
+            ], capture_output=True, text=True, timeout=30)
+            if t3_result.returncode == 0:
+                revoked_ids = [line for line in t3_result.stdout.splitlines() if line]
+                if revoked_ids:
+                    print(f'Revoked {len(revoked_ids)} T3 session(s) on {container}', flush=True)
+            else:
+                print(f'warning: failed to revoke T3 sessions on {container}', file=sys.stderr)
+
         # let T3 and codesync shut down before detaching the volume
         if instance['status'] != 'Stopped':
             subprocess.run(['incus', 'stop', container], check=True)

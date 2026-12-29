@@ -34,7 +34,7 @@ test('delete-worker step numbers match the script comments and progress messages
   assert.deepEqual(messages.map(match => Number(match[1])), numbers);
   assert.ok(messages.every(match => Number(match[2]) === numbers.length));
   assert.match(steps, /^1\. .*\n   - \*\*1\.a\*\* .*UUID.*\n   - \*\*1\.b\*\* .*public key.*<sup>\[1\]<\/sup>\n   - \*\*1\.c\*\* .*node ID/m);
-  assert.match(steps, /^2\. .*<sup>\[1\]<\/sup>.*\n3\. .*\n\n\[1\] .*--no-deploy-key.*step 3/m);
+  assert.match(steps, /^2\. .*<sup>\[1\]<\/sup>.*\n3\. .*\n4\. .*\n\n\[1\] .*--no-deploy-key.*step 3/m);
 });
 
 test('installed skill previews offline and rejects missing or mismatched confirmation before SSH', t => {

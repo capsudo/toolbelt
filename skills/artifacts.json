@@ -71,6 +71,14 @@
     {
       "src": "worker/worker-devices.py",
       "dest": "scripts/worker-devices.py"
+    },
+    {
+      "src": "worker/worker-ssh-config.sh",
+      "dest": "scripts/worker-ssh-config.sh"
+    },
+    {
+      "src": "worker/worker-vscode-trust.sh",
+      "dest": "scripts/worker-vscode-trust.sh"
     }
   ],
   "update-workers": [

@@ -129,7 +129,7 @@ class Hub:
                 require(set(api.device(name, node, dns)['tags']) == TAGS, f'tag repair unconfirmed for {name}')
             if not saved:
                 self.run('incus', 'config', 'set', name, f'{RECORD}={binding}')
-        return uuid, node, dns
+        return uuid, node, dns or device['name'].removesuffix('.')
 
 
 def verify_connectivity_after_update(hub, api, row):
@@ -212,8 +212,8 @@ def main():
             api.request('DELETE', f'/device/{args.node}')
             print(f'Removed tailscale device {args.node} for {args.name}')
         elif args.action == 'inspect':
-            uuid, node, _ = hub.identify(api, hub.worker(args.name), deleting=True)
-            print(uuid, node)
+            uuid, node, dns = hub.identify(api, hub.worker(args.name), deleting=True)
+            print(uuid, node, dns)
         else:
             hub.identify(api, hub.worker(args.name), expected_dns=args.dns)
 

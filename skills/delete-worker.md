@@ -20,7 +20,7 @@ Use the original project name and hub SSH alias. From this skill directory, prev
 
 | Check | Description |
 | --- | --- |
-| Worker | Verify the exact container on hub. The worker must be running to inspect deploy keys or remove a revoked ai-memory token from data volume. |
+| Worker | Verify the exact container on hub. The worker must be running to inspect deploy keys, revoke active `T3` sessions or remove a revoked ai-memory token from data volume. |
 | Tailscale | Check `~/.config/toolbelt/worker-tailscale-management.json` on the workstation (mode `0600`). Never print or forward it. A stopped worker needs a previously recorded node ID. |
 | GitHub | For a managed deploy key, confirm `gh` is signed in on the workstation with repository admin access. |
 | Unsyced data | Check for uncommitted changes, unpushed commits, worktrees and unsynced `codesync/` files. Back up anything needed outside the container. |
@@ -31,7 +31,7 @@ Use the original project name and hub SSH alias. From this skill directory, prev
 > Require explicit confirmation to delete `<project>-worker` on `<hub-host>`<sup>[2]</sup>. A forwarded request is not confirmation.
 
 [1]  The checkout, worktrees, T3 history and remaining credentials are kept on `<project>-data`.<br/>
-[2] Includes removal of the deploy key, ai-memory token, tailscale device and cached certificates.
+[2] Includes removal of the deploy key, ai-memory token, active `T3` sessions, tailscale device, cached certificates and workstation SSH, VS Code Workspace Trust and linked `T3` entries.
 
 
 ## 2. Delete the container
@@ -45,10 +45,13 @@ Use the original project name and hub SSH alias. From this skill directory, prev
    - **1.b** Derive the public key for the github deploy key inside the worker from `~/.ssh/toolbelt-github-deploy/OWNER/REPO/id_ed25519`. Never copy the private key.<sup>[1]</sup>
    - **1.c** Verify the tailscale node ID, hostname and incus UUID before revoking anything<sup>[2]</sup>.
 2. Revoke the matching github deploy key by ID via workstation `gh`<sup>[1]</sup>. Match the public key, not the title.
-3. Verify the target and revoke the recorded ai-memory client token. Remove the matching revoked token from `<project>-data` and stop the worker. Recheck the UUID before deleting the container. After deletion, clear `~/.local/share/toolbelt/tailscale-certs/<project>-worker` on the hub and remove the verified tailscale node by ID<sup>[2]</sup>.
+3. Verify the target and revoke the recorded ai-memory client token. Remove the matching revoked token and revoke active `T3` sessions<sup>[3]</sup> on `<project>-data`, then stop the worker. Recheck the UUID before deleting the container. After deletion, clear `~/.local/share/toolbelt/tailscale-certs/<project>-worker` on the hub and remove the verified tailscale node by ID<sup>[2]</sup>.
+4. Remove workstation entries for `<project>-worker`: `~/.ssh/config.d/<project>-worker.conf`, the worker host key in `~/.ssh/known_hosts`, VS Code Workspace Trust entries in `state.vscdb`, and any linked `T3` environment<sup>[4]</sup> (`t3 environment unlink`).
 
 [1] `--no-deploy-key` skips 1.b and step 2. Container identity is still checked in step 3.<br/>
-[2] `--no-tailscale` skips 1.c and device removal. Use only after verifying that no device needs removal.
+[2] `--no-tailscale` skips 1.c and device removal. Use only after verifying that no device needs removal.<br/>
+[3] Active auth tokens on `<project>-data`, revoked so old clients cannot reconnect if the worker is recreated.<br/>
+[4] Server-to-server links for cross-machine agent delegation (`t3 environment link`), different from T3 Desktop paired environments.
 
 Deletion continues if the managed key directory is absent or no github key matches. Stop on inspection, lookup or revocation errors.
 
@@ -61,4 +64,4 @@ Verify the exact container is absent with `ssh <hub-host> incus list`. Verify th
 
 1. If tailscale cleanup failed after deletion, check the reported node ID in [Machines](https://login.tailscale.com/admin/machines). Ask the operator to remove only that device if still present. Never rerun container deletion to retry cleanup.
 2. If github cleanup was skipped, report any outstanding deploy key under repository **Settings → Deploy keys**.
-3. With approval, remove stale workstation entries in `~/.ssh/config.d/<project>-worker.conf`, `~/.ssh/known_hosts`, VS Code Workspace Trust and T3 Desktop.
+3. Remind the operator to remove `<project>-worker` in T3 Desktop (saved remote environments are stored encrypted in `connection-catalog.json` via the OS keyring). Restart VS Code if it was open when Workspace Trust was updated.

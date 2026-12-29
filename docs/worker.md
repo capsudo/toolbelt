@@ -139,15 +139,28 @@ It updates **container config** and **incus profiles**<sup>[1]</sup> on all runn
 
 ## Delete a worker
 
-Request “delete this worker” from a T3 thread on the worker, or use the [delete-worker skill](../skills/delete-worker.md) directly on the workstation. Follow the [forwarded request](../instructions/worker/forward-worker-requests.md) to the workstation thread for confirmation and results.
+Run [delete-worker skill](../skills/delete-worker.md) from a workstation or can also request “delete this worker” from a worker T3 thread that will be ([forwarded to the workstation](../instructions/worker/forward-worker-requests.md)).
 
-Check [worker storage](#storage) and back up any data to keep before confirming deletion.
+**Deleted**
+- Container and root disk on hub
+- Managed github deploy key, ai-memory token and active `T3` sessions<sup>[1]</sup>
+- Tailscale device and cached certificates on hub
+- Workstation
+	- SSH host entry (visible in VS Code > Remote Explorer),
+	- `known_hosts` entry
+	- VS Code Workspace Trust
+	- local `T3` environment links<sup>[2]</sup>
 
-> root disk volume is deleted but `<project>-data` volume is kept, including any credentials still on it.
+**Kept**
+- `<project>-data` volume (cf. [storage](#storage))
+- ai-memory project
+- `pcloud:codesync/<project>`
 
-The worker must be running to inspect its managed github deploy key or remove the revoked ai-memory token from `<project>-data`. The matching key is revoked via workstation `gh` before the ai-memory client token is revoked and the container is deleted. Pass `--no-deploy-key` to skip github cleanup.
+**Manual**
+- Paired environment in T3 Desktop
 
-The tailscale node ID is verified before revocation. After container deletion, the cached certificates and verified tailscale device are removed. Check any reported pending cleanup before reusing the name. The ai-memory project and `pcloud:codesync/<project>` are kept.
+[1] Active auth tokens on `<project>-data`, revoked so old clients cannot reconnect if the worker is recreated.<br/>
+[2] Server-to-server links for cross-machine agent delegation (`t3 environment link`), separate from T3 Desktop paired environments.
 
 ## codesync/
 

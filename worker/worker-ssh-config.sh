@@ -1,4 +1,4 @@
-# Workstation SSH helpers sourced by setup-worker.sh.
+# Workstation SSH helpers sourced by setup-worker.sh and delete-worker.sh.
 
 # save the public host key read via the hub without replacing existing trust entries
 write_known_hosts() {
@@ -170,4 +170,110 @@ ENTRY
 
   printf '%s
 ' "$entry_file"
+}
+
+# read HostName from ~/.ssh/config.d/<container>.conf before removing it.
+read_ssh_alias_hostname() {
+  local host_alias="$1"
+  local ssh_dir="${2:-${HOME}/.ssh}"
+  local host_pattern='^[a-z0-9][a-z0-9-]{0,62}$'
+  local fqdn_pattern='^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$'
+
+  if [[ -z "$host_alias" || ! "$host_alias" =~ $host_pattern ]]; then
+    printf 'invalid SSH host alias: %s\n' "$host_alias" >&2
+    return 1
+  fi
+
+  local entry_file="${ssh_dir}/config.d/${host_alias}.conf"
+  if [[ -L "$entry_file" || ! -f "$entry_file" || ! -r "$entry_file" ]]; then
+    return 0
+  fi
+
+  local key value rest
+  while read -r key value rest; do
+    case "$key" in
+      [Hh][Oo][Ss][Tt][Nn][Aa][Mm][Ee])
+        if [[ -n "$value" && -z "$rest" && "$value" =~ $fqdn_pattern ]]; then
+          printf '%s\n' "$value"
+          return 0
+        fi
+        ;;
+    esac
+  done < "$entry_file"
+}
+
+# remove a toolbelt-managed ~/.ssh/config.d/<container>.conf alias file.
+remove_ssh_alias() {
+  local host_alias="$1"
+  local ssh_dir="${2:-${HOME}/.ssh}"
+  local host_pattern='^[a-z0-9][a-z0-9-]{0,62}$'
+
+  if [[ -z "$host_alias" || ! "$host_alias" =~ $host_pattern ]]; then
+    printf 'invalid SSH host alias: %s\n' "$host_alias" >&2
+    return 1
+  fi
+
+  local entry_file="${ssh_dir}/config.d/${host_alias}.conf"
+  if [[ ! -e "$entry_file" && ! -L "$entry_file" ]]; then
+    return 0
+  fi
+
+  if [[ -L "$entry_file" || ! -f "$entry_file" ]]; then
+    printf 'warning: skipping non-regular SSH config entry: %s\n' "$entry_file" >&2
+    return 0
+  fi
+
+  local first_line=""
+  IFS= read -r first_line < "$entry_file" || true
+  if [[ "$first_line" != "# Managed by toolbelt "* ]]; then
+    printf 'warning: skipping unmanaged SSH config entry: %s\n' "$entry_file" >&2
+    return 0
+  fi
+
+  rm -f -- "$entry_file"
+  printf '%s\n' "$entry_file"
+}
+
+# remove all known_hosts entries matching the worker Tailscale hostname, including hashed ones.
+remove_known_hosts() {
+  local host_name="$1"
+  local ssh_dir="${2:-${HOME}/.ssh}"
+  local known_hosts="${ssh_dir}/known_hosts"
+  local hostname_pattern='^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$'
+
+  if [[ ! "$host_name" =~ $hostname_pattern ]]; then
+    printf 'invalid SSH HostName: %s\n' "$host_name" >&2
+    return 1
+  fi
+
+  if [[ ! -e "$known_hosts" && ! -L "$known_hosts" ]]; then
+    return 0
+  fi
+
+  if [[ -L "$known_hosts" || ! -f "$known_hosts" || ! -r "$known_hosts" || ! -w "$known_hosts" ]]; then
+    printf 'warning: cannot update SSH known hosts: %s\n' "$known_hosts" >&2
+    return 0
+  fi
+
+  local lookup_status=0
+  ssh-keygen -F "$host_name" -f "$known_hosts" >/dev/null 2>&1 || lookup_status=$?
+  if (( lookup_status == 1 )); then
+    return 0
+  elif (( lookup_status > 1 )); then
+    printf 'failed to look up %s in %s\n' "$host_name" "$known_hosts" >&2
+    return 1
+  fi
+
+  # edit a sibling copy so ssh-keygen -R never leaves known_hosts.old or a partial file.
+  (
+    local temp_known_hosts
+    temp_known_hosts="$(mktemp "${ssh_dir}/.known_hosts.XXXXXX")" || exit 1
+    trap 'rm -f -- "$temp_known_hosts" "${temp_known_hosts}.old"' EXIT
+    cp -p "$known_hosts" "$temp_known_hosts" || exit 1
+    ssh-keygen -R "$host_name" -f "$temp_known_hosts" >/dev/null 2>&1 || exit 1
+    rm -f -- "${temp_known_hosts}.old"
+    mv -f "$temp_known_hosts" "$known_hosts"
+  ) || return 1
+
+  printf '%s\n' "$known_hosts"
 }
