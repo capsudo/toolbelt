@@ -37,7 +37,7 @@ test('worker and workstation setups share settings but retain separate trust', (
   }
 });
 
-test('both setups apply the four per-model thinking defaults and retain unrelated levels', t => {
+test('both setups apply per-model thinking defaults and retain unrelated levels', t => {
   for (const setup of ['workstation', 'worker']) {
     const dir = fixture(t);
     writeJSON(dir, 'settings.json', {
@@ -48,6 +48,7 @@ test('both setups apply the four per-model thinking defaults and retain unrelate
     const settings = JSON.parse(readFileSync(join(dir, 'settings.json')));
     assert.equal(settings.defaultThinkingLevel, 'medium');
     assert.deepEqual(settings.modelThinkingLevels, {
+      'openai/gpt-6.3-astra': 'high',
       'openai/gpt-6.2-sol': 'high',
       'vercel-ai-gateway/deepseek/deepseek-v4.1-flash-1017': 'high',
       'vercel-ai-gateway/vmc/toolbelt-neon': 'low',

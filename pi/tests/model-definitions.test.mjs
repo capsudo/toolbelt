@@ -52,7 +52,7 @@ test('both setups merge models-definitions.json without changing defaults or exi
 
     const settings = JSON.parse(readFileSync(settingsPath));
     assert.equal(settings.defaultProvider, 'openai');
-    assert.equal(settings.defaultModel, 'gpt-6.2-sol');
+    assert.equal(settings.defaultModel, 'gpt-6.3-astra');
     assert.equal(settings.defaultThinkingLevel, original.defaultThinkingLevel);
     assert.deepEqual(settings.subagents, original.subagents);
     assert.equal(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), 'existing guidance');

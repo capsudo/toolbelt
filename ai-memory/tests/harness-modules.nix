@@ -68,6 +68,7 @@ let
   ];
   agySettings = both.programs.antigravity-cli;
   readJson = text: builtins.fromJSON (builtins.unsafeDiscardStringContext text);
+  workerT3 = readJson worker.home.file.".config/toolbelt/t3-settings.json".text;
   expectedSkills = homeDirectory: { entries = [ { path = "${homeDirectory}/.agents/skills"; } ]; };
   agyHooks = readJson agy.home.file.".gemini/config/hooks.json".text;
   t3Profile = ".t3/userdata/providers/antigravity/${builtins.hashString "sha256" "antigravity"}";
@@ -99,6 +100,13 @@ assert defaults.toolbelt-codex.aiMemoryServerUrl == defaults.toolbelt-pi.aiMemor
 assert defaults.toolbelt-agy.aiMemoryServerUrl == defaults.toolbelt-pi.aiMemoryServerUrl;
 assert piOnly.toolbelt-codex.aiMemoryServerUrl == defaults.toolbelt-codex.aiMemoryServerUrl;
 assert piOnly.toolbelt-agy.aiMemoryServerUrl == defaults.toolbelt-agy.aiMemoryServerUrl;
+assert builtins.elem pkgs.codex worker.home.packages;
+assert workerT3.providerInstances.codex == {
+  driver = "codex";
+  enabled = true;
+  config.binaryPath = "${worker.home.profileDirectory}/bin/codex";
+};
+assert workerT3.providerInstances.pi.config.binaryPath == "${worker.home.profileDirectory}/bin/pi";
 assert worker.programs.codex.settings.mcp_servers.ai-memory == codex.settings.mcp_servers.ai-memory;
 assert worker.programs.antigravity-cli.mcpServers.ai-memory == agySettings.mcpServers.ai-memory;
 assert worker.home.file ? ${t3Hooks};

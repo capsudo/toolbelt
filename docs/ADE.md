@@ -27,8 +27,9 @@ Toolbelt provides a [harness](harness.md) config<sup>&#42;</sup> that machines c
   > The module does not provide agent binaries (`pi`, `agy`) which must be installed separately.<br/>
   > each `binaryPath` assumes they are installed by HM.
 - Models:
-  - Default model = **Pi default**
-  - Favorites models: GPT-6.2 Sol, DeepSeek V4.1 Flash 1017 (Vercel AI Gateway), Gemini 4 Neon and Claude Haiku 5.5 (Toolbelt virtual models).
+  - Default for new T3 threads: **GPT-6.3 Astra via codex** with `high` reasoning effort.
+  - [Favorites](../t3/settings.json), in order: GPT-6.3 Astra (codex), Gemini 4 Neon (agy), [Pi default](harness.md#settings).
+  - Remaining favorites via pi: GPT-6.2 Sol, DeepSeek V4.1 Flash 1017, Gemini 4 Neon and Claude Haiku 5.5.
 
 > The module does not write T3 settings, it only provides them. cf. [Enable](#enable) for how to use it.
 

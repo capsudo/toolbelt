@@ -10,8 +10,8 @@ Pi setup (config + plugins), shared by workstations and workers.
 
 | Setting | Configuration |
 |---|---|
-| Default&nbsp;model | GPT-6.2 Sol via OpenAI. |
-| Thinking&nbsp;defaults | High for GPT-6.2 Sol, DeepSeek V4.1 Flash 1017 and Claude Haiku 5.5 (Toolbelt virtual model); low for Gemini 4 Neon (Toolbelt virtual model). |
+| Default&nbsp;model | GPT-6.3 Astra via OpenAI. |
+| Thinking&nbsp;defaults | High for GPT-6.3 Astra, GPT-6.2 Sol, DeepSeek V4.1 Flash 1017 and Claude Haiku 5.5 (Toolbelt virtual model); low for Gemini 4 Neon (Toolbelt virtual model). |
 | Codemode | Enabled alongside existing tools. |
 | MCP&nbsp;adapter | Use `pi-mcp-adapter`, not built-in MCP; no automatic sign-in or approval of model calls requested by servers. |
 | Tool&nbsp;permissions | Full access by default, without model review. T3 thread and project settings still apply. |

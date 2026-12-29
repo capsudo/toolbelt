@@ -5,8 +5,15 @@
     "codex": "auto"
   },
   "models": {
-    "defaultModelSelection": { "instanceId": "pi", "model": "default" },
+    "defaultModelSelection": {
+      "instanceId": "codex",
+      "model": "gpt-6.3-astra",
+      "options": [{ "id": "reasoningEffort", "value": "high" }]
+    },
     "favorites": [
+      { "provider": "codex", "model": "gpt-6.3-astra" },
+      { "provider": "antigravity", "model": "gemini-4-neon" },
+      { "provider": "pi", "model": "default" },
       { "provider": "pi", "model": "openai/gpt-6.2-sol" },
       { "provider": "pi", "model": "vercel-ai-gateway/deepseek/deepseek-v4.1-flash-1017" },
       { "provider": "pi", "model": "vercel-ai-gateway/vmc/toolbelt-neon" },
@@ -15,6 +22,7 @@
     "providerModelPreferences": {
       "pi": {
         "modelOrder": [
+          "openai/gpt-6.3-astra",
           "openai/gpt-6.2-sol",
           "vercel-ai-gateway/deepseek/deepseek-v4.1-flash-1017",
           "vercel-ai-gateway/vmc/toolbelt-neon",

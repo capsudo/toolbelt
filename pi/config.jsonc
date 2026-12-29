@@ -3,8 +3,9 @@
     // main model/provider choices, credentials, MCP servers, ai-memory and project extensions remain machine-local.
     "settings.json": {
       "defaultProvider": "openai",
-      "defaultModel": "gpt-6.2-sol",
+      "defaultModel": "gpt-6.3-astra",
       "modelThinkingLevels": {
+        "openai/gpt-6.3-astra": "high",
         "openai/gpt-6.2-sol": "high",
         "vercel-ai-gateway/deepseek/deepseek-v4.1-flash-1017": "high",
         "vercel-ai-gateway/vmc/toolbelt-neon": "low",

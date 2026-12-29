@@ -2,18 +2,15 @@
 
 Model setups and sub-agent delegation.
 
-## GPT Astra/Sol on pi [subscription]
+The [shared harness setup](harness.md#settings) defaults to GPT-6.3 Astra with `high` thinking (ChatGPT subscription) on codex.
 
-The [shared pi setup](harness.md#settings) defaults to GPT-6.2 Sol (ChatGPT subscription).
+Other models remains available in [T3 favorites](ADE.md#shared-t3-settings).
 
-GPT-6.2 Sol/Astra are the best models usable on a subscription with pi.
+## GPT Astra/Sol on codex/pi [subscription]
 
-> Neon 4 is available on Google AI Ultra plan but requires `agy`, not pi.<sup>[1]</sup><br/>
-> Opus 5.5 can be used with pi via [pi-claude-code](https://github.com/earendil-works/pi-claude-code)<sup>[2]</sup> or [pi-claude-bridge](https://github.com/elidickinson/pi-claude-bridge)<sup>[3]</sup>, but both rely on proprietary code.
+GPT Astra 6.3 is the best model. Plus it's usable on subscription with **open-source harness** (codex/pi).
 
-[1] An [official integration](https://github.com/earendil-works/pi/pull/12614) exists, with a separate and more limited usage pool than antigravity.<br/>
-[2] Uses Claude Code CLI.<br/>
-[3] Uses [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-typescript), which wraps Claude Code.
+> codex is preferred because it includes auto reviewer whose tokens are not counted against usage quota.
 
 ### Sub-agent delegation
 
@@ -22,6 +19,9 @@ Not used in practice. `pi-subagents` is installed in pi but needs to be called e
 ## Neon/Hydrogen on antigravity [subscription]
 
 Used through `agy` on Google AI subscription (main setup for Neon instead of API billing).
+
+Neon 4 is available on Google AI Pro plan but requires `agy`, not pi.
+> An [official integration](https://github.com/earendil-works/pi/pull/12614) exists, with a separate and more limited usage pool than antigravity.
 
 ### Sub-agent delegation
 
@@ -51,6 +51,15 @@ Reasons for this models setup:
 [2] *worker* means a delegated subagent. This is different than the "worker" machine type or `setup = "worker"`.<br/>
 [3] Output readability varies by model, cf. [Writing quality](#writing-quality), as does *usable* context window, cf. [Context window](#context-window). With a larger window, more rules can be added to `AGENTS.md` without losing capability.<br/>
 [4] cf. [Pricing](#pricing).
+
+## Opus 5.6 [on subscription]
+
+Not used, output is not human readable and it cannot be used on pi on subscription.
+
+> Opus 5.6 can be used with pi via [pi-claude-code](https://github.com/earendil-works/pi-claude-code)<sup>[2]</sup> or [pi-claude-bridge](https://github.com/elidickinson/pi-claude-bridge)<sup>[3]</sup>, but both rely on proprietary code.
+
+[2] Uses Claude Code CLI.<br/>
+[3] Uses [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-typescript), which wraps Claude Code.
 
 ## Enable
 

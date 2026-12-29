@@ -140,10 +140,9 @@ test('applyT3Settings merges managed launchers and preserves unmanaged saved set
   const settingsPath = join(temp, 'userdata', 'settings.json');
   const managedPath = join(temp, 'managed.json');
   writeFileSync(managedPath, JSON.stringify({
-    defaultModelSelection: { instanceId: 'pi', model: 'default' },
-    favorites: [{ provider: 'pi', model: 'openai/gpt-6.2-sol' }],
-    providerModelPreferences: { pi: { modelOrder: ['openai/gpt-6.2-sol'] } },
+    ...JSON.parse(readFileSync(new URL('../../t3/settings.json', import.meta.url))).models,
     providerInstances: {
+      codex: { driver: 'codex', enabled: true, config: { binaryPath: '/etc/profiles/per-user/worker/bin/codex' } },
       antigravity: { driver: 'antigravity', enabled: true, config: { binaryPath: '/etc/profiles/per-user/worker/bin/agy' } },
       pi: { config: { binaryPath: '/etc/profiles/per-user/worker/bin/pi' } },
     },
@@ -152,6 +151,19 @@ test('applyT3Settings merges managed launchers and preserves unmanaged saved set
   applyT3Settings(settingsPath, managedPath, defaultSettings());
   const first = JSON.parse(readFileSync(settingsPath, 'utf8'));
   assert.equal(first.continueThreadsAfterServerUpdate, false);
+  assert.deepEqual(first.defaultModelSelection, {
+    instanceId: 'codex',
+    model: 'gpt-6.3-astra',
+    options: [{ id: 'reasoningEffort', value: 'high' }],
+  });
+  assert.deepEqual(first.favorites.slice(0, 4), [
+    { provider: 'codex', model: 'gpt-6.3-astra' },
+    { provider: 'antigravity', model: 'gemini-4-neon' },
+    { provider: 'pi', model: 'default' },
+    { provider: 'pi', model: 'openai/gpt-6.2-sol' },
+  ]);
+  assert.deepEqual(first.providerModelPreferences.pi.modelOrder.slice(0, 2), ['openai/gpt-6.3-astra', 'openai/gpt-6.2-sol']);
+  assert.equal(first.providerInstances.codex.enabled, true);
   assert.equal(first.providerInstances.pi.enabled, true);
   assert.equal(first.providerInstances.pi.config.binaryPath, '/etc/profiles/per-user/worker/bin/pi');
   assert.equal(first.providerInstances.antigravity.config.binaryPath, '/etc/profiles/per-user/worker/bin/agy');

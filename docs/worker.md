@@ -9,12 +9,17 @@ prebuilt nixos incus image with [nix&nbsp;](https://nixos.org/) image + [Home&nb
 
 | Components | Setup | Config | Description |
 | --- | --- | --- | --- |
+| **Orchestrator** | | | |
 | [T3 Code server](https://github.com/pingdotgg/t3code) | HM | [`toolbelt-t3` module](../t3/module.nix)<sup>[1]</sup> | Interface for controlling coding agents remotely, viewing their activity and getting notifications through T3 Connect. |
-| [Pi agent](https://github.com/earendil-works/pi/tree/main/packages/coding-agent) + [ai-memory extension](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/crates/ai-memory-cli/src/commands/install_hooks.rs#L6105) | HM | [`toolbelt-pi` module](../pi/module.nix)<sup>[2]</sup> | Barebone coding agen with shared toolbelt rules, instructions, skills, and T3 settings. |
-| Rules | HM |  [`toolbelt-rules` module](../rules/module.nix) | rules |
-| Instructions | HM | [`toolbelt-instructions` module](../instructions/module.nix) | instructions for for `AGENTS.md` |
-| [Antigravity agent](https://antigravity.google/docs/cli/) (`agy`) | HM | toolbelt-agy | Coding agent for Gemini models. |
-| [Tailscale](https://github.com/tailscale/tailscale) | nixos | config | Make ai-memory server reachable from approved ai-memory clients. |
+| **Harness** | | | |
+| [Pi](https://github.com/earendil-works/pi/tree/main/packages/coding-agent) + [ai-memory extension](https://github.com/akitaonrails/ai-memory/blob/v3.4.5/crates/ai-memory-cli/src/commands/install_hooks.rs#L6105) | HM | [`toolbelt-pi` module](../pi/module.nix)<sup>[2]</sup> | Barebone coding agent. |
+| [codex](https://developers.openai.com/codex/cli/) | HM | [`toolbelt-codex` module](../codex/module.nix) | GPT models. |
+| [Antigravity](https://antigravity.google/docs/cli/) (`agy`) | HM | toolbelt-agy | Gemini models. |
+| **Directives** | | | |
+| Rules | HM |  [`toolbelt-rules` module](../rules/module.nix) | Rules. |
+| Instructions | HM | [`toolbelt-instructions` module](../instructions/module.nix) | Instructions for `AGENTS.md`. |
+| **Network** | | | |
+| [Tailscale](https://github.com/tailscale/tailscale) | nixos | config | Reach ai-memory server. |
 
 [1] for shared [T3 settings](ADE.md#shared-t3-settings): models and provider instances. <br/>
 [2] [Pi settings](harness.md#settings), including the default model, and installs [plugins](harness.md#plugins). with `setup = "worker"`, `piDir = "/data/pi"`, `managePlugins = true`, `modelDelegationInstructions = true`.<br/>
