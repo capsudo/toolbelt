@@ -36,7 +36,7 @@ Each worker gets a separate client token (API) for the ai-memory account `cap`.<
 
 1. Confirm python 3 is installed on the hub and `cap` exists on the ai-memory server.
 2. Allow `tag:hub` and `tag:ai-memory-client` to reach `tag:ai-memory-server` on TCP 49374 per the [tailscale policy](../worker/config/tailscale-policy.example.json).
-3. In [Machines](https://login.tailscale.com/admin/machines), confirm the ai-memory server (`worker`) has `tag:ai-memory-server`. Use its full MagicDNS name without the trailing dot as `<DNSName>`.
+3. In [Machines](https://login.tailscale.com/admin/machines), confirm the ai-memory server (`memory`) has `tag:ai-memory-server`. Use its full MagicDNS name without the trailing dot as `<DNSName>`.
 4. As the hub SSH user, create `~/.config/toolbelt/ai-memory.json` (mode `0600`). Set `serverUrl` to `http://<DNSName>:49374` and `rootToken` to the ai-memory admin token.
 
 

@@ -44,7 +44,7 @@ test('setup-worker skill instructs workstation incus provisioning without codesp
   assert.match(skill, /admin access.*before.*hub/i);
   assert.match(skill, /explicit approval.*--replace-read-only-key <id>/i);
   assert.match(skill, /^4\. .*enroll .*`tag:worker` and `tag:ai-memory-client`/m);
-  assert.match(skill, /^   - \*\*7\.d\*\* .*http:\/\/worker:49374\/healthz.*ai-memory client token/m);
+  assert.match(skill, /^   - \*\*7\.d\*\* .*http:\/\/memory:49374\/healthz.*ai-memory client token/m);
   assert.doesNotMatch(skill, /^4\. .*healthz/m);
   assert.ok(skill.includes('tag:ai-memory-server'));
   assert.ok(skill.includes('pcloud:codesync/<project>'));

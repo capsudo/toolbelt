@@ -41,18 +41,18 @@ This mode does not provide remote control. A separate connection is needed to re
 Tailscale runs without a TUN device or privileged networking. Its identity is retained under `/data/tailscale`.
 Inside the container as UID 1000, sign in with:
 
-`tailscale --socket=/data/tailscale/tailscaled.sock up --hostname=worker --shields-up=true --accept-dns=false --accept-routes=false --ssh=false`
+`tailscale --socket=/data/tailscale/tailscaled.sock up --hostname=memory --shields-up=true --accept-dns=false --accept-routes=false --ssh=false`
 
 After sign-in, TCP port 49374 is forwarded to ai-memory. Incoming access stays blocked until you restrict the tailnet policy and disable shields-up.
 T3 Connect and Pi remain available while Tailscale waits for sign-in or reconnects.
 
 1. Merge [the policy example](config/tailscale-policy.example.json) into the tailnet policy and remove any broader overlapping grants.
 2. Assign `tag:ai-memory-server` to this container and `tag:ai-memory-client` only to selected clients.
-3. Add both MagicDNS names to `allowed_hosts` in `/data/ai-memory/config.toml`: eg. `worker` and `worker.example-tailnet.ts.net`, without `http://` or `:49374`. Keep other entries as in the [configuration example](config/ai-memory-hostname.example.toml) and follow the [stop and restart procedure](#stopping-and-restarting-applications).
+3. Add both MagicDNS names to `allowed_hosts` in `/data/ai-memory/config.toml`: eg. `memory` and `memory.example-tailnet.ts.net`, without `http://` or `:49374`. Keep other entries as in the [configuration example](config/ai-memory-hostname.example.toml) and follow the [stop and restart procedure](#stopping-and-restarting-applications).
 4. After checking the effective policy, run `tailscale --socket=/data/tailscale/tailscaled.sock set --shields-up=false` inside the container as UID 1000.
-5. Enable MagicDNS on clients. Connect to `http://worker:49374/mcp` or `http://worker.example-tailnet.ts.net:49374/mcp` with a dedicated ai-memory client credential. Use the actual hostnames.
+5. Enable MagicDNS on clients. Connect to `http://memory:49374/mcp` or `http://memory.example-tailnet.ts.net:49374/mcp` with a dedicated ai-memory client credential. Use the actual hostnames.
 
-For dashboard access, open `http://worker.example-tailnet.ts.net:49374/web/login` with the same hostname replacement. Browser sign-in uses an ai-memory user account, not an API credential. Both endpoints are restricted by the tailnet policy and ai-memory authentication; they are not public endpoints.
+For dashboard access, open `http://memory.example-tailnet.ts.net:49374/web/login` with the same hostname replacement. Browser sign-in uses an ai-memory user account, not an API credential. Both endpoints are restricted by the tailnet policy and ai-memory authentication; they are not public endpoints.
 
 Keep the narrow rule: other loopback ports can also be reached through userspace networking if the tailnet policy permits them. Do not enable Funnel.
 

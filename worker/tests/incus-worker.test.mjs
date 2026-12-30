@@ -97,7 +97,7 @@ test('worker nix flake splits NixOS system services and Home Manager config clea
   assert.match(gitSettings, /symlinksInWorktree\.enable = true;/);
 
   assert.doesNotMatch(hm, /clientTokenFile|AI_MEMORY_AUTH_TOKEN/);
-  assert.ok(hm.includes('aiMemoryServerUrl = lib.mkDefault "http://worker:49374";'));
+  assert.ok(hm.includes('aiMemoryServerUrl = lib.mkDefault "http://memory:49374";'));
   assert.match(hm, /toolbelt\.packages\.\$\{pkgs\.stdenv\.hostPlatform\.system\}\.t3code\.unwrapped/);
   assert.match(hm, /llm-agents\.packages\.\$\{pkgs\.stdenv\.hostPlatform\.system\}\.pi/);
   assert.doesNotMatch(hm, /pkgs\.pi-coding-agent/);

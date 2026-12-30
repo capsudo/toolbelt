@@ -87,7 +87,7 @@ scripts/setup-worker.sh \
    - **7.a** Copy `user.name` and `user.email` from the workstation to `~/.gitconfig` on the worker. If either value is missing or invalid, warn and skip both.
    - **7.b** For github repos, generate or reuse an SSH key on the worker<sup>[10]</sup> and register it with write access from the workstation<sup>[11]</sup>.
    - **7.c** With `--repo`, clone into `/<project>`, [attach a repository later](#attach-a-repository-later) or verify the existing origin<sup>[12]</sup>.
-   - **7.d** Check for HTTP 200 from `http://worker:49374/healthz` inside the worker, then create or reuse the ai-memory client token (API)<sup>[13]</sup> labeled `<project>-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
+   - **7.d** Check for HTTP 200 from `http://memory:49374/healthz` inside the worker, then create or reuse the ai-memory client token (API)<sup>[13]</sup> labeled `<project>-worker` for the account `cap`. Store it on the worker at `~/.local/share/ai-memory/auth-token` (mode `0600`).
    - **7.e** Register `/<project>` in `T3`.
    - **7.f** If `/<project>/.ai-memory.toml` is missing, create it with workspace `default` and project `<project>`.
    - **7.g** Create `/<project>/codesync/`. Sync with `pcloud:codesync/<project>`<sup>[14]</sup>, verify both directions on first setup and start `worker-codesync.service`.

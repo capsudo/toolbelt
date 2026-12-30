@@ -206,7 +206,7 @@ test('setup-worker.sh copies Antigravity token by priority order, copies Pi auth
 
   const memory = prio1.calls.find(c => c.remoteCmd.includes("python3 -I - ensure 'demo-worker'"));
   assert.ok(memory?.stdin.includes('/admin/api-credentials'));
-  const healthIndex = prio1.calls.findIndex(c => c.remoteCmd.includes('http://worker:49374/healthz'));
+  const healthIndex = prio1.calls.findIndex(c => c.remoteCmd.includes('http://memory:49374/healthz'));
   assert.ok(healthIndex >= 0);
   assert.equal(healthIndex + 1, prio1.calls.indexOf(memory));
   assert.ok(prio1.calls.indexOf(memory) < prio1.calls.findIndex(c => c.remoteCmd.includes('t3 project add')));
@@ -350,7 +350,7 @@ for (const flag of skipCredentials) {
     assert.equal(called('/home/worker/.pi/agent/auth.json'), harness);
     assert.equal(called('/home/worker/.codex/auth.json'), harness);
     assert.equal(called('node --input-type=module -'), harness);
-    assert.equal(called('http://worker:49374/healthz'), memory);
+    assert.equal(called('http://memory:49374/healthz'), memory);
     assert.equal(called('python3 -I - ensure'), memory);
     assert.ok(result.calls.some(c => c.stdin.includes('.ai-memory.toml')));
     assert.equal(called('worker-codesync prepare'), !codesync);

@@ -466,7 +466,7 @@ if [[ "$setup_ai_memory_token" == true ]]; then
   ssh_hub "incus exec '${container_name}' -- sh -eu -c '
     export PATH=/run/current-system/sw/bin:\$PATH
     for attempt in 1 2 3 4 5; do
-      code=\$(curl -sS --max-time 10 -o /dev/null -w %{http_code} http://worker:49374/healthz) || code=000
+      code=\$(curl -sS --max-time 10 -o /dev/null -w %{http_code} http://memory:49374/healthz) || code=000
       if [ \"\$code\" = 200 ]; then exit 0; fi
       sleep 2
     done
